@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+# First-run bootstrap for Yuno OS Windows compatibility layer.
+# Runs automatically once when the user launches their first .exe, or manually.
+set -euo pipefail
+
+YUNO_WINCOMPAT_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}/yuno-wincompat"
+YUNO_WINE_STATE="${XDG_DATA_HOME:-${HOME}/.local/share}/yuno-wine"
+BASE_TEMPLATE="${YUNO_WINE_STATE}/base-template"
+SHARED_PREFIX="${HOME}/.wine"
+DONE_MARKER="${YUNO_WINCOMPAT_HOME}/bootstrapped.done"
+
+mkdir -p -- "${YUNO_WINCOMPAT_HOME}" "${YUNO_WINE_STATE}/isolated"
+
+notify_msg() {
+  local title="$1"
+  local body="$2"
+  printf '==> %s: %s\n' "${title}" "${body}"
+  if command -v notify-send >/dev/null 2>&1 && [[ -n "${DISPLAY:-${WAYLAND_DISPLAY:-}}" ]]; then
+    notify-send "${title}" "${body}" >/dev/null 2>&1 || true
+  fi
+}
+
+progress_step() {
+  local pct="$1"
+  local msg="$2"
+  printf '[%3d%%] %s\n' "${pct}" "${msg}"
+  if [[ -n "${KDIALOG_DBUS_REF:-}" ]]; then
+    qdbus6 "${KDIALOG_DBUS_REF}" Set "" value "${pct}" >/dev/null 2>&1 || true
+    qdbus6 "${KDIALOG_DBUS_REF}" setLabelText "${msg}" >/dev/null 2>&1 || true
+  fi
+}
+
+setup_home_symlinks() {
+  local prefix="$1"
+  local user_dir d src dst
+  for user_dir in "${prefix}/drive_c/users/${USER}" "${prefix}/drive_c/users/steamuser"; do
+    [[ -d "${user_dir}" ]] || continue
+    for d in Desktop Documents Downloads Pictures Music; do
+      src="${HOME}/${d}"
+      dst="${user_dir}/${d}"
+      mkdir -p -- "${src}"
+      if [[ ! -L "${dst}" ]]; then
+        rm -rf -- "${dst}"
+        ln -s "${src}" "${dst}"
+      fi
+    done
+  done
+}
+
+apply_font_substitutions() {
+  local prefix="$1"
+  local reg_file
+  reg_file="$(mktemp --suffix=.reg)"
+  cat <<'EOF' > "${reg_file}"
+Windows Registry Editor Version 5.00
+
+[HKEY_LOCAL_MACHINE\Software\Microsoft\Windows NT\CurrentVersion\FontSubstitutes]
+"Segoe UI"="Noto Sans"
+"Arial"="Liberation Sans"
+"Tahoma"="Noto Sans"
+"Microsoft YaHei"="Noto Sans CJK SC"
+"Microsoft YaHei UI"="Noto Sans CJK SC"
+"SimSun"="Noto Sans CJK SC"
+"NSimSun"="Noto Sans CJK SC"
+"SimHei"="Noto Sans CJK SC"
+EOF
+  WINEPREFIX="${prefix}" wine64 regedit "${reg_file}" >/dev/null 2>&1 \
+    || WINEPREFIX="${prefix}" wine regedit "${reg_file}" >/dev/null 2>&1 || true
+  rm -f -- "${reg_file}"
+}
+
+KDIALOG_DBUS_REF=""
+if [[ -n "${DISPLAY:-${WAYLAND_DISPLAY:-}}" ]] && command -v kdialog >/dev/null 2>&1; then
+  KDIALOG_DBUS_REF="$(kdialog --progressbar "Preparing Yuno Windows Environment..." 100 2>/dev/null || true)"
+fi
+cleanup_dialog() {
+  if [[ -n "${KDIALOG_DBUS_REF}" ]]; then
+    qdbus6 "${KDIALOG_DBUS_REF}" close >/dev/null 2>&1 || true
+  fi
+}
+trap cleanup_dialog EXIT
+
+# 1. Install latest DW-Proton and GE-Proton (offline-safe: fallback to system Wine).
+progress_step 15 "Fetching DW-Proton runner..."
+if ! yuno-runner-mgr install-dw-proton; then
+  notify_msg "Yuno Windows" "DW-Proton unavailable (offline/network error); continuing with available runners."
+fi
+
+progress_step 35 "Fetching GE-Proton runner..."
+if ! yuno-runner-mgr install-ge-proton; then
+  notify_msg "Yuno Windows" "GE-Proton unavailable (offline/network error); system Wine fallback enabled."
+fi
+
+# 2. Initialize reusable base-template prefix with common runtimes & fonts.
+progress_step 55 "Initializing base Windows template prefix..."
+mkdir -p -- "${BASE_TEMPLATE}"
+export WINEPREFIX="${BASE_TEMPLATE}"
+export WINEARCH=win64
+export WINEDLLOVERRIDES="${WINEDLLOVERRIDES:-mscoree,mshtml=}"
+wineboot -u >/dev/null 2>&1 || true
+
+if command -v winetricks >/dev/null 2>&1; then
+  progress_step 70 "Installing Windows runtimes (vcrun2022, d3dcompiler_47, dotnetdesktop)..."
+  winetricks -q win10 >/dev/null 2>&1 || true
+  winetricks -q vcrun2022 d3dcompiler_47 >/dev/null 2>&1 \
+    || notify_msg "Yuno Windows" "Some winetricks runtimes skipped (offline/network error)."
+  winetricks -q dotnetdesktop8 >/dev/null 2>&1 \
+    || winetricks -q dotnetdesktop6 >/dev/null 2>&1 \
+    || true
+  winetricks -q dxvk vkd3d >/dev/null 2>&1 || true
+fi
+
+progress_step 85 "Applying Vietnamese/CJK font substitutions..."
+apply_font_substitutions "${BASE_TEMPLATE}"
+setup_home_symlinks "${BASE_TEMPLATE}"
+
+# 3. Clone base-template into shared ~/.wine prefix.
+progress_step 95 "Creating shared ~/.wine prefix..."
+if [[ ! -d "${SHARED_PREFIX}/drive_c" ]]; then
+  rm -rf -- "${SHARED_PREFIX}"
+  if ! cp --reflink=auto -a "${BASE_TEMPLATE}" "${SHARED_PREFIX}" 2>/dev/null; then
+    cp -a "${BASE_TEMPLATE}" "${SHARED_PREFIX}"
+  fi
+fi
+setup_home_symlinks "${SHARED_PREFIX}"
+
+# 4. Mark bootstrap complete.
+date -u +%Y-%m-%dT%H:%M:%SZ > "${DONE_MARKER}"
+progress_step 100 "Yuno Windows environment ready."
+notify_msg "Yuno Windows" "Bootstrap completed. Shared prefix ready at ~/.wine."

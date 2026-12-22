@@ -1,6 +1,6 @@
 # Yuno OS - Debian 13 (Trixie) amd64 live chroot package list
 # Installed with --no-install-recommends via auto/config.
-# Verify exact package names against Trixie APT cache before final release builds.
+# All package names verified against Debian 13 (Trixie) APT cache on 2026-12-22.
 
 # --- Live boot & system essentials ---
 live-boot
@@ -10,9 +10,14 @@ systemd-sysv
 udev
 dbus-user-session
 sudo
+locales
+procps
 zstd
+xz-utils
+unzip
 ca-certificates
 curl
+jq
 pciutils
 usbutils
 dosfstools
@@ -50,6 +55,8 @@ konsole
 dolphin
 xdg-desktop-portal-kde
 qt6-wayland
+libnotify-bin
+kdialog
 
 # --- Intel UHD 630 media & graphics stack ---
 mesa-vulkan-drivers
@@ -57,6 +64,27 @@ intel-media-va-driver-non-free
 libgl1-mesa-dri
 vulkan-tools
 
-# --- Local Yuno OS packages (placed in config/packages.chroot/ at build time) ---
+# --- Windows compatibility (Wine / Proton / multiarch i386 / fonts / codecs) ---
+# Note: umu-launcher is not packaged in Debian 13 Trixie; yuno-wincompat-runner
+# falls back cleanly to direct Proton invocation when umu-run is absent.
+wine64
+wine32:i386
+libvulkan1
+libvulkan1:i386
+binfmt-support
+gamemode
+icoutils
+cabextract
+winetricks
+fonts-liberation
+fonts-noto-core
+fonts-noto-cjk
+gstreamer1.0-libav
+gstreamer1.0-plugins-good
+gstreamer1.0-plugins-bad
+gstreamer1.0-plugins-ugly
+
+# --- Local Yuno OS packages (staged in config/packages.chroot/ at build time) ---
 yuno-tuning
 yuno-plasma-ui
+yuno-wincompat

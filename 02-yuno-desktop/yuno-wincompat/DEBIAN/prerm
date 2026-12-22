@@ -1,0 +1,10 @@
+#!/usr/bin/env sh
+set -eu
+
+if [ "${1:-}" = "remove" ] || [ "${1:-}" = "deconfigure" ]; then
+  if command -v update-binfmts >/dev/null 2>&1; then
+    update-binfmts --package yuno-wincompat --remove yuno-exe /usr/bin/yuno-wine-run >/dev/null 2>&1 || true
+  fi
+fi
+
+exit 0

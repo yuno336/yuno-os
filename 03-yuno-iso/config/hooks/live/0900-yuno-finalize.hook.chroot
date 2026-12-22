@@ -16,6 +16,26 @@ enable_unit_if_present earlyoom.service
 enable_unit_if_present NetworkManager.service
 enable_unit_if_present sddm.service
 enable_unit_if_present fstrim.timer
+enable_unit_if_present binfmt-support.service
+
+# Generate locales required for English, Vietnamese, and Chinese (星布谷地).
+# Note: Debian /etc/locale.gen lists Vietnamese as "vi_VN UTF-8" (not "vi_VN.UTF-8 UTF-8").
+if command -v locale-gen >/dev/null 2>&1 && [[ -f /etc/locale.gen ]]; then
+  for loc in "en_US.UTF-8 UTF-8" "vi_VN UTF-8" "zh_CN.UTF-8 UTF-8"; do
+    loc_name="${loc%% *}"
+    if grep -qE "^#?[[:space:]]*${loc_name}[[:space:]]+UTF-8" /etc/locale.gen; then
+      sed -i -E "s|^#?[[:space:]]*(${loc_name}[[:space:]]+UTF-8)|\1|" /etc/locale.gen
+    else
+      printf '%s\n' "${loc}" >> /etc/locale.gen
+    fi
+  done
+  locale-gen
+fi
+
+# Register binfmt_misc handler for Windows .exe files if yuno-wincompat is installed.
+if command -v update-binfmts >/dev/null 2>&1 && [[ -f /usr/share/binfmts/yuno-exe ]]; then
+  update-binfmts --import yuno-exe || true
+fi
 
 # Ensure SDDM defaults to Wayland Plasma session if installed.
 if [[ -d /etc/sddm.conf.d || -x /usr/bin/sddm ]]; then

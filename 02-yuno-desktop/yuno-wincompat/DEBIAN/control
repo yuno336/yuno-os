@@ -1,0 +1,12 @@
+Package: yuno-wincompat
+Version: 0.1.0
+Section: misc
+Priority: optional
+Architecture: amd64
+Maintainer: Yuno OS <noreply@example.invalid>
+Depends: bash, coreutils, curl, jq, tar, xz-utils, zstd, binfmt-support, wine64, winetricks, cabextract, unzip, icoutils, libnotify-bin
+Recommends: wine32:i386, libvulkan1, libvulkan1:i386, gamemode, kdialog, fonts-noto-core, fonts-noto-cjk, fonts-liberation
+Description: Yuno OS unified Windows compatibility layer (DW-Proton / GE-Proton / Wine)
+ Provides multi-runner management, unified prefix wrapper with auto-isolation,
+ first-run bootstrap, binfmt_misc MZ registration, Dolphin icon extractor, and
+ KDE KIO service menu optimized for Windows apps and 3D/Unity/HoYoverse games.

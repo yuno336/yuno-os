@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Extract embedded icon from Windows PE (.exe) files using icoutils (wrestool/icotool).
+set -euo pipefail
+
+INPUT="${1:-}"
+OUTPUT="${2:-}"
+
+if [[ -z "${INPUT}" || -z "${OUTPUT}" || ! -f "${INPUT}" ]]; then
+  exit 1
+fi
+
+if ! command -v wrestool >/dev/null 2>&1 || ! command -v icotool >/dev/null 2>&1; then
+  exit 1
+fi
+
+TMP_DIR="$(mktemp -d)"
+trap 'rm -rf -- "${TMP_DIR}"' EXIT
+
+# Resource type 14 = RT_GROUP_ICON
+if ! wrestool -x -t 14 "${INPUT}" > "${TMP_DIR}/icon.ico" 2>/dev/null; then
+  exit 1
+fi
+
+if [[ ! -s "${TMP_DIR}/icon.ico" ]]; then
+  exit 1
+fi
+
+if icotool -x -o "${TMP_DIR}" "${TMP_DIR}/icon.ico" >/dev/null 2>&1; then
+  # Pick the largest extracted PNG icon frame.
+  best_png="$(find "${TMP_DIR}" -maxdepth 1 -name '*.png' -printf '%s %p\n' 2>/dev/null | sort -nr | head -n 1 | cut -d' ' -f2- || true)"
+  if [[ -n "${best_png}" && -f "${best_png}" ]]; then
+    cp -- "${best_png}" "${OUTPUT}"
+    exit 0
+  fi
+fi
+
+exit 1

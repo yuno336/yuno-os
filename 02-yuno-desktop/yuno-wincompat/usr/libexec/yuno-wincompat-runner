@@ -1,0 +1,162 @@
+#!/usr/bin/env bash
+# Shared runner discovery, sync detection, and execution helper for yuno-wincompat.
+# Supports dw-proton, ge-proton, and system wine (with optional umu-run).
+set -euo pipefail
+
+YUNO_WINCOMPAT_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}/yuno-wincompat"
+YUNO_USER_RUNNERS_DIR="${YUNO_WINCOMPAT_HOME}/runners"
+YUNO_SYS_RUNNERS_DIR="/opt/yuno-wincompat/runners"
+YUNO_DEFAULT_RUNNER_FILE="${YUNO_WINCOMPAT_HOME}/default-runner"
+
+find_runner_dir() {
+  local kind="$1"
+  local base_dir
+  local match=""
+
+  for base_dir in "${YUNO_USER_RUNNERS_DIR}" "${YUNO_SYS_RUNNERS_DIR}"; do
+    [[ -d "${base_dir}" ]] || continue
+    case "${kind}" in
+      dw-proton)
+        if [[ -x "${base_dir}/dw-proton/proton" ]]; then
+          printf '%s\n' "${base_dir}/dw-proton"
+          return 0
+        fi
+        match="$(find "${base_dir}" -mindepth 1 -maxdepth 1 -type d -iname 'dwproton*' 2>/dev/null | sort -V | tail -n 1 || true)"
+        ;;
+      ge-proton)
+        if [[ -x "${base_dir}/ge-proton/proton" ]]; then
+          printf '%s\n' "${base_dir}/ge-proton"
+          return 0
+        fi
+        match="$(find "${base_dir}" -mindepth 1 -maxdepth 1 -type d -iname 'GE-Proton*' 2>/dev/null | sort -V | tail -n 1 || true)"
+        ;;
+      *)
+        return 1
+        ;;
+    esac
+    if [[ -n "${match}" && -x "${match}/proton" ]]; then
+      printf '%s\n' "${match}"
+      return 0
+    fi
+  done
+  return 1
+}
+
+get_default_runner() {
+  local choice=""
+  if [[ -f "${YUNO_DEFAULT_RUNNER_FILE}" ]]; then
+    choice="$(tr -d '[:space:]' < "${YUNO_DEFAULT_RUNNER_FILE}")"
+  fi
+  case "${choice}" in
+    dw-proton|ge-proton|wine)
+      printf '%s\n' "${choice}"
+      ;;
+    *)
+      printf 'ge-proton\n'
+      ;;
+  esac
+}
+
+resolve_runner() {
+  local requested="$1"
+  local fallback
+  for fallback in "${requested}" ge-proton dw-proton wine; do
+    case "${fallback}" in
+      dw-proton|ge-proton)
+        if find_runner_dir "${fallback}" >/dev/null 2>&1; then
+          printf '%s\n' "${fallback}"
+          return 0
+        fi
+        ;;
+      wine)
+        if command -v wine64 >/dev/null 2>&1 || command -v wine >/dev/null 2>&1; then
+          printf 'wine\n'
+          return 0
+        fi
+        ;;
+    esac
+  done
+  return 1
+}
+
+configure_sync_env() {
+  if [[ -e /dev/ntsync ]]; then
+    export PROTON_ENABLE_NTSYNC=1
+    export WINE_NTSYNC=1
+    export WINEFSYNC=1
+    export WINEESYNC=1
+  else
+    export WINEFSYNC=1
+    export WINEESYNC=1
+  fi
+}
+
+run_with_backend() {
+  local backend="$1"
+  local prefix="$2"
+  local use_gamemode="$3"
+  shift 3
+
+  configure_sync_env
+  export PULSE_LATENCY_MSEC="${PULSE_LATENCY_MSEC:-60}"
+  export WINEPREFIX="${prefix}"
+
+  local cmd_prefix=()
+  if [[ "${use_gamemode}" -eq 1 ]] && command -v gamemoderun >/dev/null 2>&1; then
+    cmd_prefix=(gamemoderun)
+  fi
+
+  case "${backend}" in
+    dw-proton|ge-proton)
+      local runner_dir
+      runner_dir="$(find_runner_dir "${backend}")"
+      export STEAM_COMPAT_DATA_PATH="${prefix}"
+      export STEAM_COMPAT_CLIENT_INSTALL_PATH="${YUNO_WINCOMPAT_HOME}/steam-compat-dummy"
+      export PROTONPATH="${runner_dir}"
+      mkdir -p -- "${STEAM_COMPAT_CLIENT_INSTALL_PATH}" "${STEAM_COMPAT_DATA_PATH}"
+
+      if command -v umu-run >/dev/null 2>&1; then
+        "${cmd_prefix[@]}" umu-run "$@"
+      else
+        "${cmd_prefix[@]}" "${runner_dir}/proton" waitforexitandrun "$@"
+      fi
+      ;;
+    wine)
+      local wine_bin="wine"
+      if command -v wine64 >/dev/null 2>&1; then
+        wine_bin="wine64"
+      fi
+      "${cmd_prefix[@]}" "${wine_bin}" "$@"
+      ;;
+    *)
+      printf 'Error: unsupported runner backend: %s\n' "${backend}" >&2
+      return 1
+      ;;
+  esac
+}
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  case "${1:-}" in
+    resolve)
+      resolve_runner "${2:-$(get_default_runner)}"
+      ;;
+    find)
+      find_runner_dir "${2:?Missing runner kind}"
+      ;;
+    default)
+      get_default_runner
+      ;;
+    exec)
+      shift
+      backend="${1:?Missing backend}"
+      prefix="${2:?Missing prefix}"
+      use_gamemode="${3:?Missing gamemode flag (0|1)}"
+      shift 3
+      run_with_backend "${backend}" "${prefix}" "${use_gamemode}" "$@"
+      ;;
+    *)
+      printf 'Usage: %s {resolve [kind]|find <kind>|default|exec <backend> <prefix> <0|1> <cmd...>}\n' "$(basename "$0")" >&2
+      exit 1
+      ;;
+  esac
+fi

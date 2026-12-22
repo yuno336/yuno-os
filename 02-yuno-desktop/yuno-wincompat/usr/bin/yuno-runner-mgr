@@ -1,0 +1,230 @@
+#!/usr/bin/env bash
+# Manage Yuno OS Windows compatibility runners (dw-proton, ge-proton, wine).
+# API endpoints verified live against dawn.wine, dawn-winery/dwproton-mirror,
+# and GloriousEggroll/proton-ge-custom. Override via /etc/yuno-wincompat/runners.conf.
+set -euo pipefail
+
+RUNNER_HELPER="/usr/libexec/yuno-wincompat-runner"
+CONFIG_FILE="/etc/yuno-wincompat/runners.conf"
+
+YUNO_WINCOMPAT_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}/yuno-wincompat"
+RUNNERS_DIR="${YUNO_WINCOMPAT_HOME}/runners"
+DEFAULT_RUNNER_FILE="${YUNO_WINCOMPAT_HOME}/default-runner"
+
+DW_PROTON_API_URL="https://dawn.wine/api/v1/repos/dawn-winery/dwproton/releases/latest"
+DW_PROTON_MIRROR_API_URL="https://api.github.com/repos/dawn-winery/dwproton-mirror/releases/latest"
+GE_PROTON_API_URL="https://api.github.com/repos/GloriousEggroll/proton-ge-custom/releases/latest"
+DW_PROTON_CUSTOM_URL=""
+GE_PROTON_CUSTOM_URL=""
+
+if [[ -f "${CONFIG_FILE}" ]]; then
+  # shellcheck source=/dev/null
+  source "${CONFIG_FILE}"
+fi
+
+# shellcheck source=/dev/null
+source "${RUNNER_HELPER}"
+
+CURL_OPTS=(--fail --silent --show-error --location --connect-timeout 15 --max-time 60)
+
+usage() {
+  cat <<EOF
+Usage: $(basename "$0") <command>
+
+Commands:
+  status                              Show installed runners, default, and sync backend
+  install-dw-proton                   Download and install latest DW-Proton (dawn.wine / GitHub mirror)
+  install-ge-proton                   Download and install latest GE-Proton (GitHub Releases)
+  update-all                          Install/update both DW-Proton and GE-Proton
+  set-default <dw-proton|ge-proton|wine>  Set default runner backend
+EOF
+}
+
+fetch_release_json() {
+  local url
+  for url in "$@"; do
+    [[ -n "${url}" ]] || continue
+    if curl "${CURL_OPTS[@]}" "${url}"; then
+      return 0
+    fi
+    printf 'Warning: failed to query API endpoint: %s\n' "${url}" >&2
+  done
+  return 1
+}
+
+download_and_extract() {
+  local kind="$1"
+  local archive_url="$2"
+  local sha_url="${3:-}"
+  local tag="${4:-latest}"
+
+  mkdir -p -- "${RUNNERS_DIR}"
+  local tmp_dir
+  tmp_dir="$(mktemp -d)"
+  trap 'rm -rf -- "${tmp_dir}"' RETURN
+
+  local archive_name archive_path sha_path
+  archive_name="$(basename "${archive_url%%\?*}")"
+  archive_path="${tmp_dir}/${archive_name}"
+
+  printf '==> Downloading %s (%s): %s\n' "${kind}" "${tag}" "${archive_url}"
+  curl --fail --show-error --location --connect-timeout 15 --max-time 1800 \
+    --retry 3 -o "${archive_path}" "${archive_url}"
+
+  if [[ -n "${sha_url}" ]]; then
+    sha_path="${tmp_dir}/checksum.sha512sum"
+    if curl "${CURL_OPTS[@]}" -o "${sha_path}" "${sha_url}"; then
+      printf '==> Verifying SHA-512 checksum...\n'
+      local expected_hash actual_hash
+      expected_hash="$(awk 'NR==1 {print $1}' "${sha_path}")"
+      actual_hash="$(sha512sum "${archive_path}" | awk '{print $1}')"
+      if [[ -n "${expected_hash}" && "${expected_hash}" != "${actual_hash}" ]]; then
+        printf 'Error: SHA-512 checksum mismatch for %s\n' "${archive_name}" >&2
+        return 1
+      fi
+    else
+      printf 'Warning: could not fetch checksum file %s; skipping verification.\n' "${sha_url}" >&2
+    fi
+  fi
+
+  local extract_dir="${tmp_dir}/extract"
+  mkdir -p -- "${extract_dir}"
+  printf '==> Extracting %s...\n' "${archive_name}"
+  case "${archive_name}" in
+    *.tar.xz)  tar -xJf "${archive_path}" -C "${extract_dir}" ;;
+    *.tar.zst) tar --zstd -xf "${archive_path}" -C "${extract_dir}" ;;
+    *.tar.gz|*.tgz) tar -xzf "${archive_path}" -C "${extract_dir}" ;;
+    *)
+      printf 'Error: unsupported archive format: %s\n' "${archive_name}" >&2
+      return 1
+      ;;
+  esac
+
+  local top_dir
+  top_dir="$(find "${extract_dir}" -mindepth 1 -maxdepth 1 -type d | head -n 1 || true)"
+  if [[ -z "${top_dir}" || ! -x "${top_dir}/proton" ]]; then
+    printf 'Error: extracted archive does not contain an executable proton binary.\n' >&2
+    return 1
+  fi
+
+  local dest_dir="${RUNNERS_DIR}/${kind}"
+  rm -rf -- "${dest_dir}"
+  mv -- "${top_dir}" "${dest_dir}"
+  printf '%s\n' "${tag}" > "${dest_dir}/.yuno-version"
+  printf '==> Installed %s (%s) to %s\n' "${kind}" "${tag}" "${dest_dir}"
+}
+
+install_from_api() {
+  local kind="$1"
+  local custom_url="$2"
+  shift 2
+
+  if [[ -n "${custom_url}" ]]; then
+    download_and_extract "${kind}" "${custom_url}" "" "custom"
+    return $?
+  fi
+
+  local json
+  if ! json="$(fetch_release_json "$@")"; then
+    printf 'Error: unable to reach release API for %s.\n' "${kind}" >&2
+    return 1
+  fi
+
+  local tag archive_url sha_url
+  tag="$(printf '%s' "${json}" | jq -r '.tag_name // "latest"')"
+  archive_url="$(printf '%s' "${json}" | jq -r '.assets[]?.browser_download_url // empty' \
+    | grep -E 'x86_64\.(tar\.xz|tar\.zst|tar\.gz)$' | head -n 1 || true)"
+  sha_url="$(printf '%s' "${json}" | jq -r '.assets[]?.browser_download_url // empty' \
+    | grep -E 'x86_64\.sha512sum$' | head -n 1 || true)"
+
+  if [[ -z "${archive_url}" ]]; then
+    # Fallback: pick first matching x86_64-agnostic tar archive if asset omits arch suffix.
+    archive_url="$(printf '%s' "${json}" | jq -r '.assets[]?.browser_download_url // empty' \
+      | grep -vE 'aarch64|arm64|torrent' \
+      | grep -E '\.(tar\.xz|tar\.zst|tar\.gz)$' | head -n 1 || true)"
+  fi
+
+  if [[ -z "${archive_url}" ]]; then
+    printf 'Error: no compatible tarball asset found for %s (%s).\n' "${kind}" "${tag}" >&2
+    return 1
+  fi
+
+  download_and_extract "${kind}" "${archive_url}" "${sha_url}" "${tag}"
+}
+
+show_status() {
+  local default_r
+  default_r="$(get_default_runner)"
+  printf 'Default runner : %s\n' "${default_r}"
+  if [[ -e /dev/ntsync ]]; then
+    printf 'Sync backend   : NTSYNC (/dev/ntsync present)\n'
+  else
+    printf 'Sync backend   : FSYNC / ESYNC (/dev/ntsync absent)\n'
+  fi
+  if command -v umu-run >/dev/null 2>&1; then
+    printf 'umu-run        : available (%s)\n' "$(command -v umu-run)"
+  else
+    printf 'umu-run        : not installed (direct Proton invocation)\n'
+  fi
+  printf '\nInstalled runners:\n'
+  local r dir ver
+  for r in dw-proton ge-proton; do
+    if dir="$(find_runner_dir "${r}")"; then
+      ver="unknown"
+      [[ -f "${dir}/.yuno-version" ]] && ver="$(cat "${dir}/.yuno-version")"
+      printf '  %-10s : %s (%s)\n' "${r}" "${ver}" "${dir}"
+    else
+      printf '  %-10s : not installed\n' "${r}"
+    fi
+  done
+  if command -v wine64 >/dev/null 2>&1 || command -v wine >/dev/null 2>&1; then
+    printf '  %-10s : %s\n' "wine" "$(wine64 --version 2>/dev/null || wine --version 2>/dev/null || echo available)"
+  else
+    printf '  %-10s : not installed\n' "wine"
+  fi
+}
+
+cmd="${1:-status}"
+case "${cmd}" in
+  status)
+    show_status
+    ;;
+  install-dw-proton)
+    install_from_api "dw-proton" "${DW_PROTON_CUSTOM_URL}" \
+      "${DW_PROTON_API_URL}" "${DW_PROTON_MIRROR_API_URL}"
+    ;;
+  install-ge-proton)
+    install_from_api "ge-proton" "${GE_PROTON_CUSTOM_URL}" \
+      "${GE_PROTON_API_URL}"
+    ;;
+  update-all)
+    rc=0
+    install_from_api "dw-proton" "${DW_PROTON_CUSTOM_URL}" \
+      "${DW_PROTON_API_URL}" "${DW_PROTON_MIRROR_API_URL}" || rc=1
+    install_from_api "ge-proton" "${GE_PROTON_CUSTOM_URL}" \
+      "${GE_PROTON_API_URL}" || rc=1
+    exit "${rc}"
+    ;;
+  set-default)
+    target="${2:-}"
+    case "${target}" in
+      dw-proton|ge-proton|wine)
+        mkdir -p -- "${YUNO_WINCOMPAT_HOME}"
+        printf '%s\n' "${target}" > "${DEFAULT_RUNNER_FILE}"
+        printf 'Default runner set to: %s\n' "${target}"
+        ;;
+      *)
+        printf 'Error: choose one of dw-proton, ge-proton, wine\n' >&2
+        exit 1
+        ;;
+    esac
+    ;;
+  -h|--help)
+    usage
+    ;;
+  *)
+    printf 'Error: unknown command: %s\n' "${cmd}" >&2
+    usage >&2
+    exit 1
+    ;;
+esac

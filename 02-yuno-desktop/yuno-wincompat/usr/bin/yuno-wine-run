@@ -1,0 +1,304 @@
+#!/usr/bin/env bash
+# Unified Windows executable launcher for Yuno OS.
+# Default: single shared ~/.wine prefix with two-way $HOME symlinks, automatic
+# runner/GPU routing, and automatic prefix isolation on early crash or conflicts.
+set -euo pipefail
+
+# shellcheck source=/dev/null
+source /usr/libexec/yuno-wincompat-runner
+
+YUNO_WINCOMPAT_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}/yuno-wincompat"
+YUNO_WINE_STATE="${XDG_DATA_HOME:-${HOME}/.local/share}/yuno-wine"
+BASE_TEMPLATE="${YUNO_WINE_STATE}/base-template"
+ISOLATED_ROOT="${YUNO_WINE_STATE}/isolated"
+SHARED_PREFIX="${HOME}/.wine"
+BOOTSTRAPPED_MARKER="${YUNO_WINCOMPAT_HOME}/bootstrapped.done"
+
+RUNNER_OPT="auto"
+GPU_OPT="auto"
+CN_LOCALE=0
+FORCE_ISOLATED=0
+MODE="run"
+TARGET_EXE=""
+EXTRA_ARGS=()
+
+usage() {
+  cat <<EOF
+Usage: $(basename "$0") [OPTIONS] <file.exe> [args...]
+
+Options:
+  --runner <auto|dw-proton|ge-proton|wine>  Select runner backend (default: auto)
+  --nvidia                                  Enable NVIDIA PRIME offload + GameMode
+  --igpu                                    Force Intel UHD 630 iGPU
+  --cn                                      Set zh_CN.UTF-8 locale (for CN games e.g. 星布谷地)
+  --isolated                                Force isolated prefix for this app
+  --winecfg                                 Open winecfg for the app's prefix
+  --winetricks                              Open winetricks for the app's prefix
+  -h, --help                                Show this help message
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --runner)
+      RUNNER_OPT="${2:?Missing value for --runner}"
+      shift 2
+      ;;
+    --nvidia)
+      GPU_OPT="nvidia"
+      shift
+      ;;
+    --igpu)
+      GPU_OPT="igpu"
+      shift
+      ;;
+    --cn)
+      CN_LOCALE=1
+      shift
+      ;;
+    --isolated)
+      FORCE_ISOLATED=1
+      shift
+      ;;
+    --winecfg)
+      MODE="winecfg"
+      shift
+      ;;
+    --winetricks)
+      MODE="winetricks"
+      shift
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    --)
+      shift
+      break
+      ;;
+    -*)
+      printf 'Error: unknown option: %s\n' "$1" >&2
+      usage >&2
+      exit 1
+      ;;
+    *)
+      TARGET_EXE="$1"
+      shift
+      EXTRA_ARGS=("$@")
+      break
+      ;;
+  esac
+done
+
+if [[ -z "${TARGET_EXE}" ]]; then
+  if [[ "${MODE}" == "winecfg" || "${MODE}" == "winetricks" ]]; then
+    TARGET_EXE="${SHARED_PREFIX}/drive_c/windows/explorer.exe"
+  else
+    usage >&2
+    exit 1
+  fi
+fi
+
+# One-time bootstrap on first .exe launch.
+if [[ ! -f "${BOOTSTRAPPED_MARKER}" && -x /usr/libexec/yuno-wincompat-bootstrap ]]; then
+  /usr/libexec/yuno-wincompat-bootstrap || true
+fi
+
+setup_home_symlinks() {
+  local prefix="$1"
+  local user_dir d src dst
+  for user_dir in "${prefix}/drive_c/users/${USER}" "${prefix}/drive_c/users/steamuser"; do
+    [[ -d "${user_dir}" ]] || continue
+    for d in Desktop Documents Downloads Pictures Music; do
+      src="${HOME}/${d}"
+      dst="${user_dir}/${d}"
+      mkdir -p -- "${src}"
+      if [[ ! -L "${dst}" ]]; then
+        rm -rf -- "${dst}"
+        ln -s "${src}" "${dst}"
+      fi
+    done
+  done
+}
+
+notify_msg() {
+  local title="$1"
+  local body="$2"
+  if command -v notify-send >/dev/null 2>&1 && [[ -n "${DISPLAY:-${WAYLAND_DISPLAY:-}}" ]]; then
+    notify-send "${title}" "${body}" >/dev/null 2>&1 || true
+  fi
+}
+
+mkdir -p -- "${ISOLATED_ROOT}" "${SHARED_PREFIX}"
+
+RESOLVED_EXE="$(realpath -m -- "${TARGET_EXE}")"
+EXE_DIR="$(dirname -- "${RESOLVED_EXE}")"
+APP_ID="$(printf '%s' "${RESOLVED_EXE}" | sha256sum | cut -c1-16)"
+MARKER_FILE="${ISOLATED_ROOT}/${APP_ID}.marker"
+RUNNER_PIN_FILE="${ISOLATED_ROOT}/${APP_ID}.runner"
+ISOLATED_PREFIX="${ISOLATED_ROOT}/${APP_ID}"
+LOG_FILE="/tmp/yuno-wine-${APP_ID}.log"
+
+# Keep manual per-app runner selection when explicitly chosen by user.
+if [[ "${RUNNER_OPT}" != "auto" ]]; then
+  case "${RUNNER_OPT}" in
+    dw-proton|ge-proton|wine)
+      printf '%s\n' "${RUNNER_OPT}" > "${RUNNER_PIN_FILE}"
+      ;;
+    *)
+      printf 'Error: invalid --runner value: %s\n' "${RUNNER_OPT}" >&2
+      exit 1
+      ;;
+  esac
+elif [[ -f "${RUNNER_PIN_FILE}" ]]; then
+  pinned="$(tr -d '[:space:]' < "${RUNNER_PIN_FILE}")"
+  case "${pinned}" in
+    dw-proton|ge-proton|wine)
+      RUNNER_OPT="${pinned}"
+      ;;
+  esac
+fi
+
+is_hoyoverse_or_unity() {
+  local exe_path="$1"
+  local exe_dir="$2"
+  if printf '%s' "${exe_path}" | grep -qiE '(HoYoPlay|PetitPlanet|YuanShen|StarRail|Zenless)'; then
+    return 0
+  fi
+  if [[ -f "${exe_dir}/UnityPlayer.dll" ]]; then
+    return 0
+  fi
+  if compgen -G "${exe_dir}/*_Data" >/dev/null 2>&1; then
+    return 0
+  fi
+  return 1
+}
+
+is_large_or_games_exe() {
+  local exe_path="$1"
+  if printf '%s' "${exe_path}" | grep -qiE '/Games(/|$)'; then
+    return 0
+  fi
+  if [[ -f "${exe_path}" ]]; then
+    local size_bytes
+    size_bytes="$(stat -c%s "${exe_path}" 2>/dev/null || echo 0)"
+    if [[ "${size_bytes}" -gt 52428800 ]]; then
+      return 0
+    fi
+  fi
+  return 1
+}
+
+DESIRED_RUNNER="${RUNNER_OPT}"
+USE_GAMEMODE=0
+
+if [[ "${DESIRED_RUNNER}" == "auto" ]]; then
+  if is_hoyoverse_or_unity "${RESOLVED_EXE}" "${EXE_DIR}"; then
+    DESIRED_RUNNER="dw-proton"
+    [[ "${GPU_OPT}" == "auto" ]] && GPU_OPT="nvidia"
+  elif is_large_or_games_exe "${RESOLVED_EXE}"; then
+    DESIRED_RUNNER="ge-proton"
+    [[ "${GPU_OPT}" == "auto" ]] && GPU_OPT="nvidia"
+  else
+    DESIRED_RUNNER="$(get_default_runner)"
+    [[ "${GPU_OPT}" == "auto" ]] && GPU_OPT="igpu"
+  fi
+fi
+
+# Resolve final available backend.
+if ! BACKEND="$(resolve_runner "${DESIRED_RUNNER}")"; then
+  printf 'Error: no working runner backend (dw-proton/ge-proton/wine) found.\n' >&2
+  exit 1
+fi
+
+# GPU Optimus routing.
+if [[ "${GPU_OPT}" == "nvidia" ]]; then
+  export __NV_PRIME_RENDER_OFFLOAD=1
+  export __GLX_VENDOR_LIBRARY_NAME=nvidia
+  export __VK_LAYER_NV_optimus=NVIDIA_only
+  USE_GAMEMODE=1
+elif [[ "${GPU_OPT}" == "igpu" ]]; then
+  export __GLX_VENDOR_LIBRARY_NAME=mesa
+  unset __NV_PRIME_RENDER_OFFLOAD __VK_LAYER_NV_optimus || true
+fi
+
+if [[ "${CN_LOCALE}" -eq 1 ]]; then
+  export LC_ALL="zh_CN.UTF-8"
+  export LANG="zh_CN.UTF-8"
+fi
+
+# Keep winemenubuilder active so Windows apps integrate into KDE Kickoff.
+export PULSE_LATENCY_MSEC="${PULSE_LATENCY_MSEC:-60}"
+
+clone_prefix_to_isolated() {
+  local src="${BASE_TEMPLATE}"
+  if [[ ! -d "${src}/drive_c" ]]; then
+    src="${SHARED_PREFIX}"
+  fi
+  rm -rf -- "${ISOLATED_PREFIX}"
+  if [[ -d "${src}/drive_c" ]]; then
+    if ! cp --reflink=auto -a "${src}" "${ISOLATED_PREFIX}" 2>/dev/null; then
+      cp -a "${src}" "${ISOLATED_PREFIX}"
+    fi
+  else
+    mkdir -p -- "${ISOLATED_PREFIX}"
+  fi
+  touch -- "${MARKER_FILE}"
+  setup_home_symlinks "${ISOLATED_PREFIX}"
+}
+
+if [[ "${FORCE_ISOLATED}" -eq 1 && ! -f "${MARKER_FILE}" ]]; then
+  clone_prefix_to_isolated
+fi
+
+if [[ -f "${MARKER_FILE}" ]]; then
+  PREFIX="${ISOLATED_PREFIX}"
+else
+  PREFIX="${SHARED_PREFIX}"
+fi
+
+setup_home_symlinks "${PREFIX}"
+
+if [[ "${MODE}" == "winecfg" ]]; then
+  exec env WINEPREFIX="${PREFIX}" winecfg
+elif [[ "${MODE}" == "winetricks" ]]; then
+  exec env WINEPREFIX="${PREFIX}" winetricks
+fi
+
+CONFLICT_REGEX='(err:module:import_dll|mscoree|fixme:actctx|EXCEPTION_ACCESS_VIOLATION|unimplemented function|CLR error|failed to load UnityPlayer)'
+
+start_ts="$(date +%s)"
+set +e
+run_with_backend "${BACKEND}" "${PREFIX}" "${USE_GAMEMODE}" "${RESOLVED_EXE}" "${EXTRA_ARGS[@]}" >"${LOG_FILE}" 2>&1
+rc=$?
+set -e
+end_ts="$(date +%s)"
+elapsed=$((end_ts - start_ts))
+
+# Auto-isolate when running on shared prefix and app crashes early or logs conflicts.
+if [[ "${PREFIX}" == "${SHARED_PREFIX}" && "${YUNO_WINE_ISOLATE_RETRY:-0}" -eq 0 ]]; then
+  should_isolate=0
+  if [[ "${rc}" -ne 0 && "${elapsed}" -lt 12 ]]; then
+    should_isolate=1
+  elif grep -qE "${CONFLICT_REGEX}" "${LOG_FILE}" 2>/dev/null && [[ "${rc}" -ne 0 ]]; then
+    should_isolate=1
+  fi
+
+  if [[ "${should_isolate}" -eq 1 ]]; then
+    notify_msg "Yuno Windows" "Conflict detected for $(basename "${RESOLVED_EXE}"); retrying in isolated prefix."
+    clone_prefix_to_isolated
+    export YUNO_WINE_ISOLATE_RETRY=1
+    retry_args=(--isolated --runner "${BACKEND}")
+    if [[ "${GPU_OPT}" == "nvidia" ]]; then
+      retry_args+=(--nvidia)
+    else
+      retry_args+=(--igpu)
+    fi
+    if [[ "${CN_LOCALE}" -eq 1 ]]; then
+      retry_args+=(--cn)
+    fi
+    exec "$0" "${retry_args[@]}" "${RESOLVED_EXE}" "${EXTRA_ARGS[@]}"
+  fi
+fi
+
+exit "${rc}"

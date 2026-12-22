@@ -1,0 +1,10 @@
+#!/usr/bin/env sh
+set -eu
+
+if [ "${1:-}" = "configure" ]; then
+  if command -v update-binfmts >/dev/null 2>&1 && [ -f /usr/share/binfmts/yuno-exe ]; then
+    update-binfmts --import yuno-exe || true
+  fi
+fi
+
+exit 0

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build yuno-tuning.deb and yuno-plasma-ui.deb into dist/ (gitignored).
+# Build yuno-tuning, yuno-plasma-ui, and yuno-wincompat .deb packages into dist/ (gitignored).
 # Guardrail (AGENTS.md): Never commit .deb binaries to git.
 set -euo pipefail
 
@@ -11,7 +11,7 @@ usage() {
   cat <<EOF
 Usage: $(basename "$0") [OPTIONS]
 
-Build yuno-tuning and yuno-plasma-ui Debian packages using dpkg-deb.
+Build yuno-tuning, yuno-plasma-ui, and yuno-wincompat Debian packages using dpkg-deb.
 
 Options:
   --out <dir>     Output directory (default: ${OUT_DIR})
@@ -57,19 +57,28 @@ fi
 
 run_cmd mkdir -p "${OUT_DIR}"
 
-for pkg in yuno-tuning yuno-plasma-ui; do
+for pkg in yuno-tuning yuno-plasma-ui yuno-wincompat; do
   pkg_dir="${SCRIPT_DIR}/${pkg}"
-  out_deb="${OUT_DIR}/${pkg}.deb"
-
+  [[ -d "${pkg_dir}" ]] || continue
   if [[ ! -f "${pkg_dir}/DEBIAN/control" ]]; then
     printf 'Error: missing control file: %s/DEBIAN/control\n' "${pkg_dir}" >&2
     exit 1
   fi
 
+  pkg_ver="$(awk -F': ' '/^Version:/ {print $2}' "${pkg_dir}/DEBIAN/control" | tr -d '[:space:]')"
+  pkg_arch="$(awk -F': ' '/^Architecture:/ {print $2}' "${pkg_dir}/DEBIAN/control" | tr -d '[:space:]')"
+  out_deb="${OUT_DIR}/${pkg}_${pkg_ver}_${pkg_arch}.deb"
+
   printf '==> Building %s -> %s\n' "${pkg}" "${out_deb}"
-  if [[ -f "${pkg_dir}/DEBIAN/postinst" ]]; then
-    run_cmd chmod 0755 "${pkg_dir}/DEBIAN/postinst"
-  fi
+  for script in \
+    "${pkg_dir}/DEBIAN/postinst" \
+    "${pkg_dir}/DEBIAN/prerm" \
+    "${pkg_dir}/usr/bin/"* \
+    "${pkg_dir}/usr/libexec/"*; do
+    if [[ -f "${script}" ]]; then
+      run_cmd chmod 0755 "${script}"
+    fi
+  done
   run_cmd dpkg-deb --root-owner-group --build "${pkg_dir}" "${out_deb}"
 done
 

@@ -1,0 +1,5 @@
+package yuno-wincompat
+interpreter /usr/bin/yuno-wine-run
+magic MZ
+offset 0
+credentials no

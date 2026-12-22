@@ -1,0 +1,4 @@
+[Thumbnailer Entry]
+TryExec=/usr/libexec/yuno-exe-thumbnailer
+Exec=/usr/libexec/yuno-exe-thumbnailer %i %o %s
+MimeType=application/x-ms-dos-executable;application/x-msdownload;application/vnd.microsoft.portable-executable;
