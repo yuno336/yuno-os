@@ -1,4 +1,5 @@
 # Yuno OS - earlyoom configuration for 8 GB RAM + zram
+# Loaded via /etc/systemd/system/earlyoom.service.d/10-yuno.conf to avoid
+# overwriting /etc/default/earlyoom owned by the Debian earlyoom package.
 # Triggers at <6% free RAM (~480 MiB) and <10% free swap.
-# Protects core session, compositor, and system services from termination.
 EARLYOOM_ARGS="-r 60 -m 6 -s 10 --avoid '(^|/)(init|systemd|sddm|kwin_wayland|kwin_x11|plasmashell|Xwayland|dbus-daemon)$' --prefer '(^|/)(Web Content|Isolated Web Co|chromium|chrome|firefox|electron|java|node)$'"

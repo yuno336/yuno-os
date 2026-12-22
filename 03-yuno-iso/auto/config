@@ -9,17 +9,17 @@ lb config noauto \
   --architectures amd64 \
   --archive-areas "main contrib non-free non-free-firmware" \
   --linux-flavours amd64 \
-  --debian-installer false \
+  --debian-installer none \
   --apt-recommends false \
   --apt-options "--yes --no-install-recommends" \
   --apt-indices false \
   --memtest none \
-  --firmware-binary true \
-  --firmware-chroot true \
+  --firmware-binary false \
+  --firmware-chroot false \
   --binary-images iso-hybrid \
   --bootloaders "grub-efi,syslinux" \
   --chroot-filesystem squashfs \
-  --compression zstd \
+  --chroot-squashfs-compression-type zstd \
   --iso-application "Yuno OS" \
   --iso-publisher "Yuno OS" \
   --iso-volume "YUNO_OS_LIVE" \
