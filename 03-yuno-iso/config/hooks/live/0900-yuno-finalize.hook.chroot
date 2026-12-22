@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Yuno OS chroot finalization hook executed by live-build.
+# Guardrail (AGENTS.md): Always pass --no-install-recommends to apt-get.
+set -euo pipefail
+
+printf '==> [0900-yuno-finalize] Finalizing Yuno OS live chroot...\n'
+
+enable_unit_if_present() {
+  local unit="$1"
+  if systemctl list-unit-files "${unit}" --no-legend 2>/dev/null | grep -q "^${unit}"; then
+    systemctl enable "${unit}" || true
+  fi
+}
+
+enable_unit_if_present earlyoom.service
+enable_unit_if_present NetworkManager.service
+enable_unit_if_present sddm.service
+enable_unit_if_present fstrim.timer
+
+# Ensure SDDM defaults to Wayland Plasma session if installed.
+if [[ -d /etc/sddm.conf.d || -x /usr/bin/sddm ]]; then
+  mkdir -p /etc/sddm.conf.d
+  cat <<'EOF' > /etc/sddm.conf.d/10-yuno-wayland.conf
+[General]
+DisplayServer=wayland
+EOF
+fi
+
+# Verify DKMS Clang config placeholder path exists when custom kernel is installed.
+if [[ -f /etc/dkms/framework.conf.d/99-yuno-clang.conf ]]; then
+  printf '==> [0900-yuno-finalize] Detected DKMS Clang configuration.\n'
+fi
+
+# Clean APT caches safely to shrink SquashFS image size.
+if command -v apt-get >/dev/null 2>&1; then
+  apt-get -o APT::Install-Recommends=false autoremove --purge -y || true
+  apt-get clean
+fi
+
+rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+
+printf '==> [0900-yuno-finalize] Done.\n'

@@ -1,0 +1,7 @@
+# Yuno OS - Disable Baloo background file indexing by default (saves RAM/I/O on 8 GB)
+[Basic Settings]
+Indexing-Enabled=false
+
+[General]
+only basic indexing=true
+first run=false

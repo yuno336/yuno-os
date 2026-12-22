@@ -1,0 +1,35 @@
+# Yuno OS - APT preferences blacklist to prevent heavy background bloat (8 GB RAM target)
+# Note: Baloo is disabled via /etc/skel/.config/baloofilerc rather than hard-blacklisting
+# baloo6, because plasma-desktop/frameworks may require Baloo libraries as hard dependencies.
+
+Package: snapd
+Pin: release *
+Pin-Priority: -1
+
+Package: pulseaudio
+Pin: release *
+Pin-Priority: -1
+
+Package: akonadi-server
+Pin: release *
+Pin-Priority: -1
+
+Package: kdepim-runtime
+Pin: release *
+Pin-Priority: -1
+
+Package: kmail
+Pin: release *
+Pin-Priority: -1
+
+Package: kontact
+Pin: release *
+Pin-Priority: -1
+
+Package: popularity-contest
+Pin: release *
+Pin-Priority: -1
+
+Package: command-not-found
+Pin: release *
+Pin-Priority: -1

@@ -1,0 +1,11 @@
+Package: yuno-plasma-ui
+Version: 0.1.0
+Section: kde
+Priority: optional
+Architecture: all
+Maintainer: Yuno OS <noreply@example.invalid>
+Depends: plasma-workspace
+Description: Yuno OS minimal QML-only Plasma 6 UI scaffold
+ Provides the org.yuno.shell Plasmoid skeleton using lazy QML Loaders
+ (active: false by default) to keep idle RAM usage low on 8 GB systems.
+ Does not patch KDE Plasma, KDE Frameworks, or Qt6 C++ source code.
