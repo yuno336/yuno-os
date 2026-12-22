@@ -11,8 +11,11 @@
 *.changes
 *.build
 *.sha256
+SHA256SUMS.txt
 
-# Local build/cache directories
+# Local build/cache/artifact directories
+artifacts/
+artifacts-*/
 dist/
 work/
 build/
@@ -32,7 +35,18 @@ out/
 03-yuno-iso/cache/
 03-yuno-iso/chroot/
 03-yuno-iso/chroot.*
+03-yuno-iso/config/binary
+03-yuno-iso/config/bootstrap
+03-yuno-iso/config/chroot
+03-yuno-iso/config/common
+03-yuno-iso/config/source
+03-yuno-iso/config/hooks/live/0010-disable-kexec-tools.hook.chroot
+03-yuno-iso/config/hooks/live/0050-disable-sysvinit-tmpfs.hook.chroot
+03-yuno-iso/config/hooks/normal/
+03-yuno-iso/config/includes.chroot/
+03-yuno-iso/config/package-lists/live.list.chroot
 03-yuno-iso/config/packages.chroot/*.deb
+03-yuno-iso/live-image-amd64.*
 03-yuno-iso/local/
 
 # Logs and temporary files

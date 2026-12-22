@@ -26,6 +26,18 @@ DisplayServer=wayland
 EOF
 fi
 
+# Ensure every installed kernel (including custom *-yuno kernels) has an initrd.
+if command -v update-initramfs >/dev/null 2>&1; then
+  for mod_dir in /lib/modules/*; do
+    [[ -d "${mod_dir}" ]] || continue
+    kver="$(basename "${mod_dir}")"
+    if [[ -f "/boot/vmlinuz-${kver}" && ! -f "/boot/initrd.img-${kver}" ]]; then
+      printf '==> [0900-yuno-finalize] Generating missing initrd for %s...\n' "${kver}"
+      update-initramfs -c -k "${kver}"
+    fi
+  done
+fi
+
 # Verify DKMS Clang config placeholder path exists when custom kernel is installed.
 if [[ -f /etc/dkms/framework.conf.d/99-yuno-clang.conf ]]; then
   printf '==> [0900-yuno-finalize] Detected DKMS Clang configuration.\n'

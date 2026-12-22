@@ -58,5 +58,5 @@ libgl1-mesa-dri
 vulkan-tools
 
 # --- Local Yuno OS packages (placed in config/packages.chroot/ at build time) ---
-# yuno-tuning
-# yuno-plasma-ui
+yuno-tuning
+yuno-plasma-ui

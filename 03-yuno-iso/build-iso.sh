@@ -85,9 +85,21 @@ for dist_dir in "${REPO_ROOT}/01-yuno-kernel/dist" "${REPO_ROOT}/02-yuno-desktop
     shopt -s nullglob
     debs=("${dist_dir}"/*.deb)
     shopt -u nullglob
-    if [[ ${#debs[@]} -gt 0 ]]; then
-      run_cmd cp -- "${debs[@]}" "${PKGS_CHROOT_DIR}/"
-    fi
+    for deb in "${debs[@]}"; do
+      deb_base="$(basename "${deb}")"
+      if [[ "${deb_base}" == *-dbg_*.deb || "${deb_base}" == *-dbg.deb ]]; then
+        printf '==> Skipping debug symbols package for Live ISO: %s\n' "${deb_base}"
+        continue
+      fi
+      if [[ "${DRY_RUN}" -eq 1 ]]; then
+        printf '[dry-run] stage %s -> %s/\n' "${deb}" "${PKGS_CHROOT_DIR}"
+      else
+        pkg_name="$(dpkg-deb -f "${deb}" Package)"
+        pkg_ver="$(dpkg-deb -f "${deb}" Version)"
+        pkg_arch="$(dpkg-deb -f "${deb}" Architecture)"
+        cp -- "${deb}" "${PKGS_CHROOT_DIR}/${pkg_name}_${pkg_ver}_${pkg_arch}.deb"
+      fi
+    done
   fi
 done
 

@@ -98,11 +98,19 @@ elif [[ "${DRY_RUN}" -eq 0 && ! -f "${SRC_DIR}/.config" ]]; then
 fi
 
 printf '==> Applying localmodconfig from %s\n' "${LSMOD_FILE}"
-# Using yes "" feeds default answers for newly exposed symbols safely.
+# Using yes "" feeds default answers for newly exposed symbols safely; disable
+# pipefail locally so yes receiving SIGPIPE (exit 141) does not abort the script.
 if [[ "${DRY_RUN}" -eq 1 ]]; then
   printf '[dry-run] yes "" | make -C %s LLVM=1 LLVM_IAS=1 LSMOD=%s localmodconfig\n' "${SRC_DIR}" "${LSMOD_FILE}"
 else
+  set +o pipefail
   yes "" | make -C "${SRC_DIR}" LLVM=1 LLVM_IAS=1 LSMOD="${LSMOD_FILE}" localmodconfig
+  lmc_status="${PIPESTATUS[1]}"
+  set -o pipefail
+  if [[ "${lmc_status}" -ne 0 ]]; then
+    printf 'Error: localmodconfig failed with exit status %s\n' "${lmc_status}" >&2
+    exit "${lmc_status}"
+  fi
 fi
 
 printf '==> Merging fragments:\n'
