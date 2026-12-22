@@ -1,0 +1,42 @@
+# Build artifacts and binaries (NEVER commit per AGENTS.md)
+*.deb
+*.udeb
+*.ddeb
+*.iso
+*.img
+*.efi
+*.vmlinuz*
+*.dsc
+*.buildinfo
+*.changes
+*.build
+*.sha256
+
+# Local build/cache directories
+dist/
+work/
+build/
+cache/
+kernel-src/
+linux-cachyos/
+sources/
+out/
+
+# live-build generated state
+03-yuno-iso/.build/
+03-yuno-iso/binary/
+03-yuno-iso/binary.contents
+03-yuno-iso/binary.hybrid.iso
+03-yuno-iso/binary.modified_timestamps
+03-yuno-iso/binary.packages
+03-yuno-iso/cache/
+03-yuno-iso/chroot/
+03-yuno-iso/chroot.*
+03-yuno-iso/config/packages.chroot/*.deb
+03-yuno-iso/local/
+
+# Logs and temporary files
+*.log
+*.tmp
+*~
+.DS_Store

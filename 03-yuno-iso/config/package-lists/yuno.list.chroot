@@ -1,0 +1,62 @@
+# Yuno OS - Debian 13 (Trixie) amd64 live chroot package list
+# Installed with --no-install-recommends via auto/config.
+# Verify exact package names against Trixie APT cache before final release builds.
+
+# --- Live boot & system essentials ---
+live-boot
+live-config
+live-config-systemd
+systemd-sysv
+udev
+dbus-user-session
+sudo
+zstd
+ca-certificates
+curl
+pciutils
+usbutils
+dosfstools
+e2fsprogs
+btrfs-progs
+ntfs-3g
+
+# --- Firmware & microcode (Comet Lake-H, MT7921, Realtek RTL8168) ---
+intel-microcode
+firmware-misc-nonfree
+firmware-realtek
+firmware-mediatek
+
+# --- Memory & power tuning (8 GB RAM target) ---
+systemd-zram-generator
+earlyoom
+
+# --- Networking & Bluetooth ---
+network-manager
+wpasupplicant
+bluez
+rfkill
+
+# --- Audio (PipeWire stack; pulseaudio is blacklisted via APT prefs) ---
+pipewire-audio
+wireplumber
+libspa-0.2-bluetooth
+
+# --- Minimal KDE Plasma 6 Wayland session (no PIM/Discover/Snap bloat) ---
+sddm
+kwin-wayland
+plasma-workspace
+plasma-desktop
+konsole
+dolphin
+xdg-desktop-portal-kde
+qt6-wayland
+
+# --- Intel UHD 630 media & graphics stack ---
+mesa-vulkan-drivers
+intel-media-va-driver-non-free
+libgl1-mesa-dri
+vulkan-tools
+
+# --- Local Yuno OS packages (placed in config/packages.chroot/ at build time) ---
+# yuno-tuning
+# yuno-plasma-ui

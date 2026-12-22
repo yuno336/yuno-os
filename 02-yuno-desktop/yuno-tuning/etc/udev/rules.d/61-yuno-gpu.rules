@@ -1,0 +1,7 @@
+# Yuno OS - Stable DRM symlinks for Comet Lake-H Optimus laptop
+# Matches hardware-profile/dri_list.txt and hardware-profile/lspci.txt:
+#   0000:00:02.0 -> Intel UHD Graphics 630 (i915, 8086:9bc4) [observed as card1]
+#   0000:01:00.0 -> NVIDIA GTX 1650 Mobile (nvidia, 10de:1f99) [observed as card0]
+# Stable colon-free symlinks prevent card0/card1 probe races and KWin ':' parsing issues.
+ACTION=="add|change", SUBSYSTEM=="drm", KERNEL=="card[0-9]*", KERNELS=="0000:00:02.0", SYMLINK+="dri/yuno-igpu"
+ACTION=="add|change", SUBSYSTEM=="drm", KERNEL=="card[0-9]*", KERNELS=="0000:01:00.0", SYMLINK+="dri/yuno-dgpu"
