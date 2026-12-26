@@ -182,7 +182,63 @@ def patch_settings(dst: str) -> None:
             "install(FILES data/apt/duxlabs-ppa.asc DESTINATION ${KDE_INSTALL_DATADIR}/raye-settings)\n",
             "",
         )
+        s = s.replace(
+            "    KF6::KCMUtilsQuick KF6::Screen KF6::PulseAudioQt PK::packagekitqt6 PkgConfig::Flatpak crypt)",
+            "    KF6::KCMUtilsQuick KF6::Screen KF6::PulseAudioQt PK::packagekitqt6 PkgConfig::Flatpak crypt)\n"
+            'if(KF6Screen_VERSION VERSION_GREATER_EQUAL "6.4.0")\n'
+            "    target_compile_definitions(raye-settings-core PUBLIC YUNO_HAVE_KSCREEN_CUSTOM_MODES=1)\n"
+            "endif()",
+        )
         with open(cm, "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(s)
+
+    bt_cpp = os.path.join(dst, "src", "backends", "bluetooth.cpp")
+    if os.path.exists(bt_cpp):
+        with open(bt_cpp, "r", encoding="utf-8") as fp:
+            s = fp.read()
+        s = s.replace(
+            "#include <BluezQt/Battery>\n",
+            "#if __has_include(<BluezQt/Battery>)\n"
+            "#include <BluezQt/Battery>\n"
+            "#define YUNO_HAVE_BLUEZQT_BATTERY 1\n"
+            "#elif __has_include(<bluezqt/battery.h>)\n"
+            "#include <bluezqt/battery.h>\n"
+            "#define YUNO_HAVE_BLUEZQT_BATTERY 1\n"
+            "#else\n"
+            "#define YUNO_HAVE_BLUEZQT_BATTERY 0\n"
+            "#endif\n",
+        )
+        s = s.replace(
+            "    case BatteryRole:\n        return d->battery() ? d->battery()->percentage() : -1;",
+            "    case BatteryRole:\n#if YUNO_HAVE_BLUEZQT_BATTERY\n        return d->battery() ? d->battery()->percentage() : -1;\n#else\n        return -1;\n#endif",
+        )
+        old_bt_conn = (
+            "        if (d->battery())\n"
+            "            connect(d->battery().data(), &BluezQt::Battery::percentageChanged, this, &BluetoothSettings::refresh, Qt::UniqueConnection);"
+        )
+        if old_bt_conn in s:
+            s = s.replace(old_bt_conn, f"#if YUNO_HAVE_BLUEZQT_BATTERY\n{old_bt_conn}\n#endif")
+        with open(bt_cpp, "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(s)
+
+    disp_cpp = os.path.join(dst, "src", "backends", "display.cpp")
+    if os.path.exists(disp_cpp):
+        with open(disp_cpp, "r", encoding="utf-8") as fp:
+            s = fp.read()
+        old_cm = (
+            "        if (o->capabilities().testFlag(Output::Capability::CustomModes)) {\n"
+            "            auto custom = o->customModes();\n"
+            "            KScreen::ModeInfo info;\n"
+            "            info.size = size;\n"
+            "            info.refreshRate = float(hz);\n"
+            "            info.flags = KScreen::ModeInfo::Flags(KScreen::ModeInfo::Flag::Custom) | KScreen::ModeInfo::Flag::ReducedBlanking;\n"
+            "            custom.append(info);\n"
+            "            o->setCustomModes(custom);\n"
+            "        }"
+        )
+        if old_cm in s:
+            s = s.replace(old_cm, f"#ifdef YUNO_HAVE_KSCREEN_CUSTOM_MODES\n{old_cm}\n#endif")
+        with open(disp_cpp, "w", encoding="utf-8", newline="\n") as fp:
             fp.write(s)
 
     relay = os.path.join(dst, "data", "systemsettings")
