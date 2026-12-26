@@ -79,6 +79,74 @@ def patch_files(dst: str) -> None:
         with open(main_cpp, "w", encoding="utf-8", newline="\n") as fp:
             fp.write(s)
 
+    # Qt 6.8 compatibility: QQuickWidget::loadFromModule & QQuickWidget::setInitialProperties were added in Qt 6.9
+    aw_cpp = os.path.join(dst, "src", "raye", "archive", "archivewizards.cpp")
+    if os.path.exists(aw_cpp):
+        with open(aw_cpp, "r", encoding="utf-8") as fp:
+            s = fp.read()
+        if "#include <QQmlComponent>" not in s:
+            s = s.replace("#include <QQuickWidget>", "#include <QQuickWidget>\n#include <QQmlComponent>")
+        s = s.replace(
+            '    view->loadFromModule("org.raye.files", type);',
+            '    {\n'
+            '        auto *comp = new QQmlComponent(view->engine(), view);\n'
+            '        comp->loadFromModule("org.raye.files", type);\n'
+            '        QObject *obj = comp->isReady() ? comp->create() : nullptr;\n'
+            '        view->setContent(comp->url(), comp, obj);\n'
+            '    }',
+        )
+        with open(aw_cpp, "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(s)
+
+    qh_cpp = os.path.join(dst, "src", "raye", "jobs", "quickhost.cpp")
+    if os.path.exists(qh_cpp):
+        with open(qh_cpp, "r", encoding="utf-8") as fp:
+            s = fp.read()
+        if "#include <QQmlComponent>" not in s:
+            s = s.replace("#include <QQuickWidget>", "#include <QQuickWidget>\n#include <QQmlComponent>")
+        s = s.replace(
+            '    view->loadFromModule("org.raye.files", type);',
+            '    {\n'
+            '        auto *comp = new QQmlComponent(view->engine(), view);\n'
+            '        comp->loadFromModule("org.raye.files", type);\n'
+            '        QObject *obj = comp->isReady() ? comp->create() : nullptr;\n'
+            '        view->setContent(comp->url(), comp, obj);\n'
+            '    }',
+        )
+        with open(qh_cpp, "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(s)
+
+    sf_cpp = os.path.join(dst, "src", "raye", "share", "shareflyout.cpp")
+    if os.path.exists(sf_cpp):
+        with open(sf_cpp, "r", encoding="utf-8") as fp:
+            s = fp.read()
+        if "#include <QQmlComponent>" not in s:
+            s = s.replace("#include <QQuickWidget>", "#include <QQuickWidget>\n#include <QQmlComponent>")
+        old_sf = (
+            '    m_view->setInitialProperties({\n'
+            '        {QStringLiteral("shareModel"), QVariant::fromValue<QObject *>(m_model)},\n'
+            '        {QStringLiteral("purposeModel"), QVariant::fromValue<QObject *>(m_purpose.data())},\n'
+            '        {QStringLiteral("width"), sheetWidth - 2 * padding()},\n'
+            '    });\n'
+            '    m_view->loadFromModule("org.raye.files", "ShareSheet");'
+        )
+        new_sf = (
+            '    {\n'
+            '        auto *comp = new QQmlComponent(m_view->engine(), m_view.data());\n'
+            '        comp->loadFromModule("org.raye.files", "ShareSheet");\n'
+            '        QObject *obj = comp->isReady() ? comp->createWithInitialProperties({\n'
+            '            {QStringLiteral("shareModel"), QVariant::fromValue<QObject *>(m_model)},\n'
+            '            {QStringLiteral("purposeModel"), QVariant::fromValue<QObject *>(m_purpose.data())},\n'
+            '            {QStringLiteral("width"), sheetWidth - 2 * padding()},\n'
+            '        }) : nullptr;\n'
+            '        m_view->setContent(comp->url(), comp, obj);\n'
+            '    }'
+        )
+        if old_sf in s:
+            s = s.replace(old_sf, new_sf)
+        with open(sf_cpp, "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(s)
+
 
 def patch_settings(dst: str) -> None:
     cm = os.path.join(dst, "CMakeLists.txt")
