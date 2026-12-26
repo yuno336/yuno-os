@@ -191,10 +191,10 @@ jobs:
           if (( ISO_SIZE > LIMIT_BYTES )); then
             ISO_BASE="$(basename "${ISO_FILE}")"
             split -b 1900M -d -a 2 "${ISO_FILE}" "${RELEASE_DIR}/${ISO_BASE}.part"
-            NOTES="${NOTES}
-
-ISO exceeded 2 GiB GitHub Release asset limit and was split into parts. Reassemble with:
-\`cat ${ISO_BASE}.part* > ${ISO_BASE} && sha256sum -c ${ISO_BASE}.sha256\`"
+            NOTES=$(printf '%s\n\n%s\n`cat %s.part* > %s && sha256sum -c %s.sha256`' \
+              "${NOTES}" \
+              "ISO exceeded 2 GiB GitHub Release asset limit and was split into parts. Reassemble with:" \
+              "${ISO_BASE}" "${ISO_BASE}" "${ISO_BASE}")
           else
             cp "${ISO_FILE}" "${RELEASE_DIR}/"
           fi
