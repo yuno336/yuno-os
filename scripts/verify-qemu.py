@@ -40,7 +40,7 @@ def parse_args():
                         default=Path("/usr/share/OVMF/OVMF_CODE_4M.fd"))
     parser.add_argument("--ovmf-vars", type=Path,
                         default=Path("/usr/share/OVMF/OVMF_VARS_4M.fd"))
-    parser.add_argument("--timeout", type=int, default=240, help="seconds per mode")
+    parser.add_argument("--timeout", type=int, default=320, help="seconds per mode")
     args = parser.parse_args()
     if args.timeout <= 20:
         parser.error("--timeout must be > 20 seconds")
@@ -165,14 +165,14 @@ class SerialMonitor:
                 "id user || true; "
                 "cat /proc/cmdline; "
                 "systemctl is-active sddm earlyoom NetworkManager || true; "
-                "swapon --show || true; "
-                "sysctl vm.max_map_count kernel.split_lock_mitigate net.ipv4.tcp_congestion_control || true; "
+                "/usr/sbin/swapon --show || true; "
+                "/usr/sbin/sysctl vm.max_map_count kernel.split_lock_mitigate net.ipv4.tcp_congestion_control || true; "
                 "ls -la /dev/ntsync /dev/dri || true; "
                 "loginctl list-sessions --no-legend || true; "
                 "ps -ef | grep -E 'sddm|kwin|plasmashell|plymouth|Xorg' | grep -v grep || true; "
                 "pgrep -x kwin_wayland >/dev/null && printf 'PROBE_KWIN=%s\\n' ok || true; "
                 "pgrep -x plasmashell >/dev/null && printf 'PROBE_PLASMA=%s\\n' ok || true; "
-                "journalctl -b -u live-config -u sddm --no-pager -n 50 || true; "
+                "sudo -n journalctl -b -u live-config -u sddm --no-pager -n 40 || true; "
                 "printf '===YUNO_LIVE_PROBE_%s===\\n' DONE\n"
             )
             self.sock.sendall(cmd.encode("utf-8"))

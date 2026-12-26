@@ -137,6 +137,7 @@ for req_file in \
   "etc/xdg/plasma-workspace/env/05-yuno-gpu.sh" \
   "etc/xdg/plasma-workspace/env/10-yuno-lookandfeel.sh" \
   "etc/sysctl.d/99-yuno-gaming.conf" \
+  "etc/modules-load.d/yuno-ntsync.conf" \
   "etc/security/limits.d/99-yuno-gaming.conf" \
   "etc/udev/rules.d/62-yuno-gaming.rules" \
   "etc/gamemode.ini" \
