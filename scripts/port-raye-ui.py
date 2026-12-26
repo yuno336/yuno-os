@@ -311,6 +311,21 @@ def apply_trixie_and_yuno_fixes(dst: str) -> None:
             with open(p, "w", encoding="utf-8", newline="\n") as fp:
                 fp.write(s)
 
+    # 8. KWin 6.3 Effect API compatibility for kwin/launchfeedback (Region/LogicalOutput -> QRegion/Output)
+    for rel in [
+        os.path.join("kwin", "launchfeedback", "launchfeedback.h"),
+        os.path.join("kwin", "launchfeedback", "launchfeedback.cpp"),
+    ]:
+        p = os.path.join(dst, rel)
+        if os.path.exists(p):
+            with open(p, "r", encoding="utf-8") as fp:
+                s = fp.read()
+            s = s.replace("const Region &deviceRegion, LogicalOutput *screen", "const QRegion &deviceRegion, Output *screen")
+            s = s.replace("const LogicalOutput *output", "const Output *output")
+            s = s.replace("Rect(m_geometry)", "m_geometry").replace("Rect(now)", "now")
+            with open(p, "w", encoding="utf-8", newline="\n") as fp:
+                fp.write(s)
+
 
 def rename_tree(dst: str) -> None:
     # First rewrite contents of all text files
