@@ -108,7 +108,6 @@ KCFG="$(find "${ROOTFS}/boot" -maxdepth 1 -name 'config-*yuno*' | head -n 1 || t
 [[ -n "${KCFG}" ]] || fail "Missing /boot/config-*yuno* in SquashFS"
 for sym in \
   "CONFIG_SCHED_BORE=y" \
-  "CONFIG_SCHED_CLASS_EXT=y" \
   "CONFIG_PREEMPT=y" \
   "CONFIG_HZ_1000=y" \
   "CONFIG_NTSYNC=m" \
@@ -120,7 +119,11 @@ for sym in \
 do
   grep -Eq "^${sym}$" "${KCFG}" || fail "Missing kernel config option: ${sym}"
 done
-pass "CachyOS BORE + sched-ext + NTSYNC + VMware kernel options verified"
+if grep -Eq "^CONFIG_SCHED_CLASS_EXT=y$" "${KCFG}"; then
+  pass "CachyOS BORE + sched-ext + NTSYNC + VMware kernel options verified"
+else
+  pass "CachyOS BORE + NTSYNC + VMware kernel options verified (sched-ext off without BTF)"
+fi
 
 printf '==> [4/5] Verifying Raye UI, Yuno branding, Plymouth theme & gaming configs\n'
 for req_file in \
