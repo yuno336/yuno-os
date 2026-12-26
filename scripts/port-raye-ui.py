@@ -163,6 +163,62 @@ def apply_trixie_and_yuno_fixes(dst: str) -> None:
         with open(kwinrc, "w", encoding="utf-8", newline="\n") as fp:
             fp.write(s)
 
+    # 5. KDecoration3 6.3.4 compatibility (Debian Trixie lacks KDecoration3::BorderRadius, BorderOutline, ExcludeFromCapture)
+    btn_cpp = os.path.join(dst, "style", "kdecoration", "rayebutton.cpp")
+    if os.path.exists(btn_cpp):
+        with open(btn_cpp, "r", encoding="utf-8") as fp:
+            s = fp.read()
+        s = re.sub(
+            r"\n\s*case DecorationButtonType::ExcludeFromCapture:\s*\{.*?\n\s*break;\s*\n\s*\}",
+            "",
+            s,
+            flags=re.S,
+        )
+        s = s.replace(" || type() == DecorationButtonType::ExcludeFromCapture", "")
+        with open(btn_cpp, "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(s)
+
+    deco_cpp = os.path.join(dst, "style", "kdecoration", "rayedecoration.cpp")
+    if os.path.exists(deco_cpp):
+        with open(deco_cpp, "r", encoding="utf-8") as fp:
+            s = fp.read()
+        old_borders = """    const auto c(corners());
+    const bool roundTop(hideTitleBar() && hasNoBorders() && m_internalSettings->roundedCorners());
+    const bool roundBottom(hasNoBorders() && m_internalSettings->roundedCorners());
+    setBorderRadius(KDecoration3::BorderRadius(roundTop ? c.topLeft : 0,
+                                               roundTop ? c.topRight : 0,
+                                               roundBottom ? c.bottomRight : 0,
+                                               roundBottom ? c.bottomLeft : 0));
+
+    if (isMaximized() || !outlinesEnabled()) {
+        setBorderOutline(KDecoration3::BorderOutline());
+    } else {
+        // 1 px stroke.surface outline, or the accent at 70 % with the accent border on
+        // the Windows 10 look draws the accent around the window in use
+        const bool accentBorder((m_internalSettings->accentBorder() || SettingsProvider::self()->windows10()) && window()->isActive());
+        const auto color = DecorationMetrics::outlineColor(isDark(),
+                                                           window()->color(ColorGroup::Active, ColorRole::Foreground),
+                                                           window()->palette().color(QPalette::Active, QPalette::Highlight),
+                                                           accentBorder);
+        const qreal thickness = std::max(KDecoration3::pixelSize(window()->nextScale()), KDecoration3::snapToPixelGrid(1, window()->nextScale()));
+        const auto radius = KDecoration3::BorderRadius(c.topLeft, c.topRight, roundBottom ? c.bottomRight : 0, roundBottom ? c.bottomLeft : 0);
+        setBorderOutline(KDecoration3::BorderOutline(thickness, color, radius));
+    }"""
+        if old_borders in s:
+            s = s.replace(old_borders, "    Q_UNUSED(outlinesEnabled());")
+        old_paint_outline = "        const QColor borderColor = borderOutline().color();"
+        new_paint_outline = (
+            "        const bool accentBorder((m_internalSettings->accentBorder() || SettingsProvider::self()->windows10()) && window()->isActive());\n"
+            "        const QColor borderColor = (!isMaximized() && outlinesEnabled())\n"
+            "            ? DecorationMetrics::outlineColor(isDark(), window()->color(ColorGroup::Active, ColorRole::Foreground),\n"
+            "                                              window()->palette().color(QPalette::Active, QPalette::Highlight), accentBorder)\n"
+            "            : QColor();"
+        )
+        if old_paint_outline in s:
+            s = s.replace(old_paint_outline, new_paint_outline)
+        with open(deco_cpp, "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(s)
+
 
 def rename_tree(dst: str) -> None:
     # First rewrite contents of all text files
