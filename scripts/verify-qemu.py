@@ -358,6 +358,11 @@ def sample_boot(stream, serial_mon, process, mode, start, timeout, output, work,
     result["kwin_running"] = "PROBE_KWIN=ok" in serial_text
     result["plasma_running"] = "PROBE_PLASMA=ok" in serial_text
     result["yuno_shell_active"] = "plugin=org.yuno.start" in serial_text and "plugin=org.yuno.taskbar" in serial_text
+    result["yuno_qml_clean"] = (
+        "DBus.Properties is not a type" not in serial_text
+        and "Kicker.SimpleFavoritesModel is not a type" not in serial_text
+        and 'error when loading applet "org.yuno.' not in serial_text
+    )
     if "Kernel panic" in serial_text:
         raise RuntimeError("Kernel panic detected in serial.log")
     if not rendered:
@@ -373,6 +378,8 @@ def sample_boot(stream, serial_mon, process, mode, start, timeout, output, work,
             raise RuntimeError("kwin_wayland not running in final serial probe")
         if not result["yuno_shell_active"]:
             raise RuntimeError("org.yuno.start / org.yuno.taskbar not active in plasma-org.kde.plasma.desktop-appletsrc")
+        if not result["yuno_qml_clean"]:
+            raise RuntimeError("QML component load failure detected in plasmashell journal")
 
 
 def verify(args, mode, kvm):

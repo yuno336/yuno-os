@@ -111,8 +111,8 @@ def apply_trixie_and_yuno_fixes(dst: str) -> None:
             fp.write(s)
 
     # 3. Default pinned taskbar & start apps -> real Yuno OS installed apps
-    default_taskbar_pins = "org.kde.dolphin.desktop,org.kde.konsole.desktop,firefox-esr.desktop,steam.desktop,net.lutris.Lutris.desktop,systemsettings.desktop"
-    default_start_pins = "org.kde.dolphin.desktop,firefox-esr.desktop,org.kde.konsole.desktop,steam.desktop,net.lutris.Lutris.desktop,systemsettings.desktop,org.kde.kate.desktop,org.kde.kcalc.desktop"
+    default_taskbar_pins = "org.kde.dolphin.desktop,org.kde.konsole.desktop,firefox-esr.desktop,net.lutris.Lutris.desktop,systemsettings.desktop"
+    default_start_pins = "org.kde.dolphin.desktop,firefox-esr.desktop,org.kde.konsole.desktop,net.lutris.Lutris.desktop,systemsettings.desktop"
 
     rc_path = os.path.join(dst, "shell", "lib", "rayeshellrc")
     if os.path.exists(rc_path):
@@ -338,6 +338,275 @@ def apply_trixie_and_yuno_fixes(dst: str) -> None:
             s = s.replace("Rect(m_geometry)", "m_geometry").replace("Rect(now)", "now")
             with open(p, "w", encoding="utf-8", newline="\n") as fp:
                 fp.write(s)
+
+    # 9. Plasma 6.3 QML compatibility: replace Plasma 6.4/6.5 QML types (DBus.Properties, Kicker.SimpleFavoritesModel, showInhibitionSummary args)
+    lib_src_dir = os.path.join(dst, "shell", "lib", "src")
+    if os.path.isdir(lib_src_dir):
+        with open(os.path.join(lib_src_dir, "nightlightstate.h"), "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(
+                "// SPDX-License-Identifier: GPL-3.0-or-later\n"
+                "#pragma once\n\n"
+                "#include <QObject>\n"
+                "#include <QStringList>\n"
+                "#include <QVariantMap>\n"
+                "#include <qqmlregistration.h>\n\n"
+                "class NightLightState : public QObject\n"
+                "{\n"
+                "    Q_OBJECT\n"
+                "    QML_ELEMENT\n\n"
+                "    Q_PROPERTY(QVariantMap properties READ properties NOTIFY propertiesChanged)\n\n"
+                "public:\n"
+                "    explicit NightLightState(QObject *parent = nullptr);\n"
+                "    QVariantMap properties() const { return m_properties; }\n\n"
+                "public Q_SLOTS:\n"
+                "    void onPropertiesChanged(const QString &iface, const QVariantMap &changed, const QStringList &invalidated);\n\n"
+                "Q_SIGNALS:\n"
+                "    void propertiesChanged();\n\n"
+                "private:\n"
+                "    void refresh();\n"
+                "    QVariantMap m_properties;\n"
+                "};\n"
+            )
+        with open(os.path.join(lib_src_dir, "nightlightstate.cpp"), "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(
+                "// SPDX-License-Identifier: GPL-3.0-or-later\n"
+                '#include "nightlightstate.h"\n\n'
+                "#include <QDBusConnection>\n"
+                "#include <QDBusMessage>\n"
+                "#include <QDBusPendingCallWatcher>\n"
+                "#include <QDBusPendingReply>\n\n"
+                "using namespace Qt::StringLiterals;\n\n"
+                "NightLightState::NightLightState(QObject *parent)\n"
+                "    : QObject(parent)\n"
+                "{\n"
+                "    m_properties = {\n"
+                '        {u"available"_s, false},\n'
+                '        {u"enabled"_s, false},\n'
+                '        {u"running"_s, false},\n'
+                '        {u"inhibited"_s, false},\n'
+                "    };\n"
+                "    QDBusConnection::sessionBus().connect(\n"
+                '        u"org.kde.KWin.NightLight"_s,\n'
+                '        u"/org/kde/KWin/NightLight"_s,\n'
+                '        u"org.freedesktop.DBus.Properties"_s,\n'
+                '        u"PropertiesChanged"_s,\n'
+                "        this,\n"
+                "        SLOT(onPropertiesChanged(QString,QVariantMap,QStringList)));\n"
+                "    refresh();\n"
+                "}\n\n"
+                "void NightLightState::refresh()\n"
+                "{\n"
+                "    QDBusMessage msg = QDBusMessage::createMethodCall(\n"
+                '        u"org.kde.KWin.NightLight"_s,\n'
+                '        u"/org/kde/KWin/NightLight"_s,\n'
+                '        u"org.freedesktop.DBus.Properties"_s,\n'
+                '        u"GetAll"_s);\n'
+                '    msg << u"org.kde.KWin.NightLight"_s;\n'
+                "    auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(msg), this);\n"
+                "    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {\n"
+                "        w->deleteLater();\n"
+                "        QDBusPendingReply<QVariantMap> reply = *w;\n"
+                "        if (!reply.isValid())\n"
+                "            return;\n"
+                "        const QVariantMap map = reply.value();\n"
+                "        for (auto it = map.cbegin(); it != map.cend(); ++it)\n"
+                "            m_properties.insert(it.key(), it.value());\n"
+                "        Q_EMIT propertiesChanged();\n"
+                "    });\n"
+                "}\n\n"
+                "void NightLightState::onPropertiesChanged(const QString &iface, const QVariantMap &changed, const QStringList &invalidated)\n"
+                "{\n"
+                "    Q_UNUSED(invalidated);\n"
+                '    if (iface != u"org.kde.KWin.NightLight"_s || changed.isEmpty())\n'
+                "        return;\n"
+                "    for (auto it = changed.cbegin(); it != changed.cend(); ++it)\n"
+                "        m_properties.insert(it.key(), it.value());\n"
+                "    Q_EMIT propertiesChanged();\n"
+                "}\n"
+            )
+        with open(os.path.join(lib_src_dir, "pinnedfavoritesmodel.h"), "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(
+                "// SPDX-License-Identifier: GPL-3.0-or-later\n"
+                "#pragma once\n\n"
+                "#include <QAbstractListModel>\n"
+                "#include <QStringList>\n"
+                "#include <QUrl>\n"
+                "#include <QVariant>\n"
+                "#include <QVector>\n"
+                "#include <qqmlregistration.h>\n\n"
+                "class PinnedFavoritesModel : public QAbstractListModel\n"
+                "{\n"
+                "    Q_OBJECT\n"
+                "    QML_ELEMENT\n\n"
+                "    Q_PROPERTY(QStringList favorites READ favorites WRITE setFavorites NOTIFY favoritesChanged)\n"
+                "    Q_PROPERTY(int count READ rowCount NOTIFY countChanged)\n\n"
+                "public:\n"
+                "    enum Roles {\n"
+                "        FavoriteIdRole = Qt::UserRole + 1,\n"
+                "        UrlRole,\n"
+                "    };\n\n"
+                "    struct Entry {\n"
+                "        QString name;\n"
+                "        QString icon;\n"
+                "        QString favoriteId;\n"
+                "        QUrl url;\n"
+                "    };\n\n"
+                "    explicit PinnedFavoritesModel(QObject *parent = nullptr);\n\n"
+                "    QStringList favorites() const { return m_favorites; }\n"
+                "    void setFavorites(const QStringList &favorites);\n\n"
+                "    int rowCount(const QModelIndex &parent = QModelIndex()) const override;\n"
+                "    QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override;\n"
+                "    QHash<int, QByteArray> roleNames() const override;\n\n"
+                "    Q_INVOKABLE void trigger(int row, const QString &actionId = QString(), const QVariant &argument = QVariant());\n\n"
+                "Q_SIGNALS:\n"
+                "    void favoritesChanged();\n"
+                "    void countChanged();\n\n"
+                "private:\n"
+                "    void rebuild();\n"
+                "    QStringList m_favorites;\n"
+                "    QVector<Entry> m_entries;\n"
+                "};\n"
+            )
+        with open(os.path.join(lib_src_dir, "pinnedfavoritesmodel.cpp"), "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(
+                "// SPDX-License-Identifier: GPL-3.0-or-later\n"
+                '#include "pinnedfavoritesmodel.h"\n'
+                '#include "launcher.h"\n\n'
+                "#include <KIO/ApplicationLauncherJob>\n"
+                "#include <KNotificationJobUiDelegate>\n"
+                "#include <KService>\n\n"
+                "using namespace Qt::StringLiterals;\n\n"
+                "PinnedFavoritesModel::PinnedFavoritesModel(QObject *parent)\n"
+                "    : QAbstractListModel(parent)\n"
+                "{\n"
+                "}\n\n"
+                "void PinnedFavoritesModel::setFavorites(const QStringList &favorites)\n"
+                "{\n"
+                "    if (m_favorites == favorites)\n"
+                "        return;\n"
+                "    m_favorites = favorites;\n"
+                "    rebuild();\n"
+                "    Q_EMIT favoritesChanged();\n"
+                "}\n\n"
+                "void PinnedFavoritesModel::rebuild()\n"
+                "{\n"
+                "    beginResetModel();\n"
+                "    m_entries.clear();\n"
+                "    for (const QString &raw : std::as_const(m_favorites)) {\n"
+                "        QString id = raw.trimmed();\n"
+                '        if (id.startsWith(u"applications:"_s))\n'
+                '            id = id.mid(QStringLiteral("applications:").size());\n'
+                "        if (id.isEmpty())\n"
+                "            continue;\n"
+                "        KService::Ptr svc = KService::serviceByStorageId(id);\n"
+                '        if (!svc && !id.endsWith(u".desktop"_s))\n'
+                '            svc = KService::serviceByStorageId(id + u".desktop"_s);\n'
+                "        if (!svc || !svc->isApplication() || svc->noDisplay())\n"
+                "            continue;\n"
+                "        Entry e;\n"
+                "        e.name = svc->name();\n"
+                '        e.icon = svc->icon().isEmpty() ? u"application-x-executable"_s : svc->icon();\n'
+                "        e.favoriteId = svc->storageId();\n"
+                "        e.url = QUrl::fromLocalFile(svc->entryPath());\n"
+                "        m_entries.append(e);\n"
+                "    }\n"
+                "    endResetModel();\n"
+                "    Q_EMIT countChanged();\n"
+                "}\n\n"
+                "int PinnedFavoritesModel::rowCount(const QModelIndex &parent) const\n"
+                "{\n"
+                "    return parent.isValid() ? 0 : m_entries.size();\n"
+                "}\n\n"
+                "QVariant PinnedFavoritesModel::data(const QModelIndex &index, int role) const\n"
+                "{\n"
+                "    if (!index.isValid() || index.row() < 0 || index.row() >= m_entries.size())\n"
+                "        return {};\n"
+                "    const Entry &e = m_entries.at(index.row());\n"
+                "    switch (role) {\n"
+                "    case Qt::DisplayRole: return e.name;\n"
+                "    case Qt::DecorationRole: return e.icon;\n"
+                "    case FavoriteIdRole: return e.favoriteId;\n"
+                "    case UrlRole: return e.url;\n"
+                "    }\n"
+                "    return {};\n"
+                "}\n\n"
+                "QHash<int, QByteArray> PinnedFavoritesModel::roleNames() const\n"
+                "{\n"
+                "    return {\n"
+                '        {Qt::DisplayRole, "display"},\n'
+                '        {Qt::DecorationRole, "decoration"},\n'
+                '        {FavoriteIdRole, "favoriteId"},\n'
+                '        {UrlRole, "url"},\n'
+                "    };\n"
+                "}\n\n"
+                "void PinnedFavoritesModel::trigger(int row, const QString &actionId, const QVariant &argument)\n"
+                "{\n"
+                "    Q_UNUSED(actionId);\n"
+                "    Q_UNUSED(argument);\n"
+                "    if (row < 0 || row >= m_entries.size())\n"
+                "        return;\n"
+                "    Launcher::forgetShellIntegration();\n"
+                "    KService::Ptr svc = KService::serviceByStorageId(m_entries.at(row).favoriteId);\n"
+                "    if (!svc)\n"
+                "        return;\n"
+                "    auto *job = new KIO::ApplicationLauncherJob(svc);\n"
+                "    job->setUiDelegate(new KNotificationJobUiDelegate(KJobUiDelegate::AutoErrorHandlingEnabled));\n"
+                "    job->start();\n"
+                "}\n"
+            )
+
+    lib_cm = os.path.join(dst, "shell", "lib", "CMakeLists.txt")
+    if os.path.exists(lib_cm):
+        with open(lib_cm, "r", encoding="utf-8") as fp:
+            s = fp.read()
+        s = s.replace(
+            "    src/volumechime.cpp)",
+            "    src/volumechime.cpp\n    src/nightlightstate.cpp\n    src/pinnedfavoritesmodel.cpp)",
+        )
+        with open(lib_cm, "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(s)
+
+    qs_backend = os.path.join(dst, "shell", "plasmoids", "org.raye.quicksettings", "contents", "ui", "Backend.qml")
+    if os.path.exists(qs_backend):
+        with open(qs_backend, "r", encoding="utf-8") as fp:
+            s = fp.read()
+        s = s.replace("import org.kde.plasma.workspace.dbus as DBus\n", "")
+        old_nl = (
+            "    DBus.Properties {\n"
+            "        id: nightLight\n"
+            "        busType: DBus.BusType.Session\n"
+            '        service: "org.kde.KWin.NightLight"\n'
+            '        path: "/org/kde/KWin/NightLight"\n'
+            '        iface: "org.kde.KWin.NightLight"\n'
+            "    }"
+        )
+        if old_nl in s:
+            s = s.replace(old_nl, "    NightLightState {\n        id: nightLight\n    }")
+        with open(qs_backend, "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(s)
+
+    start_backend = os.path.join(dst, "shell", "plasmoids", "org.raye.start", "contents", "ui", "Backend.qml")
+    if os.path.exists(start_backend):
+        with open(start_backend, "r", encoding="utf-8") as fp:
+            s = fp.read()
+        s = s.replace("    Kicker.SimpleFavoritesModel {", "    PinnedFavoritesModel {")
+        s = s.replace("        favoritesModel: pinnedModel\n", "")
+        with open(start_backend, "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(s)
+
+    toasts_qml = os.path.join(dst, "shell", "plasmoids", "org.raye.clock", "contents", "ui", "toasts", "Toasts.qml")
+    if os.path.exists(toasts_qml):
+        with open(toasts_qml, "r", encoding="utf-8") as fp:
+            s = fp.read()
+        old_inh = (
+            "            popups.showInhibitionSummary(settings.lowPriorityHistory ? NotificationManager.Notifications.LowUrgency\n"
+            "                                                                     : NotificationManager.Notifications.NormalUrgency,\n"
+            "                                         settings.historyBlacklistedApplications, settings.historyBlacklistedServices)"
+        )
+        if old_inh in s:
+            s = s.replace(old_inh, "            popups.showInhibitionSummary()")
+        with open(toasts_qml, "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(s)
 
 
 def rename_tree(dst: str) -> None:
