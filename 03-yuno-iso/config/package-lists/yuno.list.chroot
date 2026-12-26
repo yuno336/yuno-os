@@ -51,6 +51,7 @@ libspa-0.2-bluetooth
 sddm
 sddm-theme-breeze
 kwin-wayland
+xwayland
 plasma-workspace
 plasma-desktop
 systemsettings

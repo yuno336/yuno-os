@@ -26,6 +26,10 @@ QCODE_MAP = {
     "/": "slash",
 }
 
+SHIFT_QCODE_MAP = {
+    "_": "minus",
+}
+
 
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -206,6 +210,8 @@ def type_text(stream, text):
             send_qkey(stream, "shift", ch.lower())
         elif ch in QCODE_MAP:
             send_qkey(stream, QCODE_MAP[ch])
+        elif ch in SHIFT_QCODE_MAP:
+            send_qkey(stream, "shift", SHIFT_QCODE_MAP[ch])
         else:
             raise ValueError(f"Unsupported key character: {ch!r}")
         time.sleep(0.02)
@@ -251,10 +257,10 @@ def sample_boot(stream, serial_mon, process, mode, start, timeout, output, work,
         frame.save(output / "01-bootloader.png")
         result["screenshots"]["01-bootloader"] = str(output / "01-bootloader.png")
         result["samples"].append({"seconds": round(time.monotonic() - start, 3), "sha256": digest, "non_black_pct": pct})
-        # Append serial console logging while keeping 'quiet splash' so Plymouth stays active
+        # Append serial console + journald console forwarding while keeping 'quiet splash'
         send_qkey(stream, "tab")
         time.sleep(0.4)
-        type_text(stream, " console=ttyS0,115200 console=tty0")
+        type_text(stream, " console=ttyS0,115200 console=tty0 systemd.journald.forward_to_console=1")
         time.sleep(0.3)
         send_qkey(stream, "ret")
         boot_start = 4
@@ -318,6 +324,8 @@ def sample_boot(stream, serial_mon, process, mode, start, timeout, output, work,
         raise RuntimeError("Kernel panic detected in serial.log")
     if not rendered:
         raise RuntimeError("All post-bootloader samples stayed black (<0.3% non-black)")
+    if (result.get("final_non_black_pct") or 0.0) < 0.3:
+        raise RuntimeError(f"Final desktop/greeter screen stayed black ({result.get('final_non_black_pct'):.4f}% non-black)")
 
 
 def verify(args, mode, kvm):

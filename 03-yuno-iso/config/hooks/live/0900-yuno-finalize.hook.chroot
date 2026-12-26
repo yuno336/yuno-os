@@ -17,15 +17,17 @@ enable_unit_if_present NetworkManager.service
 enable_unit_if_present sddm.service
 enable_unit_if_present fstrim.timer
 
-# Ensure SDDM defaults to Wayland Plasma session using kwin_wayland (no weston required).
+# Ensure SDDM defaults to Wayland Plasma session using kwin_wayland --drm (no weston required).
 if [[ -d /etc/sddm.conf.d || -x /usr/bin/sddm ]]; then
   mkdir -p /etc/sddm.conf.d
   cat <<'EOF' > /etc/sddm.conf.d/10-yuno-wayland.conf
 [General]
 DisplayServer=wayland
+GreeterEnvironment=QT_WAYLAND_SHELL_INTEGRATION=layer-shell
 
 [Wayland]
-CompositorCommand=kwin_wayland --no-lockscreen --no-global-shortcuts
+CompositorCommand=kwin_wayland --drm --no-lockscreen --no-global-shortcuts --locale1
+SessionDir=/usr/share/wayland-sessions
 EOF
 fi
 
