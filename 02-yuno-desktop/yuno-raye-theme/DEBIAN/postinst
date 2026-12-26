@@ -1,0 +1,17 @@
+#!/usr/bin/env sh
+set -eu
+
+if [ "${1:-}" = "configure" ]; then
+  if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    for dir in /usr/share/icons/hicolor /usr/share/icons/Raye /usr/share/icons/Raye-Dark; do
+      if [ -d "${dir}" ]; then
+        gtk-update-icon-cache -f -t "${dir}" >/dev/null 2>&1 || true
+      fi
+    done
+  fi
+  if command -v update-grub >/dev/null 2>&1 && [ -d /boot/grub ]; then
+    update-grub >/dev/null 2>&1 || true
+  fi
+fi
+
+exit 0

@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Yuno
+Description=Yuno OS kinetic 2x2 boot animation with Raye Night palette
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/yuno
+ScriptFile=/usr/share/plymouth/themes/yuno/yuno.script

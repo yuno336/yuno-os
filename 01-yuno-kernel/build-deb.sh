@@ -84,8 +84,6 @@ fi
 BUILD_PARENT="$(dirname -- "${SRC_DIR}")"
 
 printf '==> Building Yuno OS kernel .deb packages with Clang/LLD (-j%s)\n' "${JOBS}"
-printf '==> Note: On 8 GB RAM hosts, ensure ThinLTO is selected and swap/zram is active.\n'
-
 run_cmd mkdir -p "${OUT_DIR}"
 run_cmd make -C "${SRC_DIR}" \
   -j"${JOBS}" \
@@ -97,10 +95,12 @@ run_cmd make -C "${SRC_DIR}" \
   bindeb-pkg
 
 if [[ "${DRY_RUN}" -eq 1 ]]; then
-  printf '[dry-run] mv %s/linux-*.deb %s/\n' "${BUILD_PARENT}" "${OUT_DIR}"
+  printf '[dry-run] mv non-dbg linux-*.deb -> %s/\n' "${OUT_DIR}"
 else
   shopt -s nullglob
+  rm -f -- "${BUILD_PARENT}"/linux-image-*-dbg_*.deb "${BUILD_PARENT}"/linux-*.buildinfo "${BUILD_PARENT}"/linux-*.changes
   debs=("${BUILD_PARENT}"/linux-image-*.deb "${BUILD_PARENT}"/linux-headers-*.deb "${BUILD_PARENT}"/linux-libc-dev_*.deb)
+  shopt -u nullglob
   if [[ ${#debs[@]} -eq 0 ]]; then
     printf 'Error: no generated .deb files found in %s\n' "${BUILD_PARENT}" >&2
     exit 1
@@ -108,5 +108,4 @@ else
   mv -- "${debs[@]}" "${OUT_DIR}/"
   printf '==> Built packages saved to %s:\n' "${OUT_DIR}"
   ls -lh "${OUT_DIR}"/*.deb
-  printf '==> Upload to GitHub Releases via: gh release upload <tag> %s/*.deb\n' "${OUT_DIR}"
 fi

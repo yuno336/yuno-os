@@ -17,23 +17,32 @@ enable_unit_if_present NetworkManager.service
 enable_unit_if_present sddm.service
 enable_unit_if_present fstrim.timer
 
-# Ensure SDDM defaults to Wayland Plasma session if installed.
+# Ensure SDDM defaults to Wayland Plasma session using kwin_wayland (no weston required).
 if [[ -d /etc/sddm.conf.d || -x /usr/bin/sddm ]]; then
   mkdir -p /etc/sddm.conf.d
   cat <<'EOF' > /etc/sddm.conf.d/10-yuno-wayland.conf
 [General]
 DisplayServer=wayland
+
+[Wayland]
+CompositorCommand=kwin_wayland --no-lockscreen --no-global-shortcuts
 EOF
 fi
 
-# Ensure every installed kernel (including custom *-yuno kernels) has an initrd.
+# Ensure Yuno Plymouth boot animation is active and baked into every initrd.
+if command -v plymouth-set-default-theme >/dev/null 2>&1 && [[ -f /usr/share/plymouth/themes/yuno/yuno.plymouth ]]; then
+  plymouth-set-default-theme yuno || true
+elif command -v update-alternatives >/dev/null 2>&1 && [[ -f /usr/share/plymouth/themes/yuno/yuno.plymouth ]]; then
+  update-alternatives --set default.plymouth /usr/share/plymouth/themes/yuno/yuno.plymouth || true
+fi
+
 if command -v update-initramfs >/dev/null 2>&1; then
   for mod_dir in /lib/modules/*; do
     [[ -d "${mod_dir}" ]] || continue
     kver="$(basename "${mod_dir}")"
-    if [[ -f "/boot/vmlinuz-${kver}" && ! -f "/boot/initrd.img-${kver}" ]]; then
-      printf '==> [0900-yuno-finalize] Generating missing initrd for %s...\n' "${kver}"
-      update-initramfs -c -k "${kver}"
+    if [[ -f "/boot/vmlinuz-${kver}" ]]; then
+      printf '==> [0900-yuno-finalize] Rebuilding initrd for %s (Plymouth + live-boot)...\n' "${kver}"
+      update-initramfs -u -k "${kver}" || update-initramfs -c -k "${kver}"
     fi
   done
 fi

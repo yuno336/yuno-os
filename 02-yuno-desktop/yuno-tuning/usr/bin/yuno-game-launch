@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Unified Yuno OS game wrapper for Steam/Lutris/Heroic (%command%).
+# Env flags:
+#   YUNO_DGPU=0   -> stay on Intel UHD 630 (default 1: offload to GTX 1650 if NVIDIA ICD exists)
+#   YUNO_HUD=1    -> enable MangoHud overlay
+set -euo pipefail
+
+if [[ $# -eq 0 ]]; then
+  printf 'Usage: %s <game-command> [args...]\n' "$(basename "$0")" >&2
+  exit 1
+fi
+
+cmd=("$@")
+
+if [[ "${YUNO_HUD:-0}" == "1" ]] && command -v mangohud >/dev/null 2>&1; then
+  cmd=(mangohud "${cmd[@]}")
+fi
+
+if command -v gamemoderun >/dev/null 2>&1; then
+  cmd=(gamemoderun "${cmd[@]}")
+fi
+
+if [[ "${YUNO_DGPU:-1}" == "1" && -f /usr/share/vulkan/icd.d/nvidia_icd.json ]]; then
+  exec yuno-prime-run "${cmd[@]}"
+fi
+
+exec "${cmd[@]}"

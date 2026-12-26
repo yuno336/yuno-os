@@ -12,14 +12,17 @@ PlasmoidItem {
     preferredRepresentation: compactRepresentation
 
     compactRepresentation: PlasmaComponents.ToolButton {
-        icon.name: "desktop"
+        icon.name: "yuno-logo"
         text: i18n("Yuno")
+        display: PlasmaComponents.AbstractButton.IconOnly
+        PlasmaComponents.ToolTip.text: i18n("Yuno OS Gaming & System Controls")
+        PlasmaComponents.ToolTip.visible: hovered
         onClicked: root.expanded = !root.expanded
     }
 
     fullRepresentation: Item {
-        Layout.minimumWidth: Kirigami.Units.gridUnit * 16
-        Layout.minimumHeight: Kirigami.Units.gridUnit * 8
+        Layout.minimumWidth: Kirigami.Units.gridUnit * 18
+        Layout.minimumHeight: Kirigami.Units.gridUnit * 13
 
         ColumnLayout {
             anchors.fill: parent
@@ -28,7 +31,8 @@ PlasmoidItem {
 
             PlasmaComponents.Button {
                 Layout.fillWidth: true
-                text: lazyPanelLoader.active ? i18n("Hide Panel") : i18n("Load Panel")
+                icon.name: "applications-games"
+                text: lazyPanelLoader.active ? i18n("Hide Yuno Gaming Panel") : i18n("Open Yuno Gaming Panel")
                 onClicked: lazyPanelLoader.active = !lazyPanelLoader.active
             }
 

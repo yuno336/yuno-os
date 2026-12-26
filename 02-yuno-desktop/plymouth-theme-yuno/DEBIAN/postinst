@@ -1,0 +1,23 @@
+#!/usr/bin/env sh
+set -eu
+
+THEME="/usr/share/plymouth/themes/yuno/yuno.plymouth"
+
+if [ "${1:-}" = "configure" ]; then
+  if command -v plymouth-set-default-theme >/dev/null 2>&1; then
+    plymouth-set-default-theme yuno >/dev/null 2>&1 || true
+  fi
+  if command -v update-alternatives >/dev/null 2>&1; then
+    update-alternatives --install \
+      /usr/share/plymouth/themes/default.plymouth \
+      default.plymouth \
+      "${THEME}" \
+      200
+    update-alternatives --set default.plymouth "${THEME}" >/dev/null 2>&1 || true
+  fi
+  if command -v update-initramfs >/dev/null 2>&1 && ls /boot/initrd.img-* >/dev/null 2>&1; then
+    update-initramfs -u || true
+  fi
+fi
+
+exit 0

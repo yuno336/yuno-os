@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Configure Yuno OS kernel using hardware-profile/my_lsmod.txt + live-safe safelist
-# and Comet Lake-H fragment. Never guess-prune kernel drivers (AGENTS.md).
+# + Comet Lake-H + Gaming fragments. Never guess-prune kernel drivers (AGENTS.md).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -10,7 +10,9 @@ SRC_DIR="${SCRIPT_DIR}/work/linux-src"
 LSMOD_FILE="${REPO_ROOT}/hardware-profile/my_lsmod.txt"
 FRAG_COMETLAKE="${SCRIPT_DIR}/fragments/yuno-cometlake.config"
 FRAG_LIVESAFE="${SCRIPT_DIR}/fragments/yuno-live-safe.config"
+FRAG_GAMING="${SCRIPT_DIR}/fragments/yuno-gaming.config"
 BASE_CONFIG=""
+CPUSCHED="${CPUSCHED:-bore}"
 DRY_RUN=0
 
 usage() {
@@ -18,12 +20,13 @@ usage() {
 Usage: $(basename "$0") [OPTIONS]
 
 Generate .config from hardware-profile/my_lsmod.txt (localmodconfig) and merge
-Yuno OS fragments (yuno-cometlake.config + yuno-live-safe.config).
+Yuno OS fragments (yuno-cometlake.config + yuno-live-safe.config + yuno-gaming.config).
 
 Options:
   --src <dir>           Kernel source directory (default: ${SRC_DIR})
   --lsmod <file>        Path to lsmod dump (default: ${LSMOD_FILE})
-  --base-config <file>  Optional seed .config (e.g. Debian or CachyOS config)
+  --base-config <file>  Optional seed .config (defaults to work/cachyos-base.config if present)
+  --sched <name>        CPU scheduler: bore or eevdf (default: ${CPUSCHED})
   --dry-run             Print actions without modifying kernel source
   -h, --help            Show this help message
 EOF
@@ -43,6 +46,10 @@ while [[ $# -gt 0 ]]; do
       BASE_CONFIG="${2:?Missing value for --base-config}"
       shift 2
       ;;
+    --sched)
+      CPUSCHED="${2:?Missing value for --sched}"
+      shift 2
+      ;;
     --dry-run)
       DRY_RUN=1
       shift
@@ -59,12 +66,16 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-for req_file in "${LSMOD_FILE}" "${FRAG_COMETLAKE}" "${FRAG_LIVESAFE}"; do
+for req_file in "${LSMOD_FILE}" "${FRAG_COMETLAKE}" "${FRAG_LIVESAFE}" "${FRAG_GAMING}"; do
   if [[ ! -f "${req_file}" ]]; then
     printf 'Error: required file not found: %s\n' "${req_file}" >&2
     exit 1
   fi
 done
+
+if [[ -z "${BASE_CONFIG}" && -f "${SCRIPT_DIR}/work/cachyos-base.config" ]]; then
+  BASE_CONFIG="${SCRIPT_DIR}/work/cachyos-base.config"
+fi
 
 if [[ "${DRY_RUN}" -eq 0 ]]; then
   if [[ ! -f "${SRC_DIR}/Makefile" ]]; then
@@ -98,8 +109,6 @@ elif [[ "${DRY_RUN}" -eq 0 && ! -f "${SRC_DIR}/.config" ]]; then
 fi
 
 printf '==> Applying localmodconfig from %s\n' "${LSMOD_FILE}"
-# Using yes "" feeds default answers for newly exposed symbols safely; disable
-# pipefail locally so yes receiving SIGPIPE (exit 141) does not abort the script.
 if [[ "${DRY_RUN}" -eq 1 ]]; then
   printf '[dry-run] yes "" | make -C %s LLVM=1 LLVM_IAS=1 LSMOD=%s localmodconfig\n' "${SRC_DIR}" "${LSMOD_FILE}"
 else
@@ -116,17 +125,39 @@ fi
 printf '==> Merging fragments:\n'
 printf '    - %s\n' "${FRAG_COMETLAKE}"
 printf '    - %s\n' "${FRAG_LIVESAFE}"
+printf '    - %s\n' "${FRAG_GAMING}"
 if [[ "${DRY_RUN}" -eq 1 ]]; then
-  printf '[dry-run] (cd %s && ./scripts/kconfig/merge_config.sh -m .config %s %s)\n' \
-    "${SRC_DIR}" "${FRAG_COMETLAKE}" "${FRAG_LIVESAFE}"
+  printf '[dry-run] (cd %s && ./scripts/kconfig/merge_config.sh -m .config %s %s %s)\n' \
+    "${SRC_DIR}" "${FRAG_COMETLAKE}" "${FRAG_LIVESAFE}" "${FRAG_GAMING}"
 else
   (
     cd "${SRC_DIR}"
-    ./scripts/kconfig/merge_config.sh -m .config "${FRAG_COMETLAKE}" "${FRAG_LIVESAFE}"
+    ./scripts/kconfig/merge_config.sh -m .config "${FRAG_COMETLAKE}" "${FRAG_LIVESAFE}" "${FRAG_GAMING}"
   )
+fi
+
+if [[ "${DRY_RUN}" -eq 0 ]]; then
+  if [[ "${CPUSCHED}" == "bore" ]]; then
+    "${SRC_DIR}/scripts/config" --file "${SRC_DIR}/.config" --enable SCHED_BORE
+  else
+    "${SRC_DIR}/scripts/config" --file "${SRC_DIR}/.config" --disable SCHED_BORE
+  fi
 fi
 
 printf '==> Resolving dependencies with olddefconfig (Clang/LLVM)\n'
 run_cmd make -C "${SRC_DIR}" LLVM=1 LLVM_IAS=1 olddefconfig
+
+if [[ "${DRY_RUN}" -eq 0 ]]; then
+  if [[ "${CPUSCHED}" == "bore" ]] && ! grep -q '^CONFIG_SCHED_BORE=y$' "${SRC_DIR}/.config"; then
+    printf 'Error: CONFIG_SCHED_BORE=y was not resolved in %s/.config\n' "${SRC_DIR}" >&2
+    exit 1
+  fi
+  for sym in CONFIG_BLK_DEV_LOOP CONFIG_SQUASHFS CONFIG_OVERLAY_FS CONFIG_DRM_VMWGFX; do
+    if ! grep -q "^${sym}=[ym]$" "${SRC_DIR}/.config"; then
+      printf 'Error: required safelist option %s dropped after olddefconfig\n' "${sym}" >&2
+      exit 1
+    fi
+  done
+fi
 
 printf '==> Kernel configuration complete: %s/.config\n' "${SRC_DIR}"

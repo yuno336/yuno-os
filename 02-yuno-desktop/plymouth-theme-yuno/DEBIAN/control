@@ -1,0 +1,11 @@
+Package: plymouth-theme-yuno
+Version: 0.1.0
+Section: misc
+Priority: optional
+Architecture: all
+Maintainer: Yuno OS <noreply@example.invalid>
+Depends: plymouth, plymouth-label, fonts-inter
+Provides: plymouth-theme
+Description: Yuno OS animated Plymouth boot theme
+ Displays the animated 2x2 YUNO emblem on the Raye Night palette with a
+ spinning violet progress ring and full LUKS disk unlock support.

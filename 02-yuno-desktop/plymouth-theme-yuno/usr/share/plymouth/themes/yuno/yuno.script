@@ -1,0 +1,768 @@
+# Yuno OS Plymouth boot animation.
+# Kinetic 2x2 Y-U-N-O emblem on Raye Night (#04040C -> #0E0A17) with violet halo,
+# spinning progress ring, multi-screen layout, and full LUKS password prompt.
+
+# ---- strings ----
+T_PASSWORD = "Enter the password for this disk";
+T_HINT = "Forgot it? Type your recovery key instead, dashes included.";
+T_WRONG = "That password didn't work. Try again.";
+T_WRONG_A = "That password didn't work (";
+T_WRONG_B = " tries). Try again.";
+T_COUNT_A = "Characters typed: ";
+T_COUNT_B = "";
+T_SHOW = "Press F2 to show the password";
+T_HIDE = "Press F2 to hide the password";
+T_CAPS = "Caps Lock is on";
+T_SHUTDOWN = "Shutting down";
+T_REBOOT = "Restarting";
+T_UPDATES_A = "Working on updates  ";
+T_UPDATES_B = "%";
+T_NOTE = "Don't turn off your PC";
+T_FINISHING = "Finishing updates";
+T_PREPARE = "Preparing updates";
+T_UPGRADE_A = "Upgrading Yuno OS  ";
+T_UPGRADE_B = "%";
+T_REMOVE_USB = "You can remove the installation medium now";
+T_FSCK_A = "Checking drive (";
+T_FSCK_B = ")";
+
+FONT_TITLE = "Inter Semi-Bold 20px";
+FONT_LARGE = "Inter 18px";
+FONT_BODY = "Inter 14px";
+
+fun text(str, font, kind) {
+    if (kind == "secondary") return Image.Text(str, 0.725, 0.659, 0.839, 1, font);
+    if (kind == "error") return Image.Text(str, 1.0, 0.420, 0.541, 1, font);
+    return Image.Text(str, 0.945, 0.941, 0.957, 1, font);
+}
+
+if (Plymouth.SetRefreshRate) {
+    Plymouth.SetRefreshRate(60);
+    FPS = 60;
+} else {
+    FPS = 50;
+}
+MOVE = Math.Int(FPS / 4 + 0.5);
+
+Window.SetBackgroundTopColor(0.016, 0.016, 0.047);
+Window.SetBackgroundBottomColor(0.055, 0.039, 0.090);
+
+MAX_SCREENS = 8;
+
+fun screen_key() {
+    key = "";
+    for (i = 0; i < MAX_SCREENS; i++) {
+        sw = Window.GetWidth(i);
+        if (sw) key = key + Window.GetX(i) + "," + Window.GetY(i) + "," + sw + "x" + Window.GetHeight(i) + ";";
+    }
+    return key + Window.GetWidth() + "x" + Window.GetHeight();
+}
+
+fun read_screens() {
+    global.screen_key_now = screen_key();
+    n = 0;
+    for (i = 0; i < MAX_SCREENS; i++) {
+        sw = Window.GetWidth(i);
+        sh = Window.GetHeight(i);
+        if (sw && sh) {
+            sx = Window.GetX(i);
+            sy = Window.GetY(i);
+            if (n == 0) {
+                left = sx; top = sy; right = sx + sw; bottom = sy + sh;
+                small_w = sw; small_h = sh;
+            } else {
+                left = Math.Min(left, sx);
+                top = Math.Min(top, sy);
+                right = Math.Max(right, sx + sw);
+                bottom = Math.Max(bottom, sy + sh);
+                small_w = Math.Min(small_w, sw);
+                small_h = Math.Min(small_h, sh);
+            }
+            n++;
+        }
+    }
+    if (n == 0) {
+        left = 0; top = 0;
+        right = Window.GetWidth(); bottom = Window.GetHeight();
+        small_w = right; small_h = bottom;
+    }
+    global.canvas_x = left;
+    global.canvas_y = top;
+    global.canvas_w = right - left;
+    global.canvas_h = bottom - top;
+    global.cx = (left + right) / 2;
+    global.cy = (top + bottom) / 2;
+    global.w = small_w;
+    global.h = small_h;
+}
+
+bg.image = Image("background.png");
+
+# ---- layout constants ----
+LOGO_SHARE = 0.24;
+GAP_RATIO = 0.095;
+GAP_RING_SHARE = 0.065;
+GAP_LINE = 28;
+GAP_NOTE = 11;
+
+global.block_top = 0;
+global.top_from = 0;
+global.top_to = 0;
+global.top_t = MOVE;
+
+# ---- YUNO 2x2 kinetic grid animation ----
+# Tiles: 0 = Y (top-left), 1 = U (top-right), 2 = N (bottom-left), 3 = O (bottom-right)
+# Clockwise wave order: Y(0) -> U(1) -> O(3) -> N(2)
+TILE_KEYS[0] = "y"; TILE_DX[0] = -1; TILE_DY[0] = -1; WAVE_SLOT[0] = 0;
+TILE_KEYS[1] = "u"; TILE_DX[1] =  1; TILE_DY[1] = -1; WAVE_SLOT[1] = 1;
+TILE_KEYS[2] = "n"; TILE_DX[2] = -1; TILE_DY[2] =  1; WAVE_SLOT[2] = 3;
+TILE_KEYS[3] = "o"; TILE_DX[3] =  1; TILE_DY[3] =  1; WAVE_SLOT[3] = 2;
+
+INTRO_DUR = Math.Int(FPS * 0.72);
+STAGGER = Math.Int(FPS * 0.07);
+LOOP_LEN = Math.Int(FPS * 3.6);
+
+fun ease_out_quart(p) {
+    q = 1 - Math.Clamp(p, 0, 1);
+    return 1 - q * q * q * q;
+}
+
+fun img_size(v) {
+    return Math.Max(1, Math.Int(v + 0.5));
+}
+
+fun anim_build(logo_side) {
+    global.logo_side = logo_side;
+    global.tile_gap = Math.Max(4, img_size(logo_side * GAP_RATIO));
+    global.tile_side = Math.Max(12, img_size((logo_side - global.tile_gap) / 2));
+    global.logo_half = (2 * global.tile_side + global.tile_gap) / 2.0;
+
+    halo_s = img_size(logo_side * 2.5);
+    tight_s = img_size(logo_side * 1.45);
+    global.halo_size = halo_s;
+    global.tight_size = tight_s;
+    global.halo_sprite = Sprite(Image("glow.png").Scale(halo_s, halo_s));
+    global.tight_sprite = Sprite(Image("glow-tight.png").Scale(tight_s, tight_s));
+
+    for (i = 0; i < 4; i++) {
+        k = TILE_KEYS[i];
+        global.tile_base[i] = Sprite(Image("tile-" + k + ".png").Scale(global.tile_side, global.tile_side));
+        global.tile_sheen[i] = Sprite(Image("tile-" + k + "-sheen.png").Scale(global.tile_side, global.tile_side));
+        global.tile_sheen[i].SetOpacity(0);
+    }
+}
+
+fun anim_draw(t) {
+    if (global.logo_side <= 0) return;
+
+    center_x = cx;
+    center_y = global.eye_y;
+
+    if (global.handoff) {
+        global.halo_sprite.SetPosition(Math.Int(center_x - global.halo_size / 2), Math.Int(center_y - global.halo_size / 2), 1);
+        global.tight_sprite.SetPosition(Math.Int(center_x - global.tight_size / 2), Math.Int(center_y - global.tight_size / 2), 1);
+        global.halo_sprite.SetOpacity(0.45);
+        global.tight_sprite.SetOpacity(0.55);
+        half_g = global.tile_gap / 2.0;
+        for (i = 0; i < 4; i++) {
+            rx = center_x + TILE_DX[i] * half_g;
+            if (TILE_DX[i] < 0) rx = rx - global.tile_side;
+            ry = center_y + TILE_DY[i] * half_g;
+            if (TILE_DY[i] < 0) ry = ry - global.tile_side;
+            global.tile_base[i].SetPosition(Math.Int(rx), Math.Int(ry), 2);
+            global.tile_base[i].SetOpacity(1.0);
+            global.tile_sheen[i].SetPosition(Math.Int(rx), Math.Int(ry), 3);
+            global.tile_sheen[i].SetOpacity(0.0);
+        }
+        return;
+    }
+
+    # Global breathing phase (0..1)
+    phase = (t % LOOP_LEN) / LOOP_LEN;
+    breath = 0.5 - 0.5 * Math.Cos(phase * 2 * Math.Pi);
+    intro_global = Math.Clamp(t / INTRO_DUR, 0, 1);
+
+    global.halo_sprite.SetPosition(Math.Int(center_x - global.halo_size / 2), Math.Int(center_y - global.halo_size / 2), 1);
+    global.tight_sprite.SetPosition(Math.Int(center_x - global.tight_size / 2), Math.Int(center_y - global.tight_size / 2), 1);
+    global.halo_sprite.SetOpacity((0.24 + 0.38 * breath) * ease_out_quart(intro_global));
+    global.tight_sprite.SetOpacity((0.35 + 0.25 * breath) * ease_out_quart(intro_global));
+
+    half_g = global.tile_gap / 2.0;
+    fly_dist = global.tile_side * 0.42;
+    pulse_nudge = Math.Max(1.5, global.tile_side * 0.028);
+
+    for (i = 0; i < 4; i++) {
+        # Staggered entrance along diagonal quadrant
+        p_in = Math.Clamp((t - WAVE_SLOT[i] * STAGGER) / INTRO_DUR, 0, 1);
+        e_in = ease_out_quart(p_in);
+        fly = (1.0 - e_in) * fly_dist;
+
+        # Clockwise kinetic pulse wave (Y -> U -> O -> N)
+        slot_center = WAVE_SLOT[i] * 0.25;
+        dist = phase - slot_center;
+        if (dist < -0.5) dist = dist + 1.0;
+        if (dist > 0.5) dist = dist - 1.0;
+        wave = 0.0;
+        win = 0.22;
+        if (Math.Abs(dist) < win) {
+            wave = 0.5 * (1.0 + Math.Cos(Math.Pi * dist / win));
+        }
+        wave = wave * e_in;
+
+        nudge = wave * pulse_nudge;
+
+        rx = center_x + TILE_DX[i] * (half_g + fly + nudge);
+        if (TILE_DX[i] < 0) rx = rx - global.tile_side;
+        ry = center_y + TILE_DY[i] * (half_g + fly + nudge);
+        if (TILE_DY[i] < 0) ry = ry - global.tile_side;
+
+        ix = Math.Int(rx + 0.5);
+        iy = Math.Int(ry + 0.5);
+        global.tile_base[i].SetPosition(ix, iy, 2);
+        global.tile_base[i].SetOpacity(0.15 + 0.85 * e_in);
+        global.tile_sheen[i].SetPosition(ix, iy, 3);
+        global.tile_sheen[i].SetOpacity(0.88 * wave);
+    }
+}
+
+# ---- progress ring ----
+RING_SIZES[0] = 36;
+RING_SIZES[1] = 48;
+RING_SIZES[2] = 64;
+RING_SIZES[3] = 96;
+RING_FRAMES = 120;
+RING_COLS = 12;
+RING_ON = 1;
+
+global.t = 0;
+global.ring_size = 0;
+global.logo_side = 0;
+global.ring_on = RING_ON;
+global.handoff = 0;
+
+fun pick_ring(want) {
+    best = RING_SIZES[0];
+    for (i = 1; i < 4; i++) {
+        if (Math.Abs(RING_SIZES[i] / want - 1) < Math.Abs(best / want - 1))
+            best = RING_SIZES[i];
+    }
+    return best;
+}
+
+fun load_ring(size) {
+    if (size == global.ring_size) return;
+    global.ring_size = size;
+    sheet = Image("ring-" + size + ".png");
+    side = sheet.GetWidth() / RING_COLS;
+    for (i = 0; i < RING_FRAMES; i++) {
+        row = Math.Int(i / RING_COLS);
+        global.ring_frame[i] = sheet.Crop((i - row * RING_COLS) * side, row * side, side, side);
+    }
+    global.ring_side = side;
+    global.ring_track = Sprite(Image("ring-" + size + "-track.png"));
+    global.ring = Sprite(global.ring_frame[0]);
+    global.ring_shown = RING_ON;
+    global.ring_track.SetOpacity(RING_ON);
+    global.ring.SetOpacity(RING_ON);
+}
+
+fun place_ring() {
+    x = Math.Int(cx - global.ring_side / 2);
+    y = Math.Int(global.RING_Y - global.ring_side / 2);
+    global.ring_track.SetPosition(x, y, 4);
+    global.ring.SetPosition(x, y, 5);
+}
+
+fun draw_ring(t) {
+    on = global.ring_on && !global.handoff;
+    if (global.ring_shown != on) {
+        global.ring_shown = on;
+        global.ring_track.SetOpacity(on);
+        global.ring.SetOpacity(on);
+    }
+    if (!on) return;
+    global.ring.SetImage(global.ring_frame[t - Math.Int(t / RING_FRAMES) * RING_FRAMES]);
+}
+
+fun place_eye() {
+    anim_draw(global.t);
+}
+
+DESCENDERS = "gjpqyQ(),;";
+fun ink_bottom(str, img) {
+    s = String(str);
+    for (i = 0; i < s.Length(); i++) {
+        c = s.CharAt(i);
+        for (j = 0; j < DESCENDERS.Length(); j++)
+            if (c == DESCENDERS.CharAt(j)) return img.GetHeight() * 0.95;
+    }
+    return img.GetHeight() * 0.78;
+}
+
+fun block_height() {
+    bottom = 2 * global.logo_half;
+    with_ring = global.ring_on && !global.handoff;
+    if (with_ring) bottom = bottom + global.gap_ring + 2 * global.ring_ink;
+    if (global.status.line_image) {
+        y = bottom + GAP_LINE;
+        if (!with_ring) y = bottom + global.gap_ring;
+        global.status.line_dy = y;
+        bottom = y + ink_bottom(global.status_line, global.status.line_image);
+        y = y + global.status.line_image.GetHeight() + GAP_NOTE;
+    } else {
+        y = bottom + GAP_LINE;
+        if (!with_ring) y = bottom + global.gap_ring;
+    }
+    if (global.status.note_image) {
+        global.status.note_dy = y;
+        bottom = y + ink_bottom(global.status_note, global.status.note_image);
+    }
+    return bottom;
+}
+
+fun block_target() {
+    height = block_height();
+    if (global.asking) return global.ask_top;
+    if (global.home_at) return global.top_to;
+    return Math.Int(cy - height / 2 + 0.5);
+}
+
+fun place_block() {
+    top = global.block_top;
+    global.eye_y = top + global.logo_half;
+    place_eye();
+    global.RING_Y = top + 2 * global.logo_half + global.gap_ring + global.ring_ink;
+    place_ring();
+    if (global.status.line)
+        global.status.line.SetPosition(Math.Int(cx - global.status.line_image.GetWidth() / 2),
+            Math.Int(top + global.status.line_dy), 5);
+    if (global.status.note)
+        global.status.note.SetPosition(Math.Int(cx - global.status.note_image.GetWidth() / 2),
+            Math.Int(top + global.status.note_dy), 5);
+}
+
+fun move_block() {
+    to = block_target();
+    if (to == global.top_to && global.top_t >= MOVE) return;
+    global.top_from = global.block_top;
+    global.top_to = to;
+    global.top_t = 0;
+}
+
+fun snap_block() {
+    global.top_to = block_target();
+    global.top_from = global.top_to;
+    global.block_top = global.top_to;
+    global.top_t = MOVE;
+    place_block();
+}
+
+fun layout() {
+    read_screens();
+    global.short = Math.Min(global.w, global.h);
+    if (global.short < 1) return;
+
+    if (bg.image) {
+        global.bg.sprite = Sprite(bg.image.Scale(global.canvas_w, global.canvas_h));
+        global.bg.sprite.SetPosition(global.canvas_x, global.canvas_y, -10);
+    }
+
+    anim_build(img_size(global.short * LOGO_SHARE));
+    load_ring(pick_ring(global.short * 0.044));
+    global.RING_R = global.ring_size / 2;
+    global.ring_ink = global.RING_R + 0.5;
+    global.gap_ring = Math.Int(global.short * GAP_RING_SHARE + 0.5);
+
+    snap_block();
+}
+layout();
+
+# ---- status & mode text ----
+fun set_status(line, note) {
+    global.status_line = line;
+    global.status_note = note;
+    draw_status();
+}
+
+fun draw_status() {
+    global.status.line = NULL;
+    global.status.note = NULL;
+    global.status.line_image = NULL;
+    global.status.note_image = NULL;
+    line = global.status_line;
+    note = global.status_note;
+    if (!global.asking) {
+        if (line != "") {
+            global.status.line_image = text(line, FONT_LARGE, "text");
+            global.status.line = Sprite(global.status.line_image);
+        }
+        if (note != "") {
+            global.status.note_image = text(note, FONT_BODY, "secondary");
+            global.status.note = Sprite(global.status.note_image);
+        }
+    }
+    move_block();
+    place_block();
+}
+
+global.mode = Plymouth.GetMode();
+global.progress = 0;
+global.status_line = "";
+global.status_note = "";
+global.showing_message = 0;
+
+fun mode_status() {
+    n = global.progress;
+    if (global.mode == "shutdown") set_status(T_SHUTDOWN, "");
+    else if (global.mode == "reboot") set_status(T_REBOOT, "");
+    else if (global.mode == "prepare") set_status(T_PREPARE, T_NOTE);
+    else if (global.mode == "updates") set_status(T_UPDATES_A + n + T_UPDATES_B, T_NOTE);
+    else if (global.mode == "system-upgrade") set_status(T_UPGRADE_A + n + T_UPGRADE_B, T_NOTE);
+    else set_status("", "");
+}
+mode_status();
+
+fun system_update(progress) {
+    global.progress = progress;
+    if (global.mode != "system-upgrade")
+        global.mode = "updates";
+    if (!global.showing_message) mode_status();
+}
+Plymouth.SetSystemUpdateFunction(system_update);
+
+fun starts(str, prefix) {
+    return String(str).SubString(0, String(prefix).Length()) == prefix;
+}
+
+fun message(str) {
+    if (str == "yuno:remove-usb") {
+        global.showing_message = 1;
+        set_status(T_REMOVE_USB, "");
+    } else if (str == "yuno:handoff") {
+        hand_off();
+    } else if (starts(str, "yuno:fsck:")) {
+        global.showing_message = 1;
+        set_status(T_FSCK_A + String(str).SubString(10, String(str).Length()) + T_FSCK_B, "");
+    }
+}
+
+fun hide_message(str) {
+    if (starts(str, "yuno:")) {
+        global.showing_message = 0;
+        mode_status();
+    }
+}
+
+fun quiet(str) {
+}
+
+fun hand_off() {
+    global.handoff = 1;
+    anim_draw(global.t);
+    draw_ring(global.t);
+    move_block();
+}
+
+Plymouth.SetDisplayMessageFunction(message);
+Plymouth.SetHideMessageFunction(hide_message);
+Plymouth.SetUpdateStatusFunction(quiet);
+
+# ---- LUKS disk password UI ----
+FIELD = Image("field.png");
+BULLET = Image("bullet.png");
+MAX_BULLETS = 23;
+
+global.asking = 0;
+global.typed = 0;
+global.answered = 0;
+global.wrong = 0;
+global.shake_t = -100;
+global.home_at = 0;
+global.tries = 0;
+global.reveal = 0;
+global.buf = "";
+global.last_count = 0;
+
+fun text_sprite(name, str, font, kind, y) {
+    global.ask[name] = NULL;
+    if (str == "") return 0;
+    img = text(str, font, kind);
+    global.ask[name] = Sprite(img);
+    global.ask[name].SetPosition(Math.Int(cx - img.GetWidth() / 2), Math.Int(y), 10);
+    global.ask_bottom = y + ink_bottom(str, img);
+    return img.GetHeight();
+}
+
+fun lay_field(title, top) {
+    global.title_y = top;
+    text_sprite("title", title, FONT_TITLE, "text", top);
+    y = top + 40;
+    global.field_x = Math.Int(cx - FIELD.GetWidth() / 2);
+    global.field_y = Math.Int(y + 4);
+    global.ask.box = Sprite(FIELD);
+    global.ask.box.SetPosition(global.field_x, global.field_y, 10);
+    global.ask_bottom = global.field_y + FIELD.GetHeight();
+
+    y = global.field_y + FIELD.GetHeight() + 12;
+    global.note_y = y;
+    y = y + 28;
+    if (!global.question) {
+        text_sprite("hint", T_HINT, FONT_BODY, "secondary", y);
+        y = y + 24;
+        global.reveal_y = y;
+        global.reveal_text = "";
+        update_reveal_line();
+    }
+    global.ask_bottom = global.ask_bottom - top;
+}
+
+fun build_field(title) {
+    global.ask_title = title;
+    global.ring_on = 0;
+    global.asking = 1;
+    draw_status();
+    lay_field(title, 0);
+    height = 2 * global.logo_half + 32 + global.ask_bottom;
+    global.ask_top = Math.Int(cy - height / 2 + 0.5);
+    lay_field(title, global.ask_top + 2 * global.logo_half + 32);
+    move_block();
+}
+
+fun update_reveal_line() {
+    str = T_SHOW;
+    if (global.reveal) str = T_HIDE;
+    if (str != global.reveal_text) {
+        global.reveal_text = str;
+        text_sprite("reveal", str, FONT_BODY, "secondary", global.reveal_y);
+    }
+}
+
+fun update_note() {
+    str = "";
+    kind = "error";
+    if (global.wrong) {
+        str = T_WRONG;
+        if (global.tries > 1) str = T_WRONG_A + global.tries + T_WRONG_B;
+    } else if (Plymouth.GetCapslockState()) {
+        str = T_CAPS;
+        kind = "secondary";
+    } else if (global.last_count > 0 && !global.question) {
+        str = T_COUNT_A + global.last_count + T_COUNT_B;
+        kind = "secondary";
+    }
+    if (str != global.note_text) {
+        global.note_text = str;
+        text_sprite("note", str, FONT_BODY, kind, global.note_y);
+    }
+}
+
+SHOW_MAX = 26;
+fun grouped(str) {
+    s = String(str);
+    digits = 1;
+    for (i = 0; i < s.Length(); i++) {
+        found = 0;
+        for (j = 0; j < 10; j++)
+            if (s.CharAt(i) == "0123456789".CharAt(j)) found = 1;
+        if (!found) digits = 0;
+    }
+    out = "";
+    run = 0;
+    for (i = 0; i < s.Length(); i++) {
+        if (digits && run == 6) {
+            out = out + "-";
+            run = 0;
+        }
+        out = out + s.CharAt(i);
+        run++;
+    }
+    n = String(out).Length();
+    if (n > SHOW_MAX) out = "..." + String(out).SubString(n - SHOW_MAX + 3, n);
+    return out;
+}
+
+fun draw_bullets(count, entry) {
+    shown = Math.Min(count, MAX_BULLETS);
+    global.shown = shown;
+    off = global.shake;
+    if (global.question) {
+        if (entry != global.entry_text) {
+            global.entry_text = entry;
+            global.ask.entry = NULL;
+            if (entry != "") {
+                global.ask.entry_image = text(entry, FONT_BODY, "text");
+                global.ask.entry = Sprite(global.ask.entry_image);
+            }
+        }
+        if (global.ask.entry)
+            global.ask.entry.SetPosition(global.field_x + 12 + off,
+                global.field_y + 20 - global.ask.entry_image.GetHeight() / 2, 11);
+        return;
+    }
+    if (global.reveal && String(global.buf).Length() == global.last_count && global.last_count > 0) {
+        show_text = grouped(global.buf);
+        if (show_text != global.reveal_shown) {
+            global.reveal_shown = show_text;
+            global.ask.entry = NULL;
+            for (i = 0; i < MAX_BULLETS; i++) global.bullet[i] = NULL;
+            global.ask.entry_image = text(show_text, FONT_BODY, "text");
+            global.ask.entry = Sprite(global.ask.entry_image);
+        }
+        global.ask.entry.SetPosition(global.field_x + 12 + off,
+            global.field_y + 20 - global.ask.entry_image.GetHeight() / 2, 11);
+        return;
+    }
+    if (global.ask.entry) {
+        global.ask.entry = NULL;
+        global.reveal_shown = "";
+    }
+    for (i = 0; i < MAX_BULLETS; i++) {
+        if (i < shown) {
+            if (!global.bullet[i]) global.bullet[i] = Sprite(BULLET);
+            global.bullet[i].SetPosition(global.field_x + 14 + i * 14 + off,
+                global.field_y + 19 - BULLET.GetHeight() / 2, 11);
+        } else {
+            global.bullet[i] = NULL;
+        }
+    }
+}
+
+fun key_typed(key) {
+    k = String(key);
+    if (k.Length() == 4 && k.SubString(1, 3) == "[[" && k.SubString(3, 4) == "B") {
+        if (global.asking && !global.question) {
+            global.reveal = !global.reveal;
+            global.reveal_shown = "";
+            update_reveal_line();
+        }
+        return;
+    }
+    if (k.Length() == 1 && global.last_count > String(global.buf).Length())
+        global.buf = global.buf + k;
+}
+
+fun show_field(title, count, entry) {
+    global.home_at = 0;
+    if (!global.asking) build_field(title);
+    if (count > 0 && global.wrong) global.wrong = 0;
+    global.typed = count > 0 || entry != "";
+    global.last_count = count;
+    if (count < String(global.buf).Length()) global.buf = String(global.buf).SubString(0, count);
+    if (count == 0) global.buf = "";
+    draw_bullets(count, entry);
+    update_note();
+}
+
+fun hide_field() {
+    global.ask = NULL;
+    for (i = 0; i < MAX_BULLETS; i++) global.bullet[i] = NULL;
+    global.asking = 0;
+    global.question = 0;
+    global.note_text = "";
+    global.entry_text = "";
+    global.reveal = 0;
+    global.reveal_shown = "";
+    global.buf = "";
+    global.last_count = 0;
+    global.ring_on = RING_ON;
+    draw_status();
+}
+
+fun eye_home() {
+    global.home_at = 0;
+    move_block();
+}
+
+fun display_password(prompt, count) {
+    global.question = 0;
+    global.last_prompt = prompt;
+    if (global.answered && !global.asking && count == 0
+        && (global.home_at || prompt == global.answered_prompt)) {
+        global.answered = 0;
+        global.wrong = 1;
+        global.tries++;
+        global.reveal = 0;
+        global.buf = "";
+        global.shake_t = global.t;
+        show_field(T_PASSWORD, 0, "");
+        return;
+    }
+    if (!global.asking) global.reveal = 0;
+    show_field(T_PASSWORD, count, "");
+}
+
+fun display_question(prompt, entry) {
+    if (!global.asking) global.question = 1;
+    show_field(prompt, String(entry).Length(), entry);
+}
+
+fun display_normal() {
+    if (global.asking && global.typed) {
+        global.answered = 1;
+        global.answered_prompt = global.last_prompt;
+    } else global.answered = 0;
+    global.wrong = 0;
+    if (!global.asking) return;
+    if (global.answered) global.home_at = global.t + 4 * FPS;
+    hide_field();
+    if (!global.answered) {
+        global.tries = 0;
+        eye_home();
+    }
+}
+
+Plymouth.SetDisplayPasswordFunction(display_password);
+Plymouth.SetKeyboardInputFunction(key_typed);
+Plymouth.SetDisplayQuestionFunction(display_question);
+Plymouth.SetDisplayNormalFunction(display_normal);
+
+global.t = 0;
+global.shake = 0;
+
+fun relayout() {
+    global.home_at = 0;
+    layout();
+    if (global.asking) {
+        global.ask = NULL;
+        global.asking = 0;
+        global.note_text = "";
+        build_field(global.ask_title);
+    } else {
+        draw_status();
+    }
+    snap_block();
+}
+
+fun refresh() {
+    global.t++;
+    t = global.t;
+    if (screen_key() != global.screen_key_now)
+        relayout();
+
+    if (global.home_at && t >= global.home_at && !global.asking)
+        eye_home();
+
+    if (global.top_t < MOVE) {
+        global.top_t++;
+        global.block_top = global.top_from + (global.top_to - global.top_from) * ease_out_quart(global.top_t / MOVE);
+        place_block();
+    }
+    anim_draw(t);
+    draw_ring(t);
+
+    if (global.asking) {
+        s = (t - global.shake_t) / MOVE;
+        if (s >= 0 && s < 1) global.shake = 6 * Math.Sin(s * 4 * Math.Pi);
+        else global.shake = 0;
+        global.ask.box.SetX(global.field_x + global.shake);
+        draw_bullets(global.shown, global.entry_text);
+        update_note();
+    }
+}
+Plymouth.SetRefreshFunction(refresh);
+
+fun quit() {
+    hand_off();
+    snap_block();
+}
+Plymouth.SetQuitFunction(quit);

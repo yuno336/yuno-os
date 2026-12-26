@@ -1,11 +1,12 @@
 Package: yuno-tuning
-Version: 0.1.0
+Version: 0.2.0
 Section: admin
 Priority: optional
 Architecture: all
 Maintainer: Yuno OS <noreply@example.invalid>
 Depends: systemd, systemd-zram-generator, earlyoom, procps
-Description: Yuno OS system tuning for Comet Lake-H / Optimus / 8 GB RAM
- Installs zram-generator, sysctl VM tuning, earlyoom defaults, udev/env GPU
- routing for Intel UHD 630 + NVIDIA GTX 1650 Optimus, Baloo disable config,
- and APT bloat blacklist preferences.
+Recommends: gamemode
+Description: Yuno OS system and gaming tuning for Comet Lake-H / Optimus / 8 GB RAM
+ Installs zram-generator, sysctl VM & gaming network/memory tuning, ulimits for
+ Wine/Proton esync, udev GPU/NVMe/ntsync rules, GameMode config, Baloo disable
+ config, APT bloat blacklist preferences, and PRIME offload wrappers.

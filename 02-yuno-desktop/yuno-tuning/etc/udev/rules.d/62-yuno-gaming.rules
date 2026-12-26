@@ -1,0 +1,15 @@
+# Yuno OS - Gaming device permissions and low-latency I/O schedulers
+
+# Allow desktop user access to /dev/ntsync for Wine/Proton NT synchronization
+KERNEL=="ntsync", MODE="0660", TAG+="uaccess"
+
+# NVMe SSD: bypass redundant kernel I/O scheduling
+ACTION=="add|change", KERNEL=="nvme[0-9]n[0-9]", ATTR{queue/scheduler}="none"
+
+# SATA SSD / HDD tuning
+ACTION=="add|change", KERNEL=="sd[a-z]", ATTR{queue/rotational}=="0", ATTR{queue/scheduler}="mq-deadline"
+ACTION=="add|change", KERNEL=="sd[a-z]", ATTR{queue/rotational}=="1", ATTR{queue/scheduler}="bfq"
+
+# Low-latency audio timer permissions
+KERNEL=="rtc0", GROUP="audio"
+KERNEL=="hpet", GROUP="audio"

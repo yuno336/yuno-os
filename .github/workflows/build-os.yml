@@ -1,0 +1,204 @@
+name: Build Yuno OS ISO
+
+on:
+  workflow_dispatch:
+    inputs:
+      cachyos_flavor:
+        description: "CachyOS kernel flavor (linux-cachyos-lts or linux-cachyos)"
+        required: true
+        default: "linux-cachyos-lts"
+        type: choice
+        options:
+          - linux-cachyos-lts
+          - linux-cachyos
+      cpu_sched:
+        description: "CPU scheduler (bore or eevdf)"
+        required: true
+        default: "bore"
+        type: choice
+        options:
+          - bore
+          - eevdf
+      publish_release:
+        description: "Publish ISO and .debs to GitHub Release"
+        required: true
+        default: true
+        type: boolean
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-kernel:
+    name: Build CachyOS Kernel (.deb)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Maximize free runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/local/.ghcup
+          docker system prune -af || true
+          df -h
+
+      - name: Checkout yuno-os
+        uses: actions/checkout@v4
+
+      - name: Compile linux-cachyos kernel in Debian Trixie container
+        env:
+          CACHYOS_FLAVOR: ${{ github.event.inputs.cachyos_flavor || 'linux-cachyos-lts' }}
+          CPUSCHED: ${{ github.event.inputs.cpu_sched || 'bore' }}
+        run: |
+          sudo modprobe loop || true
+          docker run --rm --privileged \
+            --device /dev/loop0 \
+            --device /dev/loop-control \
+            -e CACHYOS_FLAVOR="${CACHYOS_FLAVOR}" \
+            -e CPUSCHED="${CPUSCHED}" \
+            -v "${GITHUB_WORKSPACE}:/repo" \
+            -w /repo/01-yuno-kernel \
+            debian:trixie \
+            bash -lc '
+              set -euo pipefail
+              export DEBIAN_FRONTEND=noninteractive
+              apt-get update
+              apt-get install -y --no-install-recommends \
+                build-essential gcc-x86-64-linux-gnu ca-certificates curl git patch \
+                tar xz-utils zstd bzip2 lz4 bc bison flex kmod cpio rsync python3 \
+                dwarves libdw-dev clang lld llvm make dpkg-dev debhelper libelf-dev libssl-dev
+              ./fetch-source.sh --flavor "${CACHYOS_FLAVOR}" --sched "${CPUSCHED}"
+              ./configure-kernel.sh --sched "${CPUSCHED}"
+              ./build-deb.sh --jobs "$(nproc)"
+              rm -rf work
+            '
+
+      - name: Upload kernel .deb artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: yuno-kernel-debs
+          path: 01-yuno-kernel/dist/*.deb
+          retention-days: 3
+
+  build-desktop:
+    name: Build Desktop, Raye Theme & Plymouth (.deb)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout yuno-os
+        uses: actions/checkout@v4
+
+      - name: Build desktop .deb packages in Debian Trixie container
+        run: |
+          sudo modprobe loop || true
+          docker run --rm --privileged \
+            --device /dev/loop0 \
+            --device /dev/loop-control \
+            -v "${GITHUB_WORKSPACE}:/repo" \
+            -w /repo/02-yuno-desktop \
+            debian:trixie \
+            bash -lc '
+              set -euo pipefail
+              export DEBIAN_FRONTEND=noninteractive
+              apt-get update
+              apt-get install -y --no-install-recommends \
+                ca-certificates git python3 python3-pil dpkg-dev
+              ./build-debs.sh
+              rm -rf work
+            '
+
+      - name: Upload desktop .deb artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: yuno-desktop-debs
+          path: 02-yuno-desktop/dist/*.deb
+          retention-days: 3
+
+  build-iso:
+    name: Build Live Hybrid ISO & Publish Release
+    needs: [build-kernel, build-desktop]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Maximize free runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/local/.ghcup
+          docker system prune -af || true
+          df -h
+
+      - name: Checkout yuno-os
+        uses: actions/checkout@v4
+
+      - name: Download kernel .debs
+        uses: actions/download-artifact@v4
+        with:
+          name: yuno-kernel-debs
+          path: 01-yuno-kernel/dist
+
+      - name: Download desktop .debs
+        uses: actions/download-artifact@v4
+        with:
+          name: yuno-desktop-debs
+          path: 02-yuno-desktop/dist
+
+      - name: Ensure host loop module and build ISO in privileged Debian Trixie container
+        run: |
+          sudo modprobe loop || true
+          sudo modprobe squashfs || true
+          docker run --rm --privileged \
+            --device /dev/loop0 \
+            --device /dev/loop-control \
+            -v "${GITHUB_WORKSPACE}:/repo" \
+            -w /repo/03-yuno-iso \
+            debian:trixie \
+            bash -lc '
+              set -euo pipefail
+              export DEBIAN_FRONTEND=noninteractive
+              apt-get update
+              apt-get install -y --no-install-recommends \
+                ca-certificates live-build debootstrap xorriso isolinux syslinux-common \
+                squashfs-tools dosfstools mtools grub-pc-bin grub-efi-amd64-bin dpkg-dev
+              chmod +x config/hooks/live/*.hook.chroot
+              ./build-iso.sh
+            '
+
+      - name: Upload ISO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: yuno-os-iso
+          path: |
+            03-yuno-iso/dist/*.iso
+            03-yuno-iso/dist/*.sha256
+          retention-days: 7
+
+      - name: Publish GitHub Release
+        if: ${{ github.event_name == 'push' || inputs.publish_release }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            TAG="build-$(date -u +%Y%m%d-%H%M)"
+          fi
+          ISO_FILE="$(ls 03-yuno-iso/dist/*.iso | head -n 1)"
+          SHA_FILE="$(ls 03-yuno-iso/dist/*.sha256 | head -n 1)"
+          ISO_SIZE="$(stat -c%s "${ISO_FILE}")"
+          LIMIT_BYTES=$((2000 * 1024 * 1024))
+          RELEASE_DIR="03-yuno-iso/release-upload"
+          mkdir -p "${RELEASE_DIR}"
+          cp "${SHA_FILE}" "${RELEASE_DIR}/"
+          cp 01-yuno-kernel/dist/*.deb "${RELEASE_DIR}/"
+          cp 02-yuno-desktop/dist/*.deb "${RELEASE_DIR}/"
+          NOTES="Automated Debian 13 (Trixie) + CachyOS kernel + Raye Night UI + Gaming build."
+          if (( ISO_SIZE > LIMIT_BYTES )); then
+            ISO_BASE="$(basename "${ISO_FILE}")"
+            split -b 1900M -d -a 2 "${ISO_FILE}" "${RELEASE_DIR}/${ISO_BASE}.part"
+            NOTES="${NOTES}
+
+ISO exceeded 2 GiB GitHub Release asset limit and was split into parts. Reassemble with:
+\`cat ${ISO_BASE}.part* > ${ISO_BASE} && sha256sum -c ${ISO_BASE}.sha256\`"
+          else
+            cp "${ISO_FILE}" "${RELEASE_DIR}/"
+          fi
+          gh release create "${TAG}" \
+            --title "Yuno OS ${TAG}" \
+            --notes "${NOTES}" \
+            "${RELEASE_DIR}"/*

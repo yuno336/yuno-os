@@ -1,0 +1,10 @@
+#!/usr/bin/env sh
+set -eu
+
+THEME="/usr/share/plymouth/themes/yuno/yuno.plymouth"
+
+if [ "${1:-}" = "remove" ] && command -v update-alternatives >/dev/null 2>&1; then
+  update-alternatives --remove default.plymouth "${THEME}" || true
+fi
+
+exit 0

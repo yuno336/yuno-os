@@ -4,12 +4,15 @@ set -eu
 if [ "${1:-}" = "configure" ]; then
   if command -v systemctl >/dev/null 2>&1; then
     systemctl enable earlyoom.service >/dev/null 2>&1 || true
-    # Apply sysctl only when running on a live booted host (not inside chroot).
     if [ -d /run/systemd/system ]; then
       sysctl --system >/dev/null 2>&1 || true
       systemctl restart earlyoom.service >/dev/null 2>&1 || true
       systemctl daemon-reload >/dev/null 2>&1 || true
     fi
+  fi
+  if command -v udevadm >/dev/null 2>&1 && [ -d /run/udev ]; then
+    udevadm control --reload-rules >/dev/null 2>&1 || true
+    udevadm trigger >/dev/null 2>&1 || true
   fi
 fi
 

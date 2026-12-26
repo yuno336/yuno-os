@@ -1,0 +1,12 @@
+Package: yuno-raye-theme
+Version: 0.1.0
+Section: x11
+Priority: optional
+Architecture: all
+Maintainer: Yuno OS <noreply@example.invalid>
+Depends: breeze, sddm-theme-breeze, fonts-inter, fonts-cascadia-code, plasma-workspace, plasma-desktop, kwin-wayland, papirus-icon-theme, breeze-icon-theme, hicolor-icon-theme, sound-theme-freedesktop
+Description: Yuno OS desktop look adapted from Raye-Linux/theme for Debian 13 Plasma 6.3
+ Bundles the pure QML/SVG/Look-and-Feel/KWin-JS visual assets from Raye-Linux/theme
+ (Raye Night/Day color schemes, Plasma acrylic desktoptheme, Raye icons, cursors,
+ sounds, wallpapers, Konsole, SDDM, GRUB) combined with Yuno OS branding, logo,
+ and a Plasma 6.3 centered taskbar layout without patching KDE/Qt C++ code.

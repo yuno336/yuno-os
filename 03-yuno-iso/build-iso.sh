@@ -87,8 +87,8 @@ for dist_dir in "${REPO_ROOT}/01-yuno-kernel/dist" "${REPO_ROOT}/02-yuno-desktop
     shopt -u nullglob
     for deb in "${debs[@]}"; do
       deb_base="$(basename "${deb}")"
-      if [[ "${deb_base}" == *-dbg_*.deb || "${deb_base}" == *-dbg.deb ]]; then
-        printf '==> Skipping debug symbols package for Live ISO: %s\n' "${deb_base}"
+      if [[ "${deb_base}" == *-dbg_*.deb || "${deb_base}" == *-dbg.deb || "${deb_base}" == linux-libc-dev_*.deb ]]; then
+        printf '==> Skipping non-ISO package for Live ISO: %s\n' "${deb_base}"
         continue
       fi
       if [[ "${DRY_RUN}" -eq 1 ]]; then
@@ -103,8 +103,20 @@ for dist_dir in "${REPO_ROOT}/01-yuno-kernel/dist" "${REPO_ROOT}/02-yuno-desktop
   fi
 done
 
+if [[ "${DRY_RUN}" -eq 0 ]]; then
+  shopt -s nullglob
+  kernel_debs=("${PKGS_CHROOT_DIR}"/linux-image-*.deb)
+  shopt -u nullglob
+  if [[ ${#kernel_debs[@]} -ne 1 ]]; then
+    printf 'Error: expected exactly 1 linux-image-*.deb in %s, found %d\n' "${PKGS_CHROOT_DIR}" "${#kernel_debs[@]}" >&2
+    exit 1
+  fi
+fi
+
 run_cmd chmod 0755 "${SCRIPT_DIR}/auto/config"
-run_cmd chmod 0755 "${SCRIPT_DIR}/config/hooks/live/0900-yuno-finalize.hook.chroot"
+for hook in "${SCRIPT_DIR}/config/hooks/live/"*.hook.chroot; do
+  [[ -e "${hook}" ]] && run_cmd chmod 0755 "${hook}"
+done
 
 printf '==> Running live-build in %s\n' "${SCRIPT_DIR}"
 if [[ "${DRY_RUN}" -eq 1 ]]; then
@@ -124,7 +136,11 @@ else
   fi
   iso_dst="${OUT_DIR}/yuno-os-$(date -u +%Y%m%d)-amd64.iso"
   mv -- "${iso_src}" "${iso_dst}"
-  sha256sum "${iso_dst}" > "${iso_dst}.sha256"
+  (
+    cd "${OUT_DIR}"
+    iso_base="$(basename "${iso_dst}")"
+    sha256sum "${iso_base}" > "${iso_base}.sha256"
+  )
   printf '==> ISO built: %s\n' "${iso_dst}"
   printf '==> Upload to GitHub Releases via: gh release upload <tag> %s %s.sha256\n' "${iso_dst}" "${iso_dst}"
 fi

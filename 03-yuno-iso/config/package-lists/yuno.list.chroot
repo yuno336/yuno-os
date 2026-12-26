@@ -1,6 +1,5 @@
 # Yuno OS - Debian 13 (Trixie) amd64 live chroot package list
 # Installed with --no-install-recommends via auto/config.
-# Verify exact package names against Trixie APT cache before final release builds.
 
 # --- Live boot & system essentials ---
 live-boot
@@ -20,8 +19,15 @@ e2fsprogs
 btrfs-progs
 ntfs-3g
 
+# --- Boot splash & typography (Raye Night + Yuno Plymouth) ---
+plymouth
+plymouth-label
+fonts-inter
+fonts-cascadia-code
+
 # --- Firmware & microcode (Comet Lake-H, MT7921, Realtek RTL8168) ---
 intel-microcode
+firmware-intel-graphics
 firmware-misc-nonfree
 firmware-realtek
 firmware-mediatek
@@ -41,22 +47,47 @@ pipewire-audio
 wireplumber
 libspa-0.2-bluetooth
 
-# --- Minimal KDE Plasma 6 Wayland session (no PIM/Discover/Snap bloat) ---
+# --- Minimal KDE Plasma 6 Wayland session + Raye theme deps (no PIM/Discover/Snap bloat) ---
 sddm
+sddm-theme-breeze
 kwin-wayland
 plasma-workspace
 plasma-desktop
+systemsettings
+plasma-nm
+plasma-pa
+bluedevil
+powerdevil
 konsole
 dolphin
 xdg-desktop-portal-kde
 qt6-wayland
+qml6-module-org-kde-plasma-plasma5support
+breeze
+breeze-icon-theme
+papirus-icon-theme
+hicolor-icon-theme
+sound-theme-freedesktop
+firefox-esr
 
-# --- Intel UHD 630 media & graphics stack ---
+# --- Graphics, Vulkan & Gaming stack ---
 mesa-vulkan-drivers
 intel-media-va-driver-non-free
 libgl1-mesa-dri
+libvulkan1
 vulkan-tools
+gamemode
+mangohud
+lutris
+wine
+winetricks
+
+# --- VM guest integration (VMware / QEMU testing) ---
+open-vm-tools
+open-vm-tools-desktop
 
 # --- Local Yuno OS packages (placed in config/packages.chroot/ at build time) ---
 yuno-tuning
 yuno-plasma-ui
+yuno-raye-theme
+plymouth-theme-yuno
