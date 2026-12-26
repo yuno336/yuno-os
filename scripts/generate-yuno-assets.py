@@ -306,7 +306,7 @@ def main() -> None:
     )
     save_png(logo_light.resize((220, 220), Image.LANCZOS), os.path.join(raye_theme_out, "boot", "grub", "themes", "yuno", "logo.png"))
     save_png(logo_light.resize((32, 32), Image.LANCZOS), os.path.join(raye_theme_out, "boot", "grub", "themes", "yuno", "icons", "yuno.png"))
-    save_png(sddm_face_avatar(logo_light, 512), os.path.join(raye_theme_out, "usr", "share", "sddm", "faces", ".face.icon"))
+    save_png(sddm_face_avatar(logo_light, 512), os.path.join(raye_theme_out, "usr", "share", "yuno", "sddm-face.png"))
 
     # 2. Plymouth 2x2 kinetic tile assets
     sx, sy = find_split_xy(mask)

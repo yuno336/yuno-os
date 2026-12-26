@@ -24,16 +24,23 @@ on:
         required: true
         default: true
         type: boolean
+      kernel_run_id:
+        description: "Optional existing Actions run ID to reuse yuno-kernel-debs artifact"
+        required: false
+        default: ""
+        type: string
   push:
     tags:
       - "v*"
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   build-kernel:
     name: Build CachyOS Kernel (.deb)
+    if: ${{ !inputs.kernel_run_id }}
     runs-on: ubuntu-24.04
     steps:
       - name: Maximize free runner disk space
@@ -116,6 +123,7 @@ jobs:
   build-iso:
     name: Build Live Hybrid ISO & Publish Release
     needs: [build-kernel, build-desktop]
+    if: ${{ !cancelled() && (needs.build-kernel.result == 'success' || (needs.build-kernel.result == 'skipped' && inputs.kernel_run_id)) && needs.build-desktop.result == 'success' }}
     runs-on: ubuntu-24.04
     steps:
       - name: Maximize free runner disk space
@@ -127,11 +135,21 @@ jobs:
       - name: Checkout yuno-os
         uses: actions/checkout@v4
 
-      - name: Download kernel .debs
+      - name: Download kernel .debs (current run)
+        if: ${{ !inputs.kernel_run_id }}
         uses: actions/download-artifact@v4
         with:
           name: yuno-kernel-debs
           path: 01-yuno-kernel/dist
+
+      - name: Download kernel .debs (reused run)
+        if: ${{ inputs.kernel_run_id }}
+        uses: actions/download-artifact@v4
+        with:
+          name: yuno-kernel-debs
+          path: 01-yuno-kernel/dist
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.kernel_run_id }}
 
       - name: Download desktop .debs
         uses: actions/download-artifact@v4

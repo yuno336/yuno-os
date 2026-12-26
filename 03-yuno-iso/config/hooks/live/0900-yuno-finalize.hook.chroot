@@ -29,6 +29,12 @@ CompositorCommand=kwin_wayland --no-lockscreen --no-global-shortcuts
 EOF
 fi
 
+if [[ -f /usr/share/yuno/sddm-face.png ]]; then
+  mkdir -p /usr/share/sddm/faces /etc/skel
+  cp -f /usr/share/yuno/sddm-face.png /usr/share/sddm/faces/.face.icon
+  cp -f /usr/share/yuno/sddm-face.png /etc/skel/.face.icon
+fi
+
 # Ensure Yuno Plymouth boot animation is active and baked into every initrd.
 if command -v plymouth-set-default-theme >/dev/null 2>&1 && [[ -f /usr/share/plymouth/themes/yuno/yuno.plymouth ]]; then
   plymouth-set-default-theme yuno || true
