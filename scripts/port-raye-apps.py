@@ -241,6 +241,46 @@ def patch_settings(dst: str) -> None:
         with open(disp_cpp, "w", encoding="utf-8", newline="\n") as fp:
             fp.write(s)
 
+    nl_cpp = os.path.join(dst, "src", "backends", "nightlight.cpp")
+    if os.path.exists(nl_cpp):
+        with open(nl_cpp, "r", encoding="utf-8") as fp:
+            s = fp.read()
+        s = s.replace(
+            '    return QTime::fromString(text.trimmed(), QStringLiteral("H:mm"));',
+            '    QTime t = QTime::fromString(text.trimmed(), QStringLiteral("H:mm"));\n'
+            '    if (!t.isValid())\n'
+            '        t = QTime::fromString(text.trimmed(), Qt::ISODate);\n'
+            '    return t;',
+        )
+        s = s.replace(
+            'group.writeEntry(QStringLiteral("SunsetStart"), QTime(21, 0), KConfig::Notify);',
+            'group.writeEntry(QStringLiteral("SunsetStart"), QStringLiteral("21:00:00"), KConfig::Notify);',
+        )
+        s = s.replace(
+            'group.writeEntry(QStringLiteral("SunriseStart"), QTime(7, 0), KConfig::Notify);',
+            'group.writeEntry(QStringLiteral("SunriseStart"), QStringLiteral("07:00:00"), KConfig::Notify);',
+        )
+        s = s.replace(
+            'return scheduleGroup().readEntry(QStringLiteral("SunsetStart"), QTime(21, 0)).toString(QStringLiteral("HH:mm"));',
+            'const QTime t = parseTime(scheduleGroup().readEntry(QStringLiteral("SunsetStart"), QStringLiteral("21:00:00")));\n'
+            '    return (t.isValid() ? t : QTime(21, 0)).toString(QStringLiteral("HH:mm"));',
+        )
+        s = s.replace(
+            'writeSchedule(QStringLiteral("SunsetStart"), t);',
+            'writeSchedule(QStringLiteral("SunsetStart"), t.toString(Qt::ISODate));',
+        )
+        s = s.replace(
+            'return scheduleGroup().readEntry(QStringLiteral("SunriseStart"), QTime(7, 0)).toString(QStringLiteral("HH:mm"));',
+            'const QTime t = parseTime(scheduleGroup().readEntry(QStringLiteral("SunriseStart"), QStringLiteral("07:00:00")));\n'
+            '    return (t.isValid() ? t : QTime(7, 0)).toString(QStringLiteral("HH:mm"));',
+        )
+        s = s.replace(
+            'writeSchedule(QStringLiteral("SunriseStart"), t);',
+            'writeSchedule(QStringLiteral("SunriseStart"), t.toString(Qt::ISODate));',
+        )
+        with open(nl_cpp, "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(s)
+
     relay = os.path.join(dst, "data", "systemsettings")
     if os.path.exists(relay):
         with open(relay, "r", encoding="utf-8") as fp:
