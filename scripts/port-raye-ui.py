@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Port & rebrand Raye-Linux/theme UI, Shell Plasmoids, QStyle & KDecoration3 cleanly to Yuno OS."""
 import argparse
+import json
 import os
 import re
 import shutil
@@ -257,6 +258,18 @@ def apply_trixie_and_yuno_fixes(dst: str) -> None:
                 'target_compile_definitions(org.raye.devices PRIVATE TRANSLATION_DOMAIN="raye_shell_devices")\n\n'
                 'raye_shell_install_plasmoid(${CMAKE_CURRENT_SOURCE_DIR} org.raye.devices)\n'
             )
+
+    # Ensure C++ plasmoids declare KPlugin.Id in metadata.json for Plasma 6.3 knownWidgetTypes discovery
+    for pid in ("org.raye.clock", "org.raye.devices"):
+        mpath = os.path.join(dst, "shell", "plasmoids", pid, "metadata.json")
+        if os.path.exists(mpath):
+            with open(mpath, "r", encoding="utf-8") as fp:
+                mdata = json.load(fp)
+            if isinstance(mdata.get("KPlugin"), dict) and "Id" not in mdata["KPlugin"]:
+                mdata["KPlugin"]["Id"] = pid
+                with open(mpath, "w", encoding="utf-8", newline="\n") as fp:
+                    json.dump(mdata, fp, indent=4, ensure_ascii=False)
+                    fp.write("\n")
 
     # 7. LayerShellQt 6.3 & Plasma Wayland fake-input v5 compatibility (Debian Trixie)
     fake_cpp = os.path.join(dst, "shell", "inputpanel", "src", "fakeinput.cpp")

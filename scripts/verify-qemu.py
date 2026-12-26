@@ -172,6 +172,8 @@ class SerialMonitor:
                 "ps -ef | grep -E 'sddm|kwin|plasmashell|plymouth|Xorg' | grep -v grep || true; "
                 "pgrep -x kwin_wayland >/dev/null && printf 'PROBE_KWIN=%s\\n' ok || true; "
                 "pgrep -x plasmashell >/dev/null && printf 'PROBE_PLASMA=%s\\n' ok || true; "
+                "grep -E '^plugin=' ~/.config/plasma-org.kde.plasma.desktop-appletsrc 2>/dev/null | sort -u || true; "
+                "XDG_RUNTIME_DIR=/run/user/1000 journalctl --user -b _COMM=plasmashell --no-pager -n 25 || true; "
                 "sudo -n journalctl -b -u live-config -u sddm --no-pager -n 30 || true; "
                 "printf '===YUNO_LIVE_PROBE_%s===\\n' DONE\n"
             )
@@ -355,6 +357,7 @@ def sample_boot(stream, serial_mon, process, mode, start, timeout, output, work,
     result["live_user_exists"] = "uid=1000(user)" in serial_text
     result["kwin_running"] = "PROBE_KWIN=ok" in serial_text
     result["plasma_running"] = "PROBE_PLASMA=ok" in serial_text
+    result["yuno_shell_active"] = "plugin=org.yuno.start" in serial_text and "plugin=org.yuno.taskbar" in serial_text
     if "Kernel panic" in serial_text:
         raise RuntimeError("Kernel panic detected in serial.log")
     if not rendered:
@@ -368,6 +371,8 @@ def sample_boot(stream, serial_mon, process, mode, start, timeout, output, work,
             raise RuntimeError("Live user 'user' (uid=1000) missing in serial probe")
         if not result["kwin_running"]:
             raise RuntimeError("kwin_wayland not running in final serial probe")
+        if not result["yuno_shell_active"]:
+            raise RuntimeError("org.yuno.start / org.yuno.taskbar not active in plasma-org.kde.plasma.desktop-appletsrc")
 
 
 def verify(args, mode, kvm):
