@@ -46,15 +46,13 @@ RING_PAD = 0.2
 
 
 def extract_clean_mask(src_path: str) -> Image.Image:
-    """Extract crisp L alpha mask from RGBA transparent logo or black-on-white PNG."""
+    """Extract crisp L glyph mask from PNG logo (handles transparent margin + light tile fills)."""
     rgba = Image.open(src_path).convert("RGBA")
-    alpha_min = rgba.getextrema()[3][0]
-    if alpha_min < 245:
-        # Source already carries transparency; drop faint background speckles (<24)
-        alpha = rgba.getchannel("A").point(lambda a: 0 if a < 24 else a)
-    else:
-        gray = rgba.convert("L")
-        alpha = gray.point(lambda v: max(0, min(255, round((235 - v) * 1.45))))
+    # Composite onto opaque white so A=0 background AND light off-white tile fills
+    # both map cleanly to bright white (>225) while black Y-U-N-O ink stays near 0.
+    white_bg = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
+    gray = Image.alpha_composite(white_bg, rgba).convert("L")
+    alpha = gray.point(lambda v: max(0, min(255, round((200 - v) * 2.0))))
     bbox = alpha.getbbox()
     if not bbox:
         raise RuntimeError(f"No glyph ink detected in {src_path}")

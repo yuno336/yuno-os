@@ -40,7 +40,7 @@ def parse_args():
                         default=Path("/usr/share/OVMF/OVMF_CODE_4M.fd"))
     parser.add_argument("--ovmf-vars", type=Path,
                         default=Path("/usr/share/OVMF/OVMF_VARS_4M.fd"))
-    parser.add_argument("--timeout", type=int, default=180, help="seconds per mode")
+    parser.add_argument("--timeout", type=int, default=240, help="seconds per mode")
     args = parser.parse_args()
     if args.timeout <= 20:
         parser.error("--timeout must be > 20 seconds")
@@ -127,43 +127,53 @@ class SerialMonitor:
         with self.lock:
             return self.buffer.decode("utf-8", errors="replace")
 
-    def maybe_probe_live_os(self):
+    def check_probe_done(self):
         txt = self.text()
-        if not self.probed and "login:" in txt:
+        for line in txt.splitlines():
+            if line.strip() == "===YUNO_LIVE_PROBE_DONE===":
+                self.probe_done = True
+                break
+        return self.probe_done
+
+    def start_probe(self):
+        if self.probed:
+            return
+        if "login:" in self.text():
             self.probed = True
             threading.Thread(target=self._drive_login_probe, daemon=True).start()
-        if "YUNO_LIVE_PROBE_DONE" in txt:
-            self.probe_done = True
 
     def _drive_login_probe(self):
         try:
-            time.sleep(1.0)
+            time.sleep(0.5)
             self.sock.sendall(b"user\n")
-            deadline = time.monotonic() + 10.0
+            deadline = time.monotonic() + 12.0
             while time.monotonic() < deadline:
-                tail = self.text()[-200:]
+                tail = self.text()[-240:]
                 if "Password:" in tail:
                     self.sock.sendall(b"live\n")
                     break
                 time.sleep(0.3)
-            deadline = time.monotonic() + 10.0
+            deadline = time.monotonic() + 12.0
             while time.monotonic() < deadline:
-                tail = self.text()[-200:]
+                tail = self.text()[-240:]
                 if "$ " in tail or "# " in tail or "user@" in tail:
                     break
                 time.sleep(0.3)
             cmd = (
-                "echo '===YUNO_LIVE_PROBE_START==='; "
+                "printf '===YUNO_LIVE_PROBE_%s===\\n' START; "
                 "uname -a; "
+                "id user || true; "
                 "cat /proc/cmdline; "
                 "systemctl is-active sddm earlyoom NetworkManager || true; "
                 "swapon --show || true; "
                 "sysctl vm.max_map_count kernel.split_lock_mitigate net.ipv4.tcp_congestion_control || true; "
                 "ls -la /dev/ntsync /dev/dri || true; "
+                "loginctl list-sessions --no-legend || true; "
                 "ps -ef | grep -E 'sddm|kwin|plasmashell|plymouth|Xorg' | grep -v grep || true; "
-                "journalctl -u sddm -b --no-pager -n 40 || true; "
-                "cat /var/log/sddm.log 2>/dev/null | tail -n 30 || true; "
-                "echo '===YUNO_LIVE_PROBE_DONE==='\n"
+                "pgrep -x kwin_wayland >/dev/null && printf 'PROBE_KWIN=%s\\n' ok || true; "
+                "pgrep -x plasmashell >/dev/null && printf 'PROBE_PLASMA=%s\\n' ok || true; "
+                "journalctl -b -u live-config -u sddm --no-pager -n 50 || true; "
+                "printf '===YUNO_LIVE_PROBE_%s===\\n' DONE\n"
             )
             self.sock.sendall(cmd.encode("utf-8"))
         except OSError:
@@ -288,7 +298,6 @@ def sample_boot(stream, serial_mon, process, mode, start, timeout, output, work,
     rendered = False
     for second in schedule:
         wait_until(process, start + second)
-        serial_mon.maybe_probe_live_os()
         elapsed = time.monotonic() - start
         frame, digest, percent = capture(stream, work / "screen.ppm")
         if percent >= 0.3:
@@ -308,11 +317,13 @@ def sample_boot(stream, serial_mon, process, mode, start, timeout, output, work,
             frame.save(path)
             result["screenshots"][name] = str(path)
 
-    # Give live serial probe up to 8s to finish printing
-    probe_wait_end = time.monotonic() + 8.0
-    while serial_mon.probed and not serial_mon.probe_done and time.monotonic() < probe_wait_end:
-        serial_mon.maybe_probe_live_os()
-        time.sleep(0.5)
+    # Trigger and wait for serial OS probe after final desktop frame is captured (BIOS has ttyS0)
+    if mode == "bios":
+        probe_wait_end = time.monotonic() + 25.0
+        while not serial_mon.check_probe_done() and time.monotonic() < probe_wait_end:
+            serial_mon.start_probe()
+            time.sleep(0.5)
+        serial_mon.check_probe_done()
 
     if process.poll() is not None:
         raise RuntimeError(f"QEMU exited early with status {process.returncode}")
@@ -320,12 +331,22 @@ def sample_boot(stream, serial_mon, process, mode, start, timeout, output, work,
     serial_text = serial_mon.text()
     result["serial_bytes"] = len(serial_text)
     result["live_probe_completed"] = serial_mon.probe_done
+    result["live_user_exists"] = "uid=1000(user)" in serial_text
+    result["kwin_running"] = "PROBE_KWIN=ok" in serial_text
+    result["plasma_running"] = "PROBE_PLASMA=ok" in serial_text
     if "Kernel panic" in serial_text:
         raise RuntimeError("Kernel panic detected in serial.log")
     if not rendered:
         raise RuntimeError("All post-bootloader samples stayed black (<0.3% non-black)")
     if (result.get("final_non_black_pct") or 0.0) < 0.3:
         raise RuntimeError(f"Final desktop/greeter screen stayed black ({result.get('final_non_black_pct'):.4f}% non-black)")
+    if mode == "bios":
+        if not serial_mon.probe_done:
+            raise RuntimeError("Serial live-OS probe did not complete (user login or ttyS0 stalled)")
+        if not result["live_user_exists"]:
+            raise RuntimeError("Live user 'user' (uid=1000) missing in serial probe")
+        if not result["kwin_running"]:
+            raise RuntimeError("kwin_wayland not running in final serial probe")
 
 
 def verify(args, mode, kvm):

@@ -3,5 +3,5 @@
 #   0000:00:02.0 -> Intel UHD Graphics 630 (i915, 8086:9bc4) [observed as card1]
 #   0000:01:00.0 -> NVIDIA GTX 1650 Mobile (nvidia, 10de:1f99) [observed as card0]
 # Stable colon-free symlinks prevent card0/card1 probe races and KWin ':' parsing issues.
-ACTION=="add|change", SUBSYSTEM=="drm", KERNEL=="card[0-9]*", KERNELS=="0000:00:02.0", SYMLINK+="dri/yuno-igpu"
-ACTION=="add|change", SUBSYSTEM=="drm", KERNEL=="card[0-9]*", KERNELS=="0000:01:00.0", SYMLINK+="dri/yuno-dgpu"
+ACTION=="add|change", SUBSYSTEM=="drm", KERNEL=="card[0-9]*", KERNELS=="0000:00:02.0", ATTRS{vendor}=="0x8086", SYMLINK+="dri/yuno-igpu"
+ACTION=="add|change", SUBSYSTEM=="drm", KERNEL=="card[0-9]*", KERNELS=="0000:01:00.0", ATTRS{vendor}=="0x10de", SYMLINK+="dri/yuno-dgpu"

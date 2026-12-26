@@ -79,8 +79,11 @@ for pkg in \
   yuno-plasma-ui \
   yuno-raye-theme \
   plymouth-theme-yuno \
+  user-setup \
+  adduser \
   sddm \
   sddm-theme-breeze \
+  xserver-xorg-core \
   kwin-wayland \
   plasma-desktop \
   plasma-workspace \
@@ -129,7 +132,7 @@ printf '==> [4/5] Verifying Raye UI, Yuno branding, Plymouth theme & gaming conf
 for req_file in \
   "etc/xdg/kdeglobals" \
   "etc/xdg/kwinrc" \
-  "etc/sddm.conf.d/10-yuno-wayland.conf" \
+  "etc/sddm.conf.d/10-yuno-sddm.conf" \
   "etc/sddm.conf.d/20-yuno-theme.conf" \
   "etc/xdg/plasma-workspace/env/05-yuno-gpu.sh" \
   "etc/xdg/plasma-workspace/env/10-yuno-lookandfeel.sh" \

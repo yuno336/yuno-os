@@ -16,20 +16,30 @@ enable_unit_if_present earlyoom.service
 enable_unit_if_present NetworkManager.service
 enable_unit_if_present sddm.service
 enable_unit_if_present fstrim.timer
+systemctl set-default graphical.target || true
 
-# Ensure SDDM defaults to Wayland Plasma session using kwin_wayland --drm (no weston required).
+# Configure SDDM to use rock-solid X11 greeter (QEMU/VMware/Optimus safe)
+# while launching KDE Plasma 6 on Wayland (plasma.desktop) for the live user.
 if [[ -d /etc/sddm.conf.d || -x /usr/bin/sddm ]]; then
   mkdir -p /etc/sddm.conf.d
-  cat <<'EOF' > /etc/sddm.conf.d/10-yuno-wayland.conf
+  rm -f /etc/sddm.conf.d/10-yuno-wayland.conf
+  cat <<'EOF' > /etc/sddm.conf.d/10-yuno-sddm.conf
 [General]
-DisplayServer=wayland
-GreeterEnvironment=QT_WAYLAND_SHELL_INTEGRATION=layer-shell
+DisplayServer=x11
 
-[Wayland]
-CompositorCommand=kwin_wayland --drm --no-lockscreen --no-global-shortcuts --locale1
-SessionDir=/usr/share/wayland-sessions
+[Autologin]
+User=user
+Session=plasma.desktop
+Relogin=false
 EOF
 fi
+
+test -x /usr/sbin/user-setup-apply || test -x /usr/sbin/adduser
+test -x /usr/lib/xorg/Xorg
+test -x /usr/bin/kwin_wayland
+test -x /usr/bin/startplasma-wayland
+test -f /usr/share/wayland-sessions/plasma.desktop
+test -f /usr/share/sddm/themes/breeze/Main.qml
 
 if [[ -f /usr/share/yuno/sddm-face.png ]]; then
   mkdir -p /usr/share/sddm/faces /etc/skel
@@ -62,7 +72,6 @@ fi
 
 # Clean APT caches safely to shrink SquashFS image size.
 if command -v apt-get >/dev/null 2>&1; then
-  apt-get -o APT::Install-Recommends=false autoremove --purge -y || true
   apt-get clean
 fi
 

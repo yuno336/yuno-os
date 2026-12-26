@@ -24,6 +24,6 @@ lb config noauto \
   --iso-application "Yuno OS" \
   --iso-publisher "Yuno OS" \
   --iso-volume "YUNO_OS_LIVE" \
-  --bootappend-live "boot=live components quiet splash locales=en_US.UTF-8" \
+  --bootappend-live "boot=live components username=user hostname=yuno locales=en_US.UTF-8 quiet splash" \
   --debootstrap-options "--variant=minbase" \
   "${@}"

@@ -5,6 +5,11 @@
 live-boot
 live-config
 live-config-systemd
+user-setup
+adduser
+locales
+keyboard-configuration
+libpam-systemd
 systemd-sysv
 udev
 dbus-user-session
@@ -50,6 +55,11 @@ libspa-0.2-bluetooth
 # --- Minimal KDE Plasma 6 Wayland session + Raye theme deps (no PIM/Discover/Snap bloat) ---
 sddm
 sddm-theme-breeze
+xserver-xorg-core
+xserver-xorg-input-libinput
+xserver-xorg-video-vmware
+xserver-xorg-video-fbdev
+xauth
 kwin-wayland
 xwayland
 plasma-workspace
@@ -63,6 +73,18 @@ konsole
 dolphin
 xdg-desktop-portal-kde
 qt6-wayland
+qt6-svg-plugins
+qt6-virtualkeyboard-plugin
+qml6-module-qtquick
+qml6-module-qtquick-controls
+qml6-module-qtquick-layouts
+qml6-module-qtquick-templates
+qml6-module-qtquick-window
+qml6-module-qtqml
+qml6-module-qtqml-models
+qml6-module-qtqml-workerscript
+qml6-module-qt5compat-graphicaleffects
+qml6-module-qtquick-virtualkeyboard
 qml6-module-org-kde-plasma-plasma5support
 breeze
 breeze-icon-theme
