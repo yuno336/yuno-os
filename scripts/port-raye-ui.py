@@ -111,8 +111,8 @@ def apply_trixie_and_yuno_fixes(dst: str) -> None:
             fp.write(s)
 
     # 3. Default pinned taskbar & start apps -> real Yuno OS installed apps
-    default_taskbar_pins = "org.kde.dolphin.desktop,org.kde.konsole.desktop,firefox-esr.desktop,net.lutris.Lutris.desktop,systemsettings.desktop"
-    default_start_pins = "org.kde.dolphin.desktop,firefox-esr.desktop,org.kde.konsole.desktop,net.lutris.Lutris.desktop,systemsettings.desktop"
+    default_taskbar_pins = "org.kde.dolphin.desktop,org.kde.konsole.desktop,firefox-esr.desktop,net.lutris.Lutris.desktop,org.yuno.settings.desktop"
+    default_start_pins = "org.kde.dolphin.desktop,firefox-esr.desktop,org.kde.konsole.desktop,net.lutris.Lutris.desktop,org.yuno.settings.desktop"
 
     rc_path = os.path.join(dst, "shell", "lib", "rayeshellrc")
     if os.path.exists(rc_path):
