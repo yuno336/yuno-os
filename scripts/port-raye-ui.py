@@ -258,6 +258,59 @@ def apply_trixie_and_yuno_fixes(dst: str) -> None:
                 'raye_shell_install_plasmoid(${CMAKE_CURRENT_SOURCE_DIR} org.raye.devices)\n'
             )
 
+    # 7. LayerShellQt 6.3 & Plasma Wayland fake-input v5 compatibility (Debian Trixie)
+    fake_cpp = os.path.join(dst, "shell", "inputpanel", "src", "fakeinput.cpp")
+    if os.path.exists(fake_cpp):
+        with open(fake_cpp, "r", encoding="utf-8") as fp:
+            s = fp.read()
+        s = s.replace("constexpr quint32 s_keysymV = 0x0076; // XKB_KEY_v\n", "")
+        old_send = """    // A keysym follows the keyboard layout (V is not on the same key in
+    // every layout); KWin has keysyms from version 6.
+    const bool keysyms = QtWayland::org_kde_kwin_fake_input::version() >= 6;
+    auto send = [this, keysyms](quint32 key, quint32 state) {
+        if (keysyms && key == PasteKeys::V)
+            keyboard_keysym(s_keysymV, state);
+        else
+            keyboard_key(key, state);
+    };"""
+        new_send = """    auto send = [this](quint32 key, quint32 state) {
+        keyboard_key(key, state);
+    };"""
+        if old_send in s:
+            s = s.replace(old_send, new_send)
+        with open(fake_cpp, "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(s)
+
+    for rel, old_pat, new_pat in [
+        (
+            os.path.join("shell", "inputpanel", "src", "panel.cpp"),
+            "        layer->setWantsToBeOnActiveScreen(false);\n        layer->setScreen(screen);",
+            "        layer->setScreenConfiguration(LayerShellQt::Window::ScreenFromQWindow);",
+        ),
+        (
+            os.path.join("shell", "project", "src", "main.cpp"),
+            "    layer->setWantsToBeOnActiveScreen(true);",
+            "    layer->setScreenConfiguration(LayerShellQt::Window::ScreenFromCompositor);",
+        ),
+        (
+            os.path.join("shell", "run", "src", "main.cpp"),
+            "    layer->setWantsToBeOnActiveScreen(true);",
+            "    layer->setScreenConfiguration(LayerShellQt::Window::ScreenFromCompositor);",
+        ),
+        (
+            os.path.join("session", "polkit", "src", "prompt.cpp"),
+            "    layer->setScreen(screen);",
+            "    layer->setScreenConfiguration(LayerShellQt::Window::ScreenFromQWindow);",
+        ),
+    ]:
+        p = os.path.join(dst, rel)
+        if os.path.exists(p):
+            with open(p, "r", encoding="utf-8") as fp:
+                s = fp.read()
+            s = s.replace(old_pat, new_pat)
+            with open(p, "w", encoding="utf-8", newline="\n") as fp:
+                fp.write(s)
+
 
 def rename_tree(dst: str) -> None:
     # First rewrite contents of all text files
