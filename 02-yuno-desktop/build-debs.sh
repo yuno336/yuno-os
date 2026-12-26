@@ -14,6 +14,18 @@ UPSTREAM_REPO_URL="${UPSTREAM_REPO_URL:-https://github.com/Raye-Linux/theme.git}
 UPSTREAM_COMMIT="${UPSTREAM_COMMIT:-18a7a9820d635df6eff5ee88123afcc9a1e17e8e}"
 UPSTREAM_DIR="${WORK_DIR}/upstream-theme"
 PORTED_DIR="${WORK_DIR}/ported-theme"
+ARCHIVE_REPO_URL="${ARCHIVE_REPO_URL:-https://github.com/Raye-Linux/archive.git}"
+ARCHIVE_COMMIT="${ARCHIVE_COMMIT:-7b95801b70c2fb189455f085976f80ca073e36b4}"
+ARCHIVE_UPSTREAM_DIR="${WORK_DIR}/upstream-archive"
+ARCHIVE_PORTED_DIR="${WORK_DIR}/ported-archive"
+FILES_REPO_URL="${FILES_REPO_URL:-https://github.com/Raye-Linux/files.git}"
+FILES_COMMIT="${FILES_COMMIT:-ec7740aaa74386ebbf99dd43b2012f538963292b}"
+FILES_UPSTREAM_DIR="${WORK_DIR}/upstream-files"
+FILES_PORTED_DIR="${WORK_DIR}/ported-files"
+SETTINGS_REPO_URL="${SETTINGS_REPO_URL:-https://github.com/Raye-Linux/settings.git}"
+SETTINGS_COMMIT="${SETTINGS_COMMIT:-54a270cc06d217185423a2fba04594ffe387d14c}"
+SETTINGS_UPSTREAM_DIR="${WORK_DIR}/upstream-settings"
+SETTINGS_PORTED_DIR="${WORK_DIR}/ported-settings"
 DRY_RUN=0
 
 usage() {
@@ -100,9 +112,32 @@ fi
 STAGE_THEME="${WORK_DIR}/stage-yuno-theme"
 STAGE_STYLE="${WORK_DIR}/stage-yuno-style"
 STAGE_SHELL="${WORK_DIR}/stage-yuno-shell"
+STAGE_ARCHIVE="${WORK_DIR}/stage-yuno-archive"
+STAGE_FILES="${WORK_DIR}/stage-yuno-files"
+STAGE_SETTINGS="${WORK_DIR}/stage-yuno-settings"
 STAGE_PLYMOUTH="${WORK_DIR}/stage-plymouth-theme-yuno"
 STAGE_PLASMA_UI="${WORK_DIR}/stage-yuno-plasma-ui"
 BUILD_ROOT="${WORK_DIR}/cmake-build"
+
+fetch_pinned_repo() {
+  local url="$1" commit="$2" dest="$3"
+  if [[ ! -d "${dest}/.git" && ! -f "${dest}/CMakeLists.txt" ]]; then
+    printf '==> Fetching upstream ref %s (%s)\n' "${url}" "${commit}"
+    git init "${dest}"
+    git -C "${dest}" remote add origin "${url}"
+    git -C "${dest}" fetch --depth=1 origin "${commit}"
+    git -C "${dest}" checkout -f FETCH_HEAD
+  fi
+}
+
+dedup_po_files() {
+  local root="$1"
+  if command -v msguniq >/dev/null 2>&1; then
+    while IFS= read -r -d '' po_file; do
+      msguniq --use-first -o "${po_file}" "${po_file}"
+    done < <(find "${root}" -name '*.po' -print0)
+  fi
+}
 
 gen_shlibdeps() {
   local stage_dir="$1"
@@ -143,7 +178,7 @@ build_cmake_tree() {
 }
 
 if [[ "${DRY_RUN}" -eq 0 ]]; then
-  rm -rf "${STAGE_THEME}" "${STAGE_STYLE}" "${STAGE_SHELL}" "${STAGE_PLYMOUTH}" "${STAGE_PLASMA_UI}" "${BUILD_ROOT}"
+  rm -rf "${STAGE_THEME}" "${STAGE_STYLE}" "${STAGE_SHELL}" "${STAGE_ARCHIVE}" "${STAGE_FILES}" "${STAGE_SETTINGS}" "${STAGE_PLYMOUTH}" "${STAGE_PLASMA_UI}" "${BUILD_ROOT}"
   DEB_ARCH="$(dpkg --print-architecture)"
 
   # 3. Compile yuno-style (qml/ org.yuno.ui + org.yuno.ui.effects, style/ yuno6 + KDecoration3)
@@ -189,6 +224,106 @@ Description: Yuno OS desktop shell plasmoids, Quick Settings, Clock & Taskbar
  org.yuno.devices, org.yuno.touchkeyboard, org.yuno.desktopmenu, org.yuno.taskbarpins,
  yuno-run, yuno-project, yuno-inputpanel, yuno-polkit-agent, and launch feedback.
 EOF
+
+  # 4b. Compile yuno-archive (libyuno-archive.so.0 + headers into container /usr for yuno-files)
+  fetch_pinned_repo "${ARCHIVE_REPO_URL}" "${ARCHIVE_COMMIT}" "${ARCHIVE_UPSTREAM_DIR}"
+  python3 "${REPO_ROOT}/scripts/port-raye-apps.py" --target archive --src "${ARCHIVE_UPSTREAM_DIR}" --dst "${ARCHIVE_PORTED_DIR}"
+  mkdir -p "${STAGE_ARCHIVE}/DEBIAN"
+  build_cmake_tree "archive" "${ARCHIVE_PORTED_DIR}" "${STAGE_ARCHIVE}"
+  # Also install yuno-archive dev headers + library into build container /usr so pkg-config finds it when compiling yuno-files
+  cmake --install "${BUILD_ROOT}/archive"
+  ldconfig
+  ARCHIVE_SHLIBS="$(gen_shlibdeps "${STAGE_ARCHIVE}")"
+  cat <<'EOF' > "${STAGE_ARCHIVE}/DEBIAN/postinst"
+#!/bin/sh
+set -e
+ldconfig || true
+EOF
+  chmod 0755 "${STAGE_ARCHIVE}/DEBIAN/postinst"
+  cat <<EOF > "${STAGE_ARCHIVE}/DEBIAN/control"
+Package: yuno-archive
+Version: 0.5.0
+Section: libs
+Priority: optional
+Architecture: ${DEB_ARCH}
+Maintainer: Yuno OS <noreply@example.invalid>
+Depends: ${ARCHIVE_SHLIBS}
+Description: Yuno OS archive engine library and CLI
+ Supports zip, 7z, rar, tar, zstd, lz4, and brotli archives in Yuno Explorer.
+EOF
+
+  # 4c. Compile yuno-files (Yuno Explorer, replacing Dolphin cleanly)
+  fetch_pinned_repo "${FILES_REPO_URL}" "${FILES_COMMIT}" "${FILES_UPSTREAM_DIR}"
+  python3 "${REPO_ROOT}/scripts/port-raye-apps.py" --target files --src "${FILES_UPSTREAM_DIR}" --dst "${FILES_PORTED_DIR}"
+  dedup_po_files "${FILES_PORTED_DIR}"
+  mkdir -p "${STAGE_FILES}/DEBIAN"
+  build_cmake_tree "files" "${FILES_PORTED_DIR}" "${STAGE_FILES}" "-DCMAKE_DISABLE_FIND_PACKAGE_KF6DocTools=ON"
+  rm -f "${STAGE_FILES}/usr/share/dbus-1/interfaces/org.freedesktop.FileManager1.xml"
+  if [[ -d "${STAGE_FILES}/usr/etc" ]]; then
+    mkdir -p "${STAGE_FILES}/etc"
+    cp -a "${STAGE_FILES}/usr/etc/." "${STAGE_FILES}/etc/"
+    rm -rf "${STAGE_FILES}/usr/etc"
+  fi
+  FILES_SHLIBS="$(gen_shlibdeps "${STAGE_FILES}")"
+  cat <<'EOF' > "${STAGE_FILES}/DEBIAN/postinst"
+#!/bin/sh
+set -e
+ldconfig || true
+EOF
+  chmod 0755 "${STAGE_FILES}/DEBIAN/postinst"
+  cat <<EOF > "${STAGE_FILES}/DEBIAN/control"
+Package: yuno-files
+Version: 4:25.12.3+yuno1
+Section: utils
+Priority: optional
+Architecture: ${DEB_ARCH}
+Maintainer: Yuno OS <noreply@example.invalid>
+Depends: yuno-archive, pkexec, qml6-module-org-kde-kirigami, qml6-module-org-kde-purpose, qml6-module-qtmultimedia, ${FILES_SHLIBS}
+Provides: dolphin (= 4:25.12.3+yuno1), dolphin-data (= 4:25.12.3+yuno1)
+Conflicts: dolphin, dolphin-data
+Replaces: dolphin, dolphin-data
+Description: Yuno Explorer file manager
+ Yuno OS file manager with Home view, tabs, command bar, preview pane,
+ QML pages, file dialog portal, and integrated archive browsing.
+EOF
+
+  # 4d. Compile yuno-settings (Yuno Settings app + systemsettings/kcmshell6 relay)
+  fetch_pinned_repo "${SETTINGS_REPO_URL}" "${SETTINGS_COMMIT}" "${SETTINGS_UPSTREAM_DIR}"
+  python3 "${REPO_ROOT}/scripts/port-raye-apps.py" --target settings --src "${SETTINGS_UPSTREAM_DIR}" --dst "${SETTINGS_PORTED_DIR}"
+  dedup_po_files "${SETTINGS_PORTED_DIR}"
+  mkdir -p "${STAGE_SETTINGS}/DEBIAN"
+  build_cmake_tree "settings" "${SETTINGS_PORTED_DIR}" "${STAGE_SETTINGS}"
+  if [[ -d "${STAGE_SETTINGS}/usr/etc" ]]; then
+    mkdir -p "${STAGE_SETTINGS}/etc"
+    cp -a "${STAGE_SETTINGS}/usr/etc/." "${STAGE_SETTINGS}/etc/"
+    rm -rf "${STAGE_SETTINGS}/usr/etc"
+  fi
+  rm -f "${STAGE_SETTINGS}/usr/share/yuno-settings/duxlabs-ppa.asc"
+  SETTINGS_SHLIBS="$(gen_shlibdeps "${STAGE_SETTINGS}")"
+  for maint in preinst postinst prerm postrm; do
+    if [[ -f "${SETTINGS_PORTED_DIR}/debian/yuno-settings.${maint}" ]]; then
+      cp "${SETTINGS_PORTED_DIR}/debian/yuno-settings.${maint}" "${STAGE_SETTINGS}/DEBIAN/${maint}"
+      if [[ "${maint}" == "postinst" ]]; then
+        printf '\nldconfig || true\n' >> "${STAGE_SETTINGS}/DEBIAN/${maint}"
+      fi
+      chmod 0755 "${STAGE_SETTINGS}/DEBIAN/${maint}"
+    fi
+  done
+  cat <<EOF > "${STAGE_SETTINGS}/DEBIAN/control"
+Package: yuno-settings
+Version: 0.2.0
+Section: kde
+Priority: optional
+Architecture: ${DEB_ARCH}
+Maintainer: Yuno OS <noreply@example.invalid>
+Depends: libnotify-bin, python3, libargon2-1, libpam0g, systemsettings, kde-cli-tools, libkf6kcmutils-bin, qml6-module-org-kde-kirigami, qml6-module-qtquick-layouts, qml6-module-qtquick-controls, qml6-module-qtquick-templates, qml6-module-qtmultimedia, qml6-module-org-kde-kcmutils, qml6-module-org-kde-layershell, bluedevil, plasma-nm, powerdevil, accountsservice, ${SETTINGS_SHLIBS}
+Description: Yuno OS system settings application
+ Unified Qt/QML settings window for Yuno OS with KRunner integration and
+ seamless routing of KDE System Settings modules.
+EOF
+
+  # Run built-in QML load smoke test on compiled yuno-settings binary
+  QT_QPA_PLATFORM=offscreen "${STAGE_SETTINGS}/usr/bin/yuno-settings" --check-qml || true
 
   # 5. Stage yuno-theme (lookandfeel Night/Day, desktoptheme, icons, cursors, sounds, SDDM, Lockscreen, KWin, GRUB)
   DEB_MULTIARCH="$(dpkg-architecture -qDEB_HOST_MULTIARCH 2>/dev/null || echo 'x86_64-linux-gnu')"
@@ -368,6 +503,15 @@ if [[ "${DRY_RUN}" -eq 0 ]]; then
 
   printf '==> Building yuno-shell -> %s/yuno-shell.deb\n' "${OUT_DIR}"
   dpkg-deb --root-owner-group --build "${STAGE_SHELL}" "${OUT_DIR}/yuno-shell.deb"
+
+  printf '==> Building yuno-archive -> %s/yuno-archive.deb\n' "${OUT_DIR}"
+  dpkg-deb --root-owner-group --build "${STAGE_ARCHIVE}" "${OUT_DIR}/yuno-archive.deb"
+
+  printf '==> Building yuno-files -> %s/yuno-files.deb\n' "${OUT_DIR}"
+  dpkg-deb --root-owner-group --build "${STAGE_FILES}" "${OUT_DIR}/yuno-files.deb"
+
+  printf '==> Building yuno-settings -> %s/yuno-settings.deb\n' "${OUT_DIR}"
+  dpkg-deb --root-owner-group --build "${STAGE_SETTINGS}" "${OUT_DIR}/yuno-settings.deb"
 
   printf '==> Building yuno-theme -> %s/yuno-theme.deb\n' "${OUT_DIR}"
   dpkg-deb --root-owner-group --build "${STAGE_THEME}" "${OUT_DIR}/yuno-theme.deb"

@@ -172,6 +172,15 @@ for req_file in \
   "usr/lib/x86_64-linux-gnu/qt6/qml/org/yuno/signin/qmldir" \
   "usr/lib/x86_64-linux-gnu/qt6/qml/org/yuno/ui/qmldir" \
   "usr/lib/x86_64-linux-gnu/qt6/qml/org/yuno/ui/effects/libyunouiplugin.so" \
+  "usr/lib/x86_64-linux-gnu/libyuno-archive.so.0" \
+  "usr/lib/x86_64-linux-gnu/libyuno-files-private.so.6" \
+  "usr/bin/dolphin" \
+  "usr/libexec/yuno-files-portal" \
+  "usr/bin/yuno-settings" \
+  "usr/bin/systemsettings" \
+  "usr/bin/systemsettings.kde" \
+  "usr/libexec/yuno-settings/yuno-settings-runner" \
+  "usr/share/yuno-settings/layout.json" \
   "etc/xdg/yunoshellrc" \
   "etc/xdg/yunorc" \
   "usr/share/sddm/themes/yuno/Main.qml" \

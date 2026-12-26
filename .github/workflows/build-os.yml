@@ -121,7 +121,16 @@ jobs:
                 libkdecorations3-dev liblayershellqtinterface-dev \
                 libplasma-dev libplasmaactivities-dev libplasmaactivitiesstats-dev \
                 plasma-workspace-dev plasma-wayland-protocols kwin-dev \
-                libpolkit-agent-1-dev libdrm-dev libwayland-dev
+                libpolkit-agent-1-dev libdrm-dev libwayland-dev \
+                zlib1g-dev libbz2-dev libssl-dev liblzma-dev libzstd-dev liblz4-dev libbrotli-dev \
+                libdolphinvcs-dev libkf6baloo-dev libbaloowidgets-dev libkf6bookmarks-dev \
+                libkf6codecs-dev libkf6completion-dev libkf6crash-dev libkf6dbusaddons-dev \
+                libkf6filemetadata-dev libkf6newstuff-dev libkf6notifications-dev libkf6parts-dev \
+                libkf6purpose-dev libkf6texteditor-dev libkf6textwidgets-dev \
+                libkf6userfeedback-dev libkf6wallet-dev libpackagekitqt6-dev \
+                libphonon4qt6-dev libphonon4qt6experimental-dev qt6-multimedia-dev \
+                libpam0g-dev libargon2-1 libcrypt-dev libkf6networkmanagerqt-dev \
+                libkf6bluezqt-dev libkf6pulseaudioqt-dev libpulse-dev libflatpak-dev
               ./build-debs.sh
               rm -rf work
             '

@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""Port & rebrand Raye-Linux/{archive,files,settings} cleanly to Yuno OS."""
+import argparse
+import os
+import re
+import shutil
+
+TEXT_EXTENSIONS = {
+    ".cpp", ".h", ".c", ".cc", ".hpp", ".qml", ".js", ".mjs", ".json", ".xml", ".ui",
+    ".kcfg", ".kcfgc", ".cmake", ".txt", ".sh", ".py", ".service", ".socket", ".timer",
+    ".target", ".path", ".desktop", ".directory", ".menu", ".colors", ".theme", ".conf",
+    ".ini", ".upd", ".in", ".themerc", ".po", ".pot", ".svg", ".md", ".css", ".policy",
+    ".rules", ".portal", ".zsh", ".categories", ".preinst", ".postinst", ".prerm", ".postrm",
+    ".install",
+}
+
+TEXT_BASENAMES = {
+    "CMakeLists.txt", "qmldir", "portals.conf", "raye-device-portal", "yuno-device-portal",
+    "raye-is-system-dm", "raye-session-guard", "raye-pin", "systemsettings", "kcmshell6",
+    "device-portal", "control", "rules", "copyright", "changelog",
+}
+
+PRESERVE_RE = re.compile(r"\b(grayed|extrayendo)\b", re.IGNORECASE)
+
+
+def is_text_file(path: str) -> bool:
+    base = os.path.basename(path)
+    _, ext = os.path.splitext(base)
+    return base in TEXT_BASENAMES or ext.lower() in TEXT_EXTENSIONS
+
+
+def replace_brand_tokens(text: str) -> str:
+    kept: list[str] = []
+
+    def _hold(m: re.Match) -> str:
+        kept.append(m.group(0))
+        return f"\x00YUNO_KEEP_{len(kept) - 1}\x00"
+
+    text = PRESERVE_RE.sub(_hold, text)
+    text = text.replace("techoraye", "yuno-os")
+    text = text.replace("https://rayelinux.com", "https://github.com/yuno336/yuno-os")
+    text = text.replace("rayelinux.com", "github.com/yuno336/yuno-os")
+    text = text.replace("Raye Linux", "Yuno OS")
+    text = text.replace("raye-eye", "yuno-logo")
+    text = re.sub(r"RAYE", "YUNO", text)
+    text = re.sub(r"Raye", "Yuno", text)
+    text = re.sub(r"raye", "yuno", text)
+    for i, orig in enumerate(kept):
+        text = text.replace(f"\x00YUNO_KEEP_{i}\x00", orig)
+    return text
+
+
+def patch_files(dst: str) -> None:
+    cm = os.path.join(dst, "CMakeLists.txt")
+    if os.path.exists(cm):
+        with open(cm, "r", encoding="utf-8") as fp:
+            s = fp.read()
+        # Debian Trixie ships BalooWidgets 25.04.x while upstream checked >= 25.12.0
+        s = s.replace("find_package(KF6BalooWidgets ${BALOO_WIDGETS_VERSION})", "find_package(KF6BalooWidgets REQUIRED)")
+        s = s.replace("add_subdirectory(doc)", "# add_subdirectory(doc) -- omitted on Yuno OS")
+        s = s.replace("add_subdirectory(appiumtests)", "# add_subdirectory(appiumtests)")
+        with open(cm, "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(s)
+
+    desktop = os.path.join(dst, "src", "org.kde.dolphin.desktop")
+    if os.path.exists(desktop):
+        with open(desktop, "r", encoding="utf-8") as fp:
+            s = fp.read()
+        s = s.replace("Name=Files\n", "Name=Yuno Explorer\n")
+        with open(desktop, "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(s)
+
+    main_cpp = os.path.join(dst, "src", "main.cpp")
+    if os.path.exists(main_cpp):
+        with open(main_cpp, "r", encoding="utf-8") as fp:
+            s = fp.read()
+        s = s.replace('i18nd("raye-files", "Files")', 'i18nd("raye-files", "Yuno Explorer")')
+        s = s.replace('i18nd("raye-files", "Files, based on Dolphin")', 'i18nd("raye-files", "Yuno Explorer, based on Dolphin")')
+        with open(main_cpp, "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(s)
+
+
+def patch_settings(dst: str) -> None:
+    cm = os.path.join(dst, "CMakeLists.txt")
+    if os.path.exists(cm):
+        with open(cm, "r", encoding="utf-8") as fp:
+            s = fp.read()
+        # Do not ship Ubuntu PPA apt keys in Debian Trixie
+        s = s.replace(
+            "install(FILES data/apt/duxlabs-ppa.asc DESTINATION ${KDE_INSTALL_DATADIR}/raye-settings)\n",
+            "",
+        )
+        with open(cm, "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(s)
+
+    relay = os.path.join(dst, "data", "systemsettings")
+    if os.path.exists(relay):
+        with open(relay, "r", encoding="utf-8") as fp:
+            s = fp.read()
+        s = s.replace(
+            "exec raye-taskmanager",
+            "command -v yuno-taskmanager >/dev/null && exec yuno-taskmanager || exec konsole -e top",
+        )
+        with open(relay, "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(s)
+
+
+def rename_and_rebrand(dst: str, skip_dirs: set[str]) -> None:
+    for dirpath, dirnames, filenames in os.walk(dst):
+        dirnames[:] = [d for d in dirnames if d not in skip_dirs]
+        for fn in filenames:
+            p = os.path.join(dirpath, fn)
+            if not is_text_file(p):
+                continue
+            try:
+                with open(p, "r", encoding="utf-8") as fp:
+                    data = fp.read()
+            except UnicodeDecodeError:
+                continue
+            updated = replace_brand_tokens(data)
+            if "#DEBHELPER#" in updated:
+                updated = updated.replace("#DEBHELPER#\n", "").replace("#DEBHELPER#", "")
+            if updated != data:
+                with open(p, "w", encoding="utf-8", newline="\n") as fp:
+                    fp.write(updated)
+
+    for dirpath, dirnames, filenames in os.walk(dst, topdown=False):
+        for name in filenames + dirnames:
+            new_name = replace_brand_tokens(name)
+            if new_name != name:
+                src_p = os.path.join(dirpath, name)
+                dst_p = os.path.join(dirpath, new_name)
+                if not os.path.exists(dst_p):
+                    os.rename(src_p, dst_p)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Port & rebrand Raye archive/files/settings to Yuno OS")
+    parser.add_argument("--target", required=True, choices=("archive", "files", "settings"))
+    parser.add_argument("--src", required=True)
+    parser.add_argument("--dst", required=True)
+    args = parser.parse_args()
+
+    skip_by_target = {
+        "archive": {".git", "tests", "bench", "fuzz", "__pycache__"},
+        "files": {".git", "appiumtests", "doc", "tests", "__pycache__"},
+        "settings": {".git", "tests", "__pycache__"},
+    }
+    skip = skip_by_target[args.target]
+
+    if os.path.exists(args.dst):
+        shutil.rmtree(args.dst)
+
+    def _ignore(_d: str, names: list[str]) -> list[str]:
+        return [n for n in names if n in skip]
+
+    shutil.copytree(args.src, args.dst, symlinks=True, ignore=_ignore)
+
+    if args.target == "files":
+        patch_files(args.dst)
+    elif args.target == "settings":
+        patch_settings(args.dst)
+
+    rename_and_rebrand(args.dst, skip)
+    print(f"Ported {args.target} -> {args.dst}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

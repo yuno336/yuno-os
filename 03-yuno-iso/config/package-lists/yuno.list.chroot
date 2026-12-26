@@ -71,7 +71,10 @@ plasma-pa
 bluedevil
 powerdevil
 konsole
-dolphin
+kde-cli-tools
+libkf6kcmutils-bin
+accountsservice
+kio-extras
 xdg-desktop-portal-kde
 qt6-wayland
 qt6-svg-plugins
@@ -97,6 +100,8 @@ qml6-module-org-kde-pipewire
 qml6-module-org-kde-kirigami
 qml6-module-org-kde-coreaddons
 qml6-module-org-kde-kquickcontrols
+qml6-module-org-kde-kcmutils
+qml6-module-org-kde-purpose
 qml6-module-org-kde-activities
 qml6-module-org-kde-layershell
 qml6-module-org-kde-plasma-plasma5support
@@ -130,6 +135,9 @@ open-vm-tools-desktop
 yuno-tuning
 yuno-style
 yuno-shell
+yuno-archive
+yuno-files
+yuno-settings
 yuno-theme
 yuno-plasma-ui
 plymouth-theme-yuno
