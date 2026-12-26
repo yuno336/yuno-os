@@ -227,6 +227,37 @@ def apply_trixie_and_yuno_fixes(dst: str) -> None:
         with open(helper_cpp, "w", encoding="utf-8", newline="\n") as fp:
             fp.write(s)
 
+    # 6. Plasma 6.3 compatibility for C++/QML plasmoids (plasma_add_applet -> kcoreaddons_add_plugin + install_plasmoid)
+    clock_cm = os.path.join(dst, "shell", "plasmoids", "org.raye.clock", "CMakeLists.txt")
+    if os.path.exists(clock_cm):
+        with open(clock_cm, "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(
+                'find_package(LibNotificationManager ${PLASMA_MIN_VERSION} REQUIRED)\n\n'
+                'kcoreaddons_add_plugin(org.raye.clock\n'
+                '    SOURCES clockapplet.cpp clockapplet.h toastsettings.h\n'
+                '    INSTALL_NAMESPACE "plasma/applets")\n\n'
+                'target_compile_definitions(org.raye.clock PRIVATE\n'
+                '    RAYE_CALENDAR_TOOL="${KDE_INSTALL_FULL_LIBEXECDIR}/raye-calendar-tool")\n\n'
+                'target_link_libraries(org.raye.clock PRIVATE\n'
+                '    Qt6::Core Qt6::Gui Qt6::Qml Plasma::Plasma KF6::ConfigCore KF6::ConfigGui KF6::CoreAddons PW::LibNotificationManager)\n\n'
+                'raye_shell_install_plasmoid(${CMAKE_CURRENT_SOURCE_DIR} org.raye.clock)\n'
+            )
+
+    dev_cm = os.path.join(dst, "shell", "plasmoids", "org.raye.devices", "CMakeLists.txt")
+    if os.path.exists(dev_cm):
+        with open(dev_cm, "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(
+                'find_package(KF6 ${KF6_MIN_VERSION} REQUIRED COMPONENTS Solid I18n KIO)\n\n'
+                'kcoreaddons_add_plugin(org.raye.devices\n'
+                '    SOURCES devicesapplet.cpp devicesapplet.h devicelogic.cpp devicelogic.h\n'
+                '    INSTALL_NAMESPACE "plasma/applets")\n\n'
+                'target_link_libraries(org.raye.devices PRIVATE\n'
+                '    Qt6::Core Qt6::DBus Qt6::Qml Plasma::Plasma\n'
+                '    KF6::CoreAddons KF6::ConfigCore KF6::I18n KF6::KIOGui KF6::Solid KF6::Service)\n'
+                'target_compile_definitions(org.raye.devices PRIVATE TRANSLATION_DOMAIN="raye_shell_devices")\n\n'
+                'raye_shell_install_plasmoid(${CMAKE_CURRENT_SOURCE_DIR} org.raye.devices)\n'
+            )
+
 
 def rename_tree(dst: str) -> None:
     # First rewrite contents of all text files
