@@ -129,7 +129,8 @@ printf '==> [4/5] Verifying Raye UI, Yuno branding, Plymouth theme & gaming conf
 for req_file in \
   "etc/xdg/kdeglobals" \
   "etc/xdg/kwinrc" \
-  "etc/xdg/sddm.conf.d/10-yuno-wayland.conf" \
+  "etc/sddm.conf.d/10-yuno-wayland.conf" \
+  "etc/sddm.conf.d/20-yuno-theme.conf" \
   "etc/xdg/plasma-workspace/env/05-yuno-gpu.sh" \
   "etc/xdg/plasma-workspace/env/10-yuno-lookandfeel.sh" \
   "etc/sysctl.d/99-yuno-gaming.conf" \
@@ -158,10 +159,12 @@ PLY_ACTIVE="$(chroot "${ROOTFS}" plymouth-set-default-theme 2>/dev/null || true)
 [[ "${PLY_ACTIVE}" == "yuno" ]] || fail "Expected active Plymouth theme 'yuno', got '${PLY_ACTIVE}'"
 pass "Active Plymouth default theme inside chroot: ${PLY_ACTIVE}"
 
-# Verify enabled systemd units
-for unit in earlyoom.service NetworkManager.service sddm.service; do
+# Verify enabled systemd units (sddm enables via display-manager.service symlink)
+for unit in earlyoom.service NetworkManager.service; do
   find "${ROOTFS}/etc/systemd/system" -name "${unit}" | grep -q "${unit}" || fail "Systemd unit not enabled: ${unit}"
 done
+DM_TARGET="$(readlink -f "${ROOTFS}/etc/systemd/system/display-manager.service" 2>/dev/null || true)"
+[[ "$(basename "${DM_TARGET}")" == "sddm.service" ]] || fail "display-manager.service does not point to sddm.service (got '${DM_TARGET}')"
 pass "Systemd units enabled (earlyoom, NetworkManager, sddm)"
 
 printf '==> [5/5] Writing verification summary\n'
