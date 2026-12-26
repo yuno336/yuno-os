@@ -134,7 +134,10 @@ dedup_po_files() {
   local root="$1"
   if command -v msguniq >/dev/null 2>&1; then
     while IFS= read -r -d '' po_file; do
-      msguniq --use-first -o "${po_file}" "${po_file}"
+      if ! msguniq --use-first -o "${po_file}" "${po_file}" 2>/dev/null; then
+        printf '==> Skipping malformed PO file: %s\n' "${po_file}" >&2
+        rm -f "${po_file}"
+      fi
     done < <(find "${root}" -name '*.po' -print0)
   fi
 }
