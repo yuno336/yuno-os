@@ -46,15 +46,19 @@ RING_PAD = 0.2
 
 
 def extract_clean_mask(src_path: str) -> Image.Image:
-    """Load black-on-white logo PNG, crop tightly to ink, and return crisp L alpha mask."""
-    gray = Image.open(src_path).convert("L")
-    # Convert dark strokes on light background into alpha mask
-    alpha = gray.point(lambda v: max(0, min(255, round((235 - v) * 1.45))))
+    """Extract crisp L alpha mask from RGBA transparent logo or black-on-white PNG."""
+    rgba = Image.open(src_path).convert("RGBA")
+    alpha_min = rgba.getextrema()[3][0]
+    if alpha_min < 245:
+        # Source already carries transparency; drop faint background speckles (<24)
+        alpha = rgba.getchannel("A").point(lambda a: 0 if a < 24 else a)
+    else:
+        gray = rgba.convert("L")
+        alpha = gray.point(lambda v: max(0, min(255, round((235 - v) * 1.45))))
     bbox = alpha.getbbox()
     if not bbox:
-        raise RuntimeError(f"No dark glyph ink detected in {src_path}")
+        raise RuntimeError(f"No glyph ink detected in {src_path}")
     cropped = alpha.crop(bbox)
-    # Pad slightly to square so aspect ratio stays exact 1:1
     side = max(cropped.width, cropped.height)
     square = Image.new("L", (side, side), 0)
     square.paste(cropped, ((side - cropped.width) // 2, (side - cropped.height) // 2))

@@ -135,10 +135,19 @@ class SerialMonitor:
         try:
             time.sleep(1.0)
             self.sock.sendall(b"user\n")
-            time.sleep(1.5)
-            if "Password:" in self.text()[-200:]:
-                self.sock.sendall(b"live\n")
-                time.sleep(2.0)
+            deadline = time.monotonic() + 10.0
+            while time.monotonic() < deadline:
+                tail = self.text()[-200:]
+                if "Password:" in tail:
+                    self.sock.sendall(b"live\n")
+                    break
+                time.sleep(0.3)
+            deadline = time.monotonic() + 10.0
+            while time.monotonic() < deadline:
+                tail = self.text()[-200:]
+                if "$ " in tail or "# " in tail or "user@" in tail:
+                    break
+                time.sleep(0.3)
             cmd = (
                 "echo '===YUNO_LIVE_PROBE_START==='; "
                 "uname -a; "
@@ -147,8 +156,9 @@ class SerialMonitor:
                 "swapon --show || true; "
                 "sysctl vm.max_map_count kernel.split_lock_mitigate net.ipv4.tcp_congestion_control || true; "
                 "ls -la /dev/ntsync /dev/dri || true; "
-                "ps -ef | grep -E 'sddm|kwin|plasmashell|plymouth' | grep -v grep || true; "
-                "journalctl -u sddm -b --no-pager -n 25 || true; "
+                "ps -ef | grep -E 'sddm|kwin|plasmashell|plymouth|Xorg' | grep -v grep || true; "
+                "journalctl -u sddm -b --no-pager -n 40 || true; "
+                "cat /var/log/sddm.log 2>/dev/null | tail -n 30 || true; "
                 "echo '===YUNO_LIVE_PROBE_DONE==='\n"
             )
             self.sock.sendall(cmd.encode("utf-8"))
