@@ -20,7 +20,7 @@ on:
       boot_timeout:
         description: "QEMU boot observation timeout in seconds"
         required: false
-        default: "180"
+        default: "210"
         type: string
 
 permissions:
@@ -93,7 +93,7 @@ jobs:
             --mode "${{ inputs.boot_mode || 'both' }}" \
             --ovmf-code "${OVMF_CODE}" \
             --ovmf-vars "${OVMF_VARS}" \
-            --timeout "${{ inputs.boot_timeout || '180' }}"
+            --timeout "${{ inputs.boot_timeout || '210' }}"
 
       - name: Upload verification reports, serial logs, and boot screenshots
         if: always()

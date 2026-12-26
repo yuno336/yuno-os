@@ -14,6 +14,15 @@ import time
 
 from PIL import Image
 
+QCODE_MAP = {
+    " ": "spc",
+    ",": "comma",
+    ".": "dot",
+    "-": "minus",
+    "=": "equal",
+    "/": "slash",
+}
+
 
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -24,10 +33,10 @@ def parse_args():
                         default=Path("/usr/share/OVMF/OVMF_CODE_4M.fd"))
     parser.add_argument("--ovmf-vars", type=Path,
                         default=Path("/usr/share/OVMF/OVMF_VARS_4M.fd"))
-    parser.add_argument("--timeout", type=int, default=150, help="seconds per mode")
+    parser.add_argument("--timeout", type=int, default=210, help="seconds per mode")
     args = parser.parse_args()
-    if args.timeout <= 2:
-        parser.error("--timeout must allow a sample after the 2-second bootloader capture")
+    if args.timeout <= 15:
+        parser.error("--timeout must be > 15 seconds")
     return args
 
 
@@ -83,7 +92,6 @@ def execute(stream, command, **arguments):
     request = {"execute": command, "arguments": arguments}
     stream.write(json.dumps(request).encode() + b"\r\n")
     stream.flush()
-    # Only one request is outstanding, but asynchronous events can interleave.
     while True:
         reply = receive(stream)
         if "error" in reply:
@@ -92,33 +100,86 @@ def execute(stream, command, **arguments):
             return reply["return"]
 
 
+def send_qkey(stream, *qcodes):
+    keys = [{"type": "qcode", "data": k} for k in qcodes]
+    execute(stream, "send-key", keys=keys)
+
+
+def type_text(stream, text):
+    for ch in text:
+        if "a" <= ch <= "z" or "0" <= ch <= "9":
+            send_qkey(stream, ch)
+        elif "A" <= ch <= "Z":
+            send_qkey(stream, "shift", ch.lower())
+        elif ch in QCODE_MAP:
+            send_qkey(stream, QCODE_MAP[ch])
+        else:
+            raise ValueError(f"Unsupported key character: {ch!r}")
+        time.sleep(0.02)
+
+
 def capture(stream, ppm):
     execute(stream, "screendump", filename=str(ppm))
     with Image.open(ppm) as source:
         frame = source.convert("RGB")
     digest = hashlib.sha256(frame.tobytes()).hexdigest()
-    # The V channel is zero exactly when all three RGB channels are zero.
     black = frame.convert("HSV").getchannel("V").histogram()[0]
     pixels = frame.width * frame.height
     return frame, digest, 100 * (pixels - black) / pixels
 
 
-def sample_boot(stream, process, start, timeout, output, work, result):
+def wait_for_grub_uefi(stream, process, start, output, work, result):
+    """Wait until TianoCore splash transitions to GRUB menu before pressing Enter."""
+    seen = None
+    for sec in range(2, 21, 2):
+        wait_until(process, start + sec)
+        frame, digest, pct = capture(stream, work / "screen.ppm")
+        if seen is None:
+            seen = digest
+        elif digest != seen and pct > 0.5:
+            frame.save(output / "01-bootloader.png")
+            result["screenshots"]["01-bootloader"] = str(output / "01-bootloader.png")
+            result["samples"].append({"seconds": round(time.monotonic() - start, 3), "sha256": digest, "non_black_pct": pct})
+            send_qkey(stream, "ret")
+            return sec
+    frame.save(output / "01-bootloader.png")
+    result["screenshots"]["01-bootloader"] = str(output / "01-bootloader.png")
+    send_qkey(stream, "ret")
+    return 20
+
+
+def sample_boot(stream, process, mode, start, timeout, output, work, result):
     if "QMP" not in receive(stream):
         raise RuntimeError("Missing QMP greeting")
     execute(stream, "qmp_capabilities")
 
-    rapid = {12, 13, 14, 24, 25, 26}
-    schedule = sorted({2, *rapid, *range(6, timeout, 6), timeout})
-    schedule = [second for second in schedule if second <= timeout]
-    milestones = {2: ["01-bootloader"], timeout: ["04-final"]}
-    if timeout >= 12:
-        milestones.setdefault(12, []).append("02-plymouth")
-    if timeout >= 25:
-        milestones.setdefault(25, []).append("02b-plymouth-late")
-    if timeout > 12:
-        middle = min(schedule[1:-1], key=lambda t: abs(t - timeout / 2))
-        milestones.setdefault(middle, []).append("03-midboot")
+    if mode == "bios":
+        wait_until(process, start + 2)
+        frame, digest, pct = capture(stream, work / "screen.ppm")
+        frame.save(output / "01-bootloader.png")
+        result["screenshots"]["01-bootloader"] = str(output / "01-bootloader.png")
+        result["samples"].append({"seconds": round(time.monotonic() - start, 3), "sha256": digest, "non_black_pct": pct})
+        # Append serial console logging to isolinux command line
+        send_qkey(stream, "tab")
+        time.sleep(0.4)
+        type_text(stream, " console=ttyS0,115200 console=tty0 earlyprintk=ttyS0 loglevel=7")
+        time.sleep(0.3)
+        send_qkey(stream, "ret")
+        boot_start = 4
+    else:
+        boot_start = wait_for_grub_uefi(stream, process, start, output, work, result)
+
+    rapid = {boot_start + 12, boot_start + 13, boot_start + 14, boot_start + 30, boot_start + 31, boot_start + 32}
+    schedule = sorted({*rapid, *range(boot_start + 8, timeout, 8), timeout})
+    schedule = [s for s in schedule if boot_start < s <= timeout]
+    milestones = {timeout: ["04-final"]}
+    if boot_start + 12 <= timeout:
+        milestones.setdefault(boot_start + 12, []).append("02-plymouth")
+    if boot_start + 30 <= timeout:
+        milestones.setdefault(boot_start + 30, []).append("02b-plymouth-late")
+    if len(schedule) > 2:
+        mid = schedule[len(schedule) // 2]
+        milestones.setdefault(mid, []).append("03-midboot")
 
     hashes = set()
     plymouth = set()
@@ -127,9 +188,8 @@ def sample_boot(stream, process, start, timeout, output, work, result):
         wait_until(process, start + second)
         elapsed = time.monotonic() - start
         frame, digest, percent = capture(stream, work / "screen.ppm")
-        if second == 2:
-            execute(stream, "send-key", keys=[{"type": "qcode", "data": "ret"}])
-        elif percent > 0:
+        # Require >= 0.3% non-black pixels so a blinking 1-char VGA cursor doesn't count as rendered graphics
+        if percent >= 0.3:
             rendered = True
         hashes.add(digest)
         if second in rapid:
@@ -148,8 +208,14 @@ def sample_boot(stream, process, start, timeout, output, work, result):
 
     if process.poll() is not None:
         raise RuntimeError(f"QEMU exited early with status {process.returncode}")
+    serial_file = output / "serial.log"
+    if serial_file.is_file():
+        serial_text = serial_file.read_text(errors="replace")
+        result["serial_bytes"] = len(serial_text)
+        if "Kernel panic" in serial_text:
+            raise RuntimeError("Kernel panic detected in serial.log")
     if not rendered:
-        raise RuntimeError("All post-bootloader samples were black")
+        raise RuntimeError("All post-bootloader samples stayed black or cursor-only (<0.3% non-black)")
 
 
 def verify(args, mode, kvm):
@@ -157,7 +223,7 @@ def verify(args, mode, kvm):
     result = {
         "passed": False, "kvm_enabled": kvm, "screenshots": {}, "samples": [],
         "unique_frame_count": 0, "plymouth_frames_changed": False,
-        "final_non_black_pct": None,
+        "final_non_black_pct": None, "serial_bytes": 0,
     }
     try:
         output.mkdir(parents=True, exist_ok=True)
@@ -171,7 +237,7 @@ def verify(args, mode, kvm):
                     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
                         connect(sock, work / "qmp.sock", process, start + min(10, args.timeout))
                         with sock.makefile("rwb") as stream:
-                            sample_boot(stream, process, start, args.timeout, output, work, result)
+                            sample_boot(stream, process, mode, start, args.timeout, output, work, result)
                 finally:
                     if process.poll() is None:
                         process.terminate()
