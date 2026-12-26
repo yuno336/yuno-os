@@ -173,8 +173,9 @@ class SerialMonitor:
                 "pgrep -x kwin_wayland >/dev/null && printf 'PROBE_KWIN=%s\\n' ok || true; "
                 "pgrep -x plasmashell >/dev/null && printf 'PROBE_PLASMA=%s\\n' ok || true; "
                 "sudo -n journalctl -b -u live-config -u sddm --no-pager -n 40 || true; "
-                "sudo -n journalctl -b _UID=1000 -t systemd-coredump --no-pager -n 100 || true; "
-                "sudo -n journalctl -b _UID=1000 --no-pager -n 120 || true; "
+                "sudo -n dmesg | grep -iE 'segfault|trap|kwin|plasma|drm|virtio|error' | tail -n 30 || true; "
+                "sudo -n journalctl -b --no-pager | grep -iE 'kwin|segfault|drm|EGL|sigsegv|sigabrt|drkonqi|plasmashell' | tail -n 80 || true; "
+                "sed -n '300,325p' /usr/share/plasma/plasmoids/org.kde.plasma.kickoff/contents/ui/main.qml 2>/dev/null || true; "
                 "tail -n 40 /home/user/.local/share/sddm/wayland-session.log 2>/dev/null || true; "
                 "printf '===YUNO_LIVE_PROBE_%s===\\n' DONE\n"
             )
