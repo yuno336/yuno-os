@@ -147,6 +147,30 @@ def patch_files(dst: str) -> None:
         with open(sf_cpp, "w", encoding="utf-8", newline="\n") as fp:
             fp.write(s)
 
+    # KF6/KIO 6.13 compatibility: DeleteNoTrashAvailable was introduced in KIO 6.15
+    ask_cpp = os.path.join(dst, "src", "raye", "jobs", "askuserlogic.cpp")
+    if os.path.exists(ask_cpp):
+        with open(ask_cpp, "r", encoding="utf-8") as fp:
+            s = fp.read()
+        if "#include <kio_version.h>" not in s:
+            s = s.replace("#include <KConfigGroup>", "#include <KConfigGroup>\n#include <kio_version.h>")
+        s = s.replace(
+            "    case KIO::AskUserActionInterface::DeleteNoTrashAvailable:\n        return true;",
+            "#if KIO_VERSION >= QT_VERSION_CHECK(6, 15, 0)\n    case KIO::AskUserActionInterface::DeleteNoTrashAvailable:\n#endif\n        return true;",
+        )
+        old_q = (
+            "    case KIO::AskUserActionInterface::DeleteNoTrashAvailable:\n"
+            '        q.question = i18ncp("@info",\n'
+            '                            "This item can\'t be moved to the Recycle Bin. Do you want to permanently delete it?",\n'
+            '                            "These %1 items can\'t be moved to the Recycle Bin. Do you want to permanently delete them?",\n'
+            "                            count);\n"
+            "        break;"
+        )
+        if old_q in s:
+            s = s.replace(old_q, f"#if KIO_VERSION >= QT_VERSION_CHECK(6, 15, 0)\n{old_q}\n#endif")
+        with open(ask_cpp, "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(s)
+
 
 def patch_settings(dst: str) -> None:
     cm = os.path.join(dst, "CMakeLists.txt")
