@@ -1,0 +1,104 @@
+name: Verify Yuno OS ISO
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "GitHub Release tag to download and test (leave empty for latest release)"
+        required: false
+        default: ""
+        type: string
+      boot_mode:
+        description: "QEMU boot modes to verify (both, bios, uefi)"
+        required: false
+        default: "both"
+        type: choice
+        options:
+          - both
+          - bios
+          - uefi
+      boot_timeout:
+        description: "QEMU boot observation timeout in seconds"
+        required: false
+        default: "180"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify-iso:
+    name: Static, SquashFS & QEMU Live Boot Verification
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Maximize free runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/local/.ghcup
+          docker system prune -af || true
+          df -h
+
+      - name: Checkout yuno-os
+        uses: actions/checkout@v4
+
+      - name: Download ISO and SHA-256 from GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          mkdir -p verify-dl
+          if [[ -z "${RELEASE_TAG}" ]]; then
+            RELEASE_TAG="$(gh release list --limit 1 --json tagName --jq '.[0].tagName')"
+          fi
+          echo "Downloading release: ${RELEASE_TAG}"
+          gh release download "${RELEASE_TAG}" \
+            --pattern "*.iso*" \
+            --dir verify-dl
+          ls -lh verify-dl
+          if ls verify-dl/*.iso.part* >/dev/null 2>&1; then
+            ISO_BASE="$(basename "$(ls verify-dl/*.iso.sha256 | head -n 1)" .sha256)"
+            cat verify-dl/*.iso.part* > "verify-dl/${ISO_BASE}"
+          fi
+          (cd verify-dl && sha256sum -c *.sha256)
+
+      - name: Install host verification tools (squashfs, initramfs-tools, qemu, ovmf)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            squashfs-tools initramfs-tools-core \
+            qemu-system-x86 ovmf python3 python3-pil
+          ls -la /dev/kvm || true
+
+      - name: Run static + SquashFS + initramfs verification
+        run: |
+          ISO_FILE="$(ls verify-dl/*.iso | head -n 1)"
+          mkdir -p verify-results
+          chmod +x scripts/verify-iso.sh
+          sudo ./scripts/verify-iso.sh "${ISO_FILE}" verify-results
+
+      - name: Run automated QEMU VMware-emulated boot verification (BIOS & UEFI)
+        run: |
+          ISO_FILE="$(ls verify-dl/*.iso | head -n 1)"
+          chmod +x scripts/verify-qemu.py
+          OVMF_CODE=""
+          OVMF_VARS=""
+          for p in /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE.fd /usr/share/qemu/OVMF.fd; do
+            if [[ -f "${p}" ]]; then OVMF_CODE="${p}"; break; fi
+          done
+          for p in /usr/share/OVMF/OVMF_VARS_4M.fd /usr/share/OVMF/OVMF_VARS.fd; do
+            if [[ -f "${p}" ]]; then OVMF_VARS="${p}"; break; fi
+          done
+          python3 scripts/verify-qemu.py \
+            --iso "${ISO_FILE}" \
+            --out-dir verify-results/qemu \
+            --mode "${{ inputs.boot_mode || 'both' }}" \
+            --ovmf-code "${OVMF_CODE}" \
+            --ovmf-vars "${OVMF_VARS}" \
+            --timeout "${{ inputs.boot_timeout || '180' }}"
+
+      - name: Upload verification reports, serial logs, and boot screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: yuno-iso-verification
+          path: verify-results/
+          retention-days: 14
