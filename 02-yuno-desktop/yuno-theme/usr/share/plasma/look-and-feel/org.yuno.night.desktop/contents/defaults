@@ -1,5 +1,5 @@
 [kdeglobals][KDE]
-widgetStyle=Breeze
+widgetStyle=Yuno
 
 [kdeglobals][General]
 ColorScheme=YunoNight
@@ -18,8 +18,8 @@ cursorTheme=Yuno
 cursorSize=24
 
 [kwinrc][org.kde.kdecoration2]
-library=org.kde.breeze
-theme=Breeze
+library=org.yuno.decoration
+theme=Yuno
 ButtonsOnLeft=
 ButtonsOnRight=IAX
 

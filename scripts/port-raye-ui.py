@@ -1,0 +1,222 @@
+#!/usr/bin/env python3
+"""Port & rebrand Raye-Linux/theme UI, Shell Plasmoids, QStyle & KDecoration3 cleanly to Yuno OS."""
+import argparse
+import os
+import re
+import shutil
+
+BUILD_SUBTREES = (
+    "qml",
+    "shell",
+    "style",
+    "kwin",
+    "session",
+    "lookandfeel",
+    "desktoptheme",
+    "colors",
+    "icons",
+    "cursors",
+    "sounds",
+    "wallpaper",
+    "konsole",
+    "sddm",
+    "lockscreen",
+    "signin",
+    "assets",
+    "config",
+    "grub",
+    "fetch",
+)
+
+TEXT_EXTENSIONS = {
+    ".cpp", ".h", ".c", ".hpp", ".qml", ".js", ".mjs", ".json", ".xml", ".ui",
+    ".kcfg", ".kcfgc", ".cmake", ".txt", ".sh", ".py", ".service", ".path",
+    ".desktop", ".directory", ".menu", ".colors", ".theme", ".colorscheme",
+    ".profile", ".conf", ".ini", ".upd", ".in", ".themerc", ".po", ".pot",
+    ".svg", ".md", ".css",
+}
+
+TEXT_BASENAMES = {
+    "CMakeLists.txt", "qmldir", "kdeglobals", "kwinrc", "kwinrulesrc",
+    "plasmarc", "plasmaparc", "konsolerc", "ksmserverrc", "kcminputrc",
+    "kscreenlockerrc", "klaunchrc", "ksplashrc", "powerdevilrc", "kded5rc",
+    "kglobalshortcutsrc", "kcm-about-distrorc", "rayerc", "rayeshellrc",
+    "yunorc", "yunoshellrc", "theme.conf", "theme.conf.user", "index.theme",
+    "settings.ini", "raye-tray-defaults", "raye-taskbar-sync",
+    "raye-taskbar-pins", "raye-taskbar-switch", "raye-app-icons",
+    "raye-desktop-shortcut", "raye-shortcut-defaults", "raye-desktop-profile",
+}
+
+SKIP_DIRS = {".git", "tests", "autotests", "__pycache__", "hyprland"}
+
+
+def is_text_file(path: str) -> bool:
+    base = os.path.basename(path)
+    _, ext = os.path.splitext(base)
+    return base in TEXT_BASENAMES or ext.lower() in TEXT_EXTENSIONS
+
+
+def replace_brand_tokens(text: str) -> str:
+    text = text.replace("techoraye", "yuno-os")
+    text = text.replace("https://rayelinux.com", "https://github.com/yuno336/yuno-os")
+    text = text.replace("rayelinux.com", "github.com/yuno336/yuno-os")
+    text = text.replace("Raye Linux", "Yuno OS")
+    text = text.replace("raye-eye", "yuno-logo")
+    text = re.sub(r"RAYE", "YUNO", text)
+    text = re.sub(r"Raye", "Yuno", text)
+    text = re.sub(r"raye", "yuno", text)
+    return text
+
+
+def apply_trixie_and_yuno_fixes(dst: str) -> None:
+    # 1. Lower minimum CMake version assertions to Debian 13 (Trixie) KDE 6.3 / KF6 6.13 / Qt 6.8
+    shell_cm = os.path.join(dst, "shell", "CMakeLists.txt")
+    if os.path.exists(shell_cm):
+        with open(shell_cm, "r", encoding="utf-8") as fp:
+            s = fp.read()
+        s = s.replace('set(KF6_MIN_VERSION "6.18.0")', 'set(KF6_MIN_VERSION "6.13.0")')
+        s = s.replace('set(PLASMA_MIN_VERSION "6.6.0")', 'set(PLASMA_MIN_VERSION "6.3.0")')
+        with open(shell_cm, "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(s)
+
+    style_cm = os.path.join(dst, "style", "CMakeLists.txt")
+    if os.path.exists(style_cm):
+        with open(style_cm, "r", encoding="utf-8") as fp:
+            s = fp.read()
+        s = s.replace('set(KF6_MIN_VERSION "6.22.0")', 'set(KF6_MIN_VERSION "6.13.0")')
+        s = s.replace('set(QT_MIN_VERSION "6.10.0")', 'set(QT_MIN_VERSION "6.8.0")')
+        with open(style_cm, "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(s)
+
+    # 2. Launcher.openSettings fallback -> systemsettings when custom settings binary is absent
+    launcher_cpp = os.path.join(dst, "shell", "lib", "src", "launcher.cpp")
+    if os.path.exists(launcher_cpp):
+        with open(launcher_cpp, "r", encoding="utf-8") as fp:
+            s = fp.read()
+        if "#include <QStandardPaths>" not in s:
+            s = s.replace("#include <QRegularExpression>", "#include <QRegularExpression>\n#include <QStandardPaths>")
+        old_open = '''    // no shell: the page goes to raye-settings as one argument
+    auto *job = new KIO::CommandLauncherJob(u"raye-settings"_s, settingsArguments(page));
+    job->setDesktopName(u"org.raye.settings"_s);'''
+        new_open = '''    const QString customSettings = QStandardPaths::findExecutable(u"yuno-settings"_s);
+    const QString exe = customSettings.isEmpty() ? u"systemsettings"_s : customSettings;
+    const QStringList args = customSettings.isEmpty() ? QStringList{} : settingsArguments(page);
+    auto *job = new KIO::CommandLauncherJob(exe, args);
+    if (!customSettings.isEmpty())
+        job->setDesktopName(u"org.yuno.settings"_s);'''
+        if old_open in s:
+            s = s.replace(old_open, new_open)
+        with open(launcher_cpp, "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(s)
+
+    # 3. Default pinned taskbar & start apps -> real Yuno OS installed apps
+    default_taskbar_pins = "org.kde.dolphin.desktop,org.kde.konsole.desktop,firefox-esr.desktop,steam.desktop,net.lutris.Lutris.desktop,systemsettings.desktop"
+    default_start_pins = "org.kde.dolphin.desktop,firefox-esr.desktop,org.kde.konsole.desktop,steam.desktop,net.lutris.Lutris.desktop,systemsettings.desktop,org.kde.kate.desktop,org.kde.kcalc.desktop"
+
+    rc_path = os.path.join(dst, "shell", "lib", "rayeshellrc")
+    if os.path.exists(rc_path):
+        with open(rc_path, "r", encoding="utf-8") as fp:
+            s = fp.read()
+        s = re.sub(r"^Pinned=org\.kde\.dolphin\.desktop,firefox\.desktop.*raye-community\.desktop$",
+                   f"Pinned={default_taskbar_pins}", s, flags=re.M)
+        s = re.sub(r"^Pinned=org\.kde\.dolphin\.desktop,firefox\.desktop.*taskmanager\.desktop$",
+                   f"Pinned={default_start_pins}", s, flags=re.M)
+        with open(rc_path, "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(s)
+
+    settings_cpp = os.path.join(dst, "shell", "lib", "src", "shellsettings.cpp")
+    if os.path.exists(settings_cpp):
+        with open(settings_cpp, "r", encoding="utf-8") as fp:
+            s = fp.read()
+        s = s.replace(
+            '"org.kde.dolphin.desktop,firefox.desktop,org.raye.store.desktop,org.raye.settings.desktop,raye-community.desktop"',
+            f'"{default_taskbar_pins}"'
+        )
+        s = s.replace(
+            '"org.kde.dolphin.desktop,firefox.desktop,org.raye.store.desktop,org.raye.settings.desktop,"\n'
+            '     "org.kde.konsole.desktop,org.kde.kate.desktop,org.kde.kcalc.desktop,org.kde.gwenview.desktop,"\n'
+            '     "org.kde.haruna.desktop,org.kde.elisa.desktop,"\n'
+            '     "org.raye.taskmanager.desktop"',
+            f'"{default_start_pins}"'
+        )
+        with open(settings_cpp, "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(s)
+
+    # 4. KDE config fixes for Debian Trixie VMs / Optimus
+    kdeglobals = os.path.join(dst, "config", "kdeglobals")
+    if os.path.exists(kdeglobals):
+        with open(kdeglobals, "r", encoding="utf-8") as fp:
+            s = fp.read()
+        s = s.replace("BrowserApplication=firefox.desktop", "BrowserApplication=firefox-esr.desktop")
+        s = s.replace("SceneGraphBackend=opengl\n", "")
+        with open(kdeglobals, "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(s)
+
+    kwinrc = os.path.join(dst, "config", "kwinrc")
+    if os.path.exists(kwinrc):
+        with open(kwinrc, "r", encoding="utf-8") as fp:
+            s = fp.read()
+        s = s.replace(
+            "QmlPath=kwin-wayland/scripts/org.raye.snap/contents/ui/Outline.qml",
+            "QmlPath=/usr/share/kwin-wayland/scripts/org.yuno.snap/contents/ui/Outline.qml",
+        )
+        with open(kwinrc, "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(s)
+
+
+def rename_tree(dst: str) -> None:
+    # First rewrite contents of all text files
+    for dirpath, dirnames, filenames in os.walk(dst):
+        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
+        for fn in filenames:
+            p = os.path.join(dirpath, fn)
+            if not is_text_file(p):
+                continue
+            try:
+                with open(p, "r", encoding="utf-8") as fp:
+                    data = fp.read()
+            except UnicodeDecodeError:
+                continue
+            updated = replace_brand_tokens(data)
+            if updated != data:
+                with open(p, "w", encoding="utf-8", newline="\n") as fp:
+                    fp.write(updated)
+
+    # Then rename files and directories bottom-up so child renames precede parents
+    for dirpath, dirnames, filenames in os.walk(dst, topdown=False):
+        for name in filenames + dirnames:
+            new_name = replace_brand_tokens(name)
+            if new_name != name:
+                src_p = os.path.join(dirpath, name)
+                dst_p = os.path.join(dirpath, new_name)
+                if not os.path.exists(dst_p):
+                    os.rename(src_p, dst_p)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Port & rebrand Raye UI + shell + style to Yuno OS")
+    parser.add_argument("--src", required=True, help="Upstream Raye-Linux/theme checkout")
+    parser.add_argument("--dst", required=True, help="Output ported tree")
+    args = parser.parse_args()
+
+    if os.path.exists(args.dst):
+        shutil.rmtree(args.dst)
+    os.makedirs(args.dst, exist_ok=True)
+
+    def ignore_tests(_d: str, names: list[str]) -> list[str]:
+        return [n for n in names if n in SKIP_DIRS]
+
+    for sub in BUILD_SUBTREES:
+        src_sub = os.path.join(args.src, sub)
+        if os.path.exists(src_sub):
+            shutil.copytree(src_sub, os.path.join(args.dst, sub), symlinks=True, ignore=ignore_tests)
+
+    # Copy top-level scripts/files needed by CMake if any exist
+    apply_trixie_and_yuno_fixes(args.dst)
+    rename_tree(args.dst)
+    print(f"Ported and rebranded Yuno UI tree -> {args.dst}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

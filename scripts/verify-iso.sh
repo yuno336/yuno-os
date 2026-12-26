@@ -80,6 +80,8 @@ check_pkg() {
 for pkg in \
   linux-image-6.18.69-yuno \
   yuno-tuning \
+  yuno-style \
+  yuno-shell \
   yuno-plasma-ui \
   yuno-theme \
   plymouth-theme-yuno \
@@ -158,11 +160,21 @@ for req_file in \
   "usr/share/kwin-wayland/effects/yuno_popups/contents/code/main.js" \
   "usr/share/kwin-wayland/effects/yuno_maximize/contents/code/main.js" \
   "usr/share/kwin-wayland/scripts/yuno_openmaximized/contents/code/main.js" \
+  "usr/share/plasma/plasmoids/org.yuno.start/metadata.json" \
+  "usr/share/plasma/plasmoids/org.yuno.taskbar/metadata.json" \
+  "usr/share/plasma/plasmoids/org.yuno.quicksettings/metadata.json" \
   "usr/share/kwin-wayland/tabbox/yuno/contents/ui/main.qml" \
-  "usr/share/yuno/kwin/Outline.qml" \
-  "usr/share/sddm/themes/yuno/Main.qml" \
+  "usr/share/kwin-wayland/scripts/org.yuno.snap/contents/ui/Outline.qml" \
+  "usr/lib/x86_64-linux-gnu/qt6/plugins/plasma/applets/org.yuno.clock.so" \
+  "usr/lib/x86_64-linux-gnu/qt6/plugins/org.kde.kdecoration3/org.yuno.decoration.so" \
+  "usr/lib/x86_64-linux-gnu/qt6/plugins/styles/yuno6.so" \
+  "usr/lib/x86_64-linux-gnu/qt6/qml/org/yuno/shell/libyunoshellplugin.so" \
   "usr/lib/x86_64-linux-gnu/qt6/qml/org/yuno/signin/qmldir" \
   "usr/lib/x86_64-linux-gnu/qt6/qml/org/yuno/ui/qmldir" \
+  "usr/lib/x86_64-linux-gnu/qt6/qml/org/yuno/ui/effects/libyunouiplugin.so" \
+  "etc/xdg/yunoshellrc" \
+  "etc/xdg/yunorc" \
+  "usr/share/sddm/themes/yuno/Main.qml" \
   "usr/share/wallpapers/Yuno/contents/images/3840x2160.png" \
   "usr/share/plasma/desktoptheme/yuno/metadata.json" \
   "usr/share/color-schemes/YunoNight.colors" \

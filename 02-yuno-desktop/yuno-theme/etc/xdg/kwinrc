@@ -15,6 +15,8 @@ yuno_popupsEnabled=true
 maximizeEnabled=false
 yuno_maximizeEnabled=true
 yuno_openmaximizedEnabled=true
+org.yuno.snapEnabled=true
+yuno_launchfeedbackEnabled=true
 minimizeallEnabled=true
 
 [Effect-yuno_windows]
@@ -42,7 +44,7 @@ HighlightWindows=false
 ShowDesktopMode=0
 
 [Outline]
-QmlPath=/usr/share/yuno/kwin/Outline.qml
+QmlPath=/usr/share/kwin-wayland/scripts/org.yuno.snap/contents/ui/Outline.qml
 
 [Windows]
 ElectricBorderMaximize=true
@@ -50,7 +52,7 @@ ElectricBorderTiling=true
 Placement=Centered
 
 [org.kde.kdecoration2]
-library=org.kde.breeze
-theme=Breeze
+library=org.yuno.decoration
+theme=Yuno
 ButtonsOnLeft=
 ButtonsOnRight=IAX

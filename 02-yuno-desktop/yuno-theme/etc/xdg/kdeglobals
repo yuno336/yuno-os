@@ -3,7 +3,7 @@ LookAndFeelPackage=org.yuno.night.desktop
 DefaultDarkLookAndFeel=org.yuno.night.desktop
 DefaultLightLookAndFeel=org.yuno.night.desktop
 AutomaticLookAndFeel=false
-widgetStyle=Breeze
+widgetStyle=Yuno
 AnimationDurationFactor=1
 contrast=4
 
@@ -32,6 +32,9 @@ inactiveForeground=151,148,159
 
 [Icons]
 Theme=Yuno-Dark
+
+[Yuno]
+TransparencyEffects=true
 
 [Sounds]
 Theme=yuno
