@@ -83,7 +83,7 @@ def find_split_xy(mask: Image.Image) -> tuple[int, int]:
 
 def save_png(img: Image.Image, path: str) -> None:
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    img.save(path, optimize=True)
+    img.save(path, format="PNG", optimize=True)
 
 
 def radial_glow(size: int, color: tuple[int, int, int], alpha: float, falloff: float) -> Image.Image:
