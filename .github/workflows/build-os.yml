@@ -117,7 +117,7 @@ jobs:
                 libkf6jobwidgets-dev libkf6kcmutils-dev libkf6kio-dev \
                 libkf6package-dev libkf6service-dev libkf6solid-dev \
                 libkf6style-dev libkf6colorscheme-dev libkf6globalaccel-dev \
-                libkf6screen-dev libkf6windowsystem-dev libkirigami-dev \
+                libkscreen-dev libkf6windowsystem-dev libkirigami-dev \
                 libkdecorations3-dev liblayershellqtinterface-dev \
                 libplasma-dev libplasmaactivities-dev libplasmaactivitiesstats-dev \
                 plasma-workspace-dev plasma-wayland-protocols kwin-dev \
