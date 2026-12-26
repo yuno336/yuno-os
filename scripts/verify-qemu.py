@@ -277,21 +277,11 @@ def sample_boot(stream, serial_mon, process, mode, start, timeout, output, work,
     else:
         boot_start = wait_for_grub_uefi(stream, process, start, output, work, result)
 
-    rapid = {
-        boot_start + 18, boot_start + 19, boot_start + 20,
-        boot_start + 21, boot_start + 22, boot_start + 24,
-        boot_start + 25, boot_start + 26,
-    }
+    rapid = set(range(boot_start + 8, min(timeout, boot_start + 35), 2))
     schedule = sorted({*rapid, *range(boot_start + 8, timeout, 8), timeout})
     schedule = [s for s in schedule if boot_start < s <= timeout]
 
     milestones = {timeout: ["04-final"]}
-    if boot_start + 19 <= timeout:
-        milestones.setdefault(boot_start + 19, []).append("02a-plymouth-early")
-    if boot_start + 21 <= timeout:
-        milestones.setdefault(boot_start + 21, []).append("02-plymouth")
-    if boot_start + 30 <= timeout:
-        milestones.setdefault(boot_start + 30, []).append("02b-plymouth-late")
     if len(schedule) > 2:
         mid = schedule[len(schedule) // 2]
         milestones.setdefault(mid, []).append("03-midboot")
@@ -299,6 +289,9 @@ def sample_boot(stream, serial_mon, process, mode, start, timeout, output, work,
     hashes = set()
     plymouth = set()
     rendered = False
+    ply_early_saved = False
+    ply_mid_target = None
+    ply_late_target = None
     for second in schedule:
         wait_until(process, start + second)
         elapsed = time.monotonic() - start
@@ -319,6 +312,31 @@ def sample_boot(stream, serial_mon, process, mode, start, timeout, output, work,
             path = output / f"{name}.png"
             frame.save(path)
             result["screenshots"][name] = str(path)
+        if not ply_early_saved and percent >= 95.0 and second <= boot_start + 36:
+            path = output / "02a-plymouth-early.png"
+            frame.save(path)
+            result["screenshots"]["02a-plymouth-early"] = str(path)
+            ply_early_saved = True
+            ply_mid_target = second + 4
+            ply_late_target = second + 12
+        elif ply_mid_target is not None and second >= ply_mid_target:
+            path = output / "02-plymouth.png"
+            frame.save(path)
+            result["screenshots"]["02-plymouth"] = str(path)
+            ply_mid_target = None
+        elif ply_late_target is not None and second >= ply_late_target:
+            path = output / "02b-plymouth-late.png"
+            frame.save(path)
+            result["screenshots"]["02b-plymouth-late"] = str(path)
+            ply_late_target = None
+        if not ply_early_saved and second >= boot_start + 20 and "02a-plymouth-early" not in result["screenshots"]:
+            path = output / "02a-plymouth-early.png"
+            frame.save(path)
+            result["screenshots"]["02a-plymouth-early"] = str(path)
+        if not ply_early_saved and second >= boot_start + 22 and "02-plymouth" not in result["screenshots"]:
+            path = output / "02-plymouth.png"
+            frame.save(path)
+            result["screenshots"]["02-plymouth"] = str(path)
 
     # Trigger and wait for serial OS probe after final desktop frame is captured (BIOS has ttyS0)
     if mode == "bios":

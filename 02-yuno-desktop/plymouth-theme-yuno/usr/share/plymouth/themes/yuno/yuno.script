@@ -120,10 +120,10 @@ TILE_KEYS[3] = "o"; TILE_DX[3] =  1; TILE_DY[3] =  1; WAVE_SLOT[3] = 2;
 
 MORPH_FRAMES = 24;
 MORPH_COLS = 6;
-INTRO_DUR = Math.Int(FPS * 0.45);
-WIN_HOLD = Math.Int(FPS * 1.05);
-MORPH_STAGGER = Math.Int(FPS * 0.12);
-MORPH_DUR = Math.Int(FPS * 1.25);
+INTRO_DUR = Math.Int(FPS * 0.55);
+WIN_HOLD = Math.Int(FPS * 2.0);
+MORPH_STAGGER = Math.Int(FPS * 0.22);
+MORPH_DUR = Math.Int(FPS * 2.0);
 LOOP_LEN = Math.Int(FPS * 3.6);
 
 fun ease_out_quart(p) {
