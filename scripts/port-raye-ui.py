@@ -219,6 +219,14 @@ def apply_trixie_and_yuno_fixes(dst: str) -> None:
         with open(deco_cpp, "w", encoding="utf-8", newline="\n") as fp:
             fp.write(s)
 
+    helper_cpp = os.path.join(dst, "style", "kstyle", "rayehelper.cpp")
+    if os.path.exists(helper_cpp):
+        with open(helper_cpp, "r", encoding="utf-8") as fp:
+            s = fp.read()
+        s = s.replace("_contrastBias = KColorScheme::frameContrast();", "_contrastBias = 0.2;")
+        with open(helper_cpp, "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(s)
+
 
 def rename_tree(dst: str) -> None:
     # First rewrite contents of all text files
