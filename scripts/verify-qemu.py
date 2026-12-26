@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Smoke-test a Yuno live ISO on Linux with QEMU, Pillow and optional OVMF."""
+"""Smoke-test a Yuno live ISO on Linux with QEMU (virtio-gpu DRM), QMP screenshots,
+serial console live-OS inspection, and optional OVMF UEFI firmware.
+"""
 
 import argparse
 import hashlib
@@ -10,6 +12,7 @@ import shutil
 import socket
 import subprocess
 import tempfile
+import threading
 import time
 
 from PIL import Image
@@ -33,21 +36,23 @@ def parse_args():
                         default=Path("/usr/share/OVMF/OVMF_CODE_4M.fd"))
     parser.add_argument("--ovmf-vars", type=Path,
                         default=Path("/usr/share/OVMF/OVMF_VARS_4M.fd"))
-    parser.add_argument("--timeout", type=int, default=210, help="seconds per mode")
+    parser.add_argument("--timeout", type=int, default=180, help="seconds per mode")
     args = parser.parse_args()
-    if args.timeout <= 15:
-        parser.error("--timeout must be > 15 seconds")
+    if args.timeout <= 20:
+        parser.error("--timeout must be > 20 seconds")
     return args
 
 
-def qemu_command(args, mode, kvm, output, work):
+def qemu_command(args, mode, kvm, work):
     cpu = ["-enable-kvm", "-cpu", "host"] if kvm else ["-cpu", "max"]
     command = [
         "qemu-system-x86_64", *cpu,
-        "-m", "4096", "-smp", "4", "-vga", "vmware",
+        "-m", "4096", "-smp", "4",
+        "-vga", "virtio",
         "-netdev", "user,id=n0", "-device", "e1000,netdev=n0",
         "-cdrom", str(args.iso.resolve()), "-boot", "d",
-        "-display", "none", "-serial", f"file:{output / 'serial.log'}",
+        "-display", "none",
+        "-serial", f"unix:{work / 'serial.sock'},server=on,wait=off",
         "-qmp", f"unix:{work / 'qmp.sock'},server=on,wait=off",
     ]
     if mode == "uefi":
@@ -70,15 +75,93 @@ def wait_until(process, deadline):
     raise RuntimeError(f"QEMU exited early with status {status} (see qemu.log)")
 
 
-def connect(sock, path, process, deadline):
+def connect_unix(path, process, deadline):
+    sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     sock.settimeout(5)
     while time.monotonic() < deadline:
         try:
             sock.connect(str(path))
-            return
+            return sock
         except (FileNotFoundError, ConnectionRefusedError):
             wait_until(process, time.monotonic() + 0.05)
-    raise TimeoutError("QMP socket did not become ready")
+    sock.close()
+    raise TimeoutError(f"Socket did not become ready: {path}")
+
+
+class SerialMonitor:
+    """Continuously logs serial console output and runs live diagnostics after login prompt."""
+
+    def __init__(self, sock, log_path):
+        self.sock = sock
+        self.log_path = log_path
+        self.lock = threading.Lock()
+        self.buffer = bytearray()
+        self.stop_event = threading.Event()
+        self.probed = False
+        self.probe_done = False
+        self.thread = threading.Thread(target=self._run, daemon=True)
+        self.thread.start()
+
+    def _run(self):
+        self.sock.settimeout(0.5)
+        with self.log_path.open("wb") as fp:
+            while not self.stop_event.is_set():
+                try:
+                    data = self.sock.recv(4096)
+                    if not data:
+                        break
+                    fp.write(data)
+                    fp.flush()
+                    with self.lock:
+                        self.buffer.extend(data)
+                except socket.timeout:
+                    continue
+                except OSError:
+                    break
+
+    def text(self):
+        with self.lock:
+            return self.buffer.decode("utf-8", errors="replace")
+
+    def maybe_probe_live_os(self):
+        txt = self.text()
+        if not self.probed and "login:" in txt:
+            self.probed = True
+            threading.Thread(target=self._drive_login_probe, daemon=True).start()
+        if "YUNO_LIVE_PROBE_DONE" in txt:
+            self.probe_done = True
+
+    def _drive_login_probe(self):
+        try:
+            time.sleep(1.0)
+            self.sock.sendall(b"user\n")
+            time.sleep(1.5)
+            if "Password:" in self.text()[-200:]:
+                self.sock.sendall(b"live\n")
+                time.sleep(2.0)
+            cmd = (
+                "echo '===YUNO_LIVE_PROBE_START==='; "
+                "uname -a; "
+                "cat /proc/cmdline; "
+                "systemctl is-active sddm earlyoom NetworkManager || true; "
+                "swapon --show || true; "
+                "sysctl vm.max_map_count kernel.split_lock_mitigate net.ipv4.tcp_congestion_control || true; "
+                "ls -la /dev/ntsync /dev/dri || true; "
+                "ps -ef | grep -E 'sddm|kwin|plasmashell|plymouth' | grep -v grep || true; "
+                "journalctl -u sddm -b --no-pager -n 25 || true; "
+                "echo '===YUNO_LIVE_PROBE_DONE==='\n"
+            )
+            self.sock.sendall(cmd.encode("utf-8"))
+        except OSError:
+            pass
+
+    def close(self):
+        self.stop_event.set()
+        try:
+            self.sock.close()
+        except OSError:
+            pass
+        self.thread.join(timeout=2)
 
 
 def receive(stream):
@@ -129,26 +212,25 @@ def capture(stream, ppm):
 
 
 def wait_for_grub_uefi(stream, process, start, output, work, result):
-    """Wait until TianoCore splash transitions to GRUB menu before pressing Enter."""
-    seen = None
-    for sec in range(2, 21, 2):
+    """Wait until GRUB menu (>4% non-black pixels) replaces TianoCore splash (~1.8%)."""
+    frame = None
+    for sec in range(2, 25, 2):
         wait_until(process, start + sec)
         frame, digest, pct = capture(stream, work / "screen.ppm")
-        if seen is None:
-            seen = digest
-        elif digest != seen and pct > 0.5:
+        if pct > 4.0:
             frame.save(output / "01-bootloader.png")
             result["screenshots"]["01-bootloader"] = str(output / "01-bootloader.png")
             result["samples"].append({"seconds": round(time.monotonic() - start, 3), "sha256": digest, "non_black_pct": pct})
             send_qkey(stream, "ret")
             return sec
-    frame.save(output / "01-bootloader.png")
-    result["screenshots"]["01-bootloader"] = str(output / "01-bootloader.png")
+    if frame is not None:
+        frame.save(output / "01-bootloader.png")
+        result["screenshots"]["01-bootloader"] = str(output / "01-bootloader.png")
     send_qkey(stream, "ret")
-    return 20
+    return 24
 
 
-def sample_boot(stream, process, mode, start, timeout, output, work, result):
+def sample_boot(stream, serial_mon, process, mode, start, timeout, output, work, result):
     if "QMP" not in receive(stream):
         raise RuntimeError("Missing QMP greeting")
     execute(stream, "qmp_capabilities")
@@ -159,24 +241,28 @@ def sample_boot(stream, process, mode, start, timeout, output, work, result):
         frame.save(output / "01-bootloader.png")
         result["screenshots"]["01-bootloader"] = str(output / "01-bootloader.png")
         result["samples"].append({"seconds": round(time.monotonic() - start, 3), "sha256": digest, "non_black_pct": pct})
-        # Append serial console logging to isolinux command line
+        # Append serial console logging while keeping 'quiet splash' so Plymouth stays active
         send_qkey(stream, "tab")
         time.sleep(0.4)
-        type_text(stream, " console=ttyS0,115200 console=tty0 earlyprintk=ttyS0 loglevel=7")
+        type_text(stream, " console=ttyS0,115200 console=tty0")
         time.sleep(0.3)
         send_qkey(stream, "ret")
         boot_start = 4
     else:
         boot_start = wait_for_grub_uefi(stream, process, start, output, work, result)
 
-    rapid = {boot_start + 12, boot_start + 13, boot_start + 14, boot_start + 30, boot_start + 31, boot_start + 32}
+    rapid = {
+        boot_start + 12, boot_start + 13, boot_start + 14,
+        boot_start + 24, boot_start + 25, boot_start + 26,
+    }
     schedule = sorted({*rapid, *range(boot_start + 8, timeout, 8), timeout})
     schedule = [s for s in schedule if boot_start < s <= timeout]
+
     milestones = {timeout: ["04-final"]}
-    if boot_start + 12 <= timeout:
-        milestones.setdefault(boot_start + 12, []).append("02-plymouth")
-    if boot_start + 30 <= timeout:
-        milestones.setdefault(boot_start + 30, []).append("02b-plymouth-late")
+    if boot_start + 24 <= timeout:
+        milestones.setdefault(boot_start + 24, []).append("02-plymouth")
+    if boot_start + 32 <= timeout:
+        milestones.setdefault(boot_start + 32, []).append("02b-plymouth-late")
     if len(schedule) > 2:
         mid = schedule[len(schedule) // 2]
         milestones.setdefault(mid, []).append("03-midboot")
@@ -186,9 +272,9 @@ def sample_boot(stream, process, mode, start, timeout, output, work, result):
     rendered = False
     for second in schedule:
         wait_until(process, start + second)
+        serial_mon.maybe_probe_live_os()
         elapsed = time.monotonic() - start
         frame, digest, percent = capture(stream, work / "screen.ppm")
-        # Require >= 0.3% non-black pixels so a blinking 1-char VGA cursor doesn't count as rendered graphics
         if percent >= 0.3:
             rendered = True
         hashes.add(digest)
@@ -206,16 +292,22 @@ def sample_boot(stream, process, mode, start, timeout, output, work, result):
             frame.save(path)
             result["screenshots"][name] = str(path)
 
+    # Give live serial probe up to 8s to finish printing
+    probe_wait_end = time.monotonic() + 8.0
+    while serial_mon.probed and not serial_mon.probe_done and time.monotonic() < probe_wait_end:
+        serial_mon.maybe_probe_live_os()
+        time.sleep(0.5)
+
     if process.poll() is not None:
         raise RuntimeError(f"QEMU exited early with status {process.returncode}")
-    serial_file = output / "serial.log"
-    if serial_file.is_file():
-        serial_text = serial_file.read_text(errors="replace")
-        result["serial_bytes"] = len(serial_text)
-        if "Kernel panic" in serial_text:
-            raise RuntimeError("Kernel panic detected in serial.log")
+
+    serial_text = serial_mon.text()
+    result["serial_bytes"] = len(serial_text)
+    result["live_probe_completed"] = serial_mon.probe_done
+    if "Kernel panic" in serial_text:
+        raise RuntimeError("Kernel panic detected in serial.log")
     if not rendered:
-        raise RuntimeError("All post-bootloader samples stayed black or cursor-only (<0.3% non-black)")
+        raise RuntimeError("All post-bootloader samples stayed black (<0.3% non-black)")
 
 
 def verify(args, mode, kvm):
@@ -223,22 +315,26 @@ def verify(args, mode, kvm):
     result = {
         "passed": False, "kvm_enabled": kvm, "screenshots": {}, "samples": [],
         "unique_frame_count": 0, "plymouth_frames_changed": False,
-        "final_non_black_pct": None, "serial_bytes": 0,
+        "final_non_black_pct": None, "serial_bytes": 0, "live_probe_completed": False,
     }
     try:
         output.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix="yuno-", dir="/tmp") as directory:
             work = Path(directory)
-            command = qemu_command(args, mode, kvm, output, work)
+            command = qemu_command(args, mode, kvm, work)
             with (output / "qemu.log").open("wb") as log:
                 start = time.monotonic()
                 process = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT)
+                serial_mon = None
                 try:
-                    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
-                        connect(sock, work / "qmp.sock", process, start + min(10, args.timeout))
-                        with sock.makefile("rwb") as stream:
-                            sample_boot(stream, process, mode, start, args.timeout, output, work, result)
+                    qmp_sock = connect_unix(work / "qmp.sock", process, start + min(15, args.timeout))
+                    serial_sock = connect_unix(work / "serial.sock", process, start + min(15, args.timeout))
+                    serial_mon = SerialMonitor(serial_sock, output / "serial.log")
+                    with qmp_sock, qmp_sock.makefile("rwb") as stream:
+                        sample_boot(stream, serial_mon, process, mode, start, args.timeout, output, work, result)
                 finally:
+                    if serial_mon is not None:
+                        serial_mon.close()
                     if process.poll() is None:
                         process.terminate()
                         try:
