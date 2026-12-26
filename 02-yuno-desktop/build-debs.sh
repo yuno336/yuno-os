@@ -91,6 +91,11 @@ fi
 # 2. Port & completely rebrand upstream sources -> Yuno OS (Zero Raye traces)
 printf '==> Porting & rebranding UI, Shell & Style trees to Yuno OS\n'
 run_cmd python3 "${REPO_ROOT}/scripts/port-raye-ui.py" --src "${UPSTREAM_DIR}" --dst "${PORTED_DIR}"
+if [[ "${DRY_RUN}" -eq 0 ]] && command -v msguniq >/dev/null 2>&1; then
+  while IFS= read -r -d '' po_file; do
+    msguniq --use-first -o "${po_file}" "${po_file}"
+  done < <(find "${PORTED_DIR}" -name '*.po' -print0)
+fi
 
 STAGE_THEME="${WORK_DIR}/stage-yuno-theme"
 STAGE_STYLE="${WORK_DIR}/stage-yuno-style"
