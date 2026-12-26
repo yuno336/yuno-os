@@ -191,6 +191,7 @@ Description: Yuno OS desktop shell plasmoids, Quick Settings, Clock & Taskbar
 EOF
 
   # 5. Stage yuno-theme (lookandfeel Night/Day, desktoptheme, icons, cursors, sounds, SDDM, Lockscreen, KWin, GRUB)
+  DEB_MULTIARCH="$(dpkg-architecture -qDEB_HOST_MULTIARCH 2>/dev/null || echo 'x86_64-linux-gnu')"
   mkdir -p \
     "${STAGE_THEME}/usr/share/color-schemes" \
     "${STAGE_THEME}/usr/share/plasma/desktoptheme" \
@@ -208,6 +209,7 @@ EOF
     "${STAGE_THEME}/usr/share/kwin-wayland/tabbox/yuno" \
     "${STAGE_THEME}/usr/share/yuno/kwin" \
     "${STAGE_THEME}/usr/share/yuno/signin/icons" \
+    "${STAGE_THEME}/usr/lib/${DEB_MULTIARCH}/qt6/qml/org/yuno/signin" \
     "${STAGE_THEME}/usr/share/sddm/themes/yuno" \
     "${STAGE_THEME}/usr/libexec" \
     "${STAGE_THEME}/boot/grub/themes/yuno/icons" \
@@ -258,7 +260,10 @@ EOF
   cp -a "${PORTED_DIR}/konsole/YunoNight.colorscheme" "${STAGE_THEME}/usr/share/konsole/YunoNight.colorscheme"
   cp -a "${PORTED_DIR}/konsole/YunoDay.colorscheme" "${STAGE_THEME}/usr/share/konsole/YunoDay.colorscheme"
 
-  # Sign-in icons, SDDM, Lockscreen
+  # Sign-in QML module, icons, SDDM, Lockscreen
+  cp -a "${PORTED_DIR}/signin/org/yuno/signin/qmldir" \
+    "${PORTED_DIR}/signin/org/yuno/signin/"*.qml \
+    "${STAGE_THEME}/usr/lib/${DEB_MULTIARCH}/qt6/qml/org/yuno/signin/"
   cp -a "${PORTED_DIR}/assets/signin/icons/"*.svg "${STAGE_THEME}/usr/share/yuno/signin/icons/"
   cp -a "${PORTED_DIR}/sddm/yuno/"*.qml "${PORTED_DIR}/sddm/yuno/"*.js \
     "${PORTED_DIR}/sddm/yuno/theme.conf" "${PORTED_DIR}/sddm/yuno/metadata.desktop" \
