@@ -85,6 +85,8 @@ for pkg in \
   sddm-theme-breeze \
   xserver-xorg-core \
   kwin-wayland \
+  kwin-x11 \
+  mesa-utils-bin \
   plasma-desktop \
   plasma-workspace \
   systemsettings \

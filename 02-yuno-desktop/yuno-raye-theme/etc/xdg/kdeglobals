@@ -36,9 +36,6 @@ Theme=Raye-Dark
 [Sounds]
 Theme=raye
 
-[QtQuickRendererSettings]
-SceneGraphBackend=opengl
-
 [KFileDialog Settings]
 View Style=Detail
 Breadcrumb Navigation=true

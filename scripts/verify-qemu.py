@@ -40,7 +40,7 @@ def parse_args():
                         default=Path("/usr/share/OVMF/OVMF_CODE_4M.fd"))
     parser.add_argument("--ovmf-vars", type=Path,
                         default=Path("/usr/share/OVMF/OVMF_VARS_4M.fd"))
-    parser.add_argument("--timeout", type=int, default=320, help="seconds per mode")
+    parser.add_argument("--timeout", type=int, default=260, help="seconds per mode")
     args = parser.parse_args()
     if args.timeout <= 20:
         parser.error("--timeout must be > 20 seconds")
@@ -161,19 +161,18 @@ class SerialMonitor:
                 time.sleep(0.3)
             cmd = (
                 "printf '===YUNO_LIVE_PROBE_%s===\\n' START; "
+                "uname -a; "
                 "id user || true; "
-                "ls -la /usr/share/icons/hicolor/icon-theme.cache /usr/share/icons/hicolor/64x64/apps/yuno-logo.png /usr/share/pixmaps/yuno-logo.png 2>&1 || true; "
-                "sudo -n sed -i '/SceneGraphBackend/d' /etc/xdg/kdeglobals; "
-                "printf '%s\\n' '#!/bin/sh' 'export KWIN_COMPOSE=Q' 'export LIBGL_ALWAYS_SOFTWARE=1' | sudo -n tee /etc/xdg/plasma-workspace/env/99-yuno-vm-qpainter.sh >/dev/null; "
-                "sudo -n chmod +x /etc/xdg/plasma-workspace/env/99-yuno-vm-qpainter.sh; "
-                "sudo -n kwriteconfig6 --file /etc/xdg/kwinrc --group Plugins --key blurEnabled false || true; "
-                "sudo -n kwriteconfig6 --file /etc/xdg/kwinrc --group Plugins --key contrastEnabled false || true; "
-                "sudo -n systemctl restart sddm; "
-                "sleep 75; "
-                "ps -ef | grep -E 'sddm|kwin|plasmashell' | grep -v grep || true; "
+                "cat /proc/cmdline; "
+                "systemctl is-active sddm earlyoom NetworkManager || true; "
+                "/usr/sbin/swapon --show || true; "
+                "/usr/sbin/sysctl vm.max_map_count kernel.split_lock_mitigate net.ipv4.tcp_congestion_control || true; "
+                "ls -la /dev/ntsync /dev/dri || true; "
+                "loginctl list-sessions --no-legend || true; "
+                "ps -ef | grep -E 'sddm|kwin|plasmashell|plymouth|Xorg' | grep -v grep || true; "
                 "pgrep -x kwin_wayland >/dev/null && printf 'PROBE_KWIN=%s\\n' ok || true; "
                 "pgrep -x plasmashell >/dev/null && printf 'PROBE_PLASMA=%s\\n' ok || true; "
-                "sudo -n journalctl -b --no-pager --since '75 seconds ago' | grep -iE 'kwin|drm|EGL|drkonqi|plasmashell' | tail -n 50 || true; "
+                "sudo -n journalctl -b -u live-config -u sddm --no-pager -n 30 || true; "
                 "printf '===YUNO_LIVE_PROBE_%s===\\n' DONE\n"
             )
             self.sock.sendall(cmd.encode("utf-8"))
@@ -318,17 +317,13 @@ def sample_boot(stream, serial_mon, process, mode, start, timeout, output, work,
             frame.save(path)
             result["screenshots"][name] = str(path)
 
-    # Trigger and wait for serial OS probe, then capture post-restart final frame
+    # Trigger and wait for serial OS probe after final desktop frame is captured (BIOS has ttyS0)
     if mode == "bios":
-        probe_wait_end = time.monotonic() + 110.0
+        probe_wait_end = time.monotonic() + 25.0
         while not serial_mon.check_probe_done() and time.monotonic() < probe_wait_end:
             serial_mon.start_probe()
             time.sleep(0.5)
         serial_mon.check_probe_done()
-        frame, digest, percent = capture(stream, work / "screen.ppm")
-        frame.save(output / "04-final.png")
-        result["screenshots"]["04-final"] = str(output / "04-final.png")
-        result["final_non_black_pct"] = percent
 
     if process.poll() is not None:
         raise RuntimeError(f"QEMU exited early with status {process.returncode}")

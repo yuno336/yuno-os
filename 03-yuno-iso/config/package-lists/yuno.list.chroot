@@ -61,6 +61,7 @@ xserver-xorg-video-vmware
 xserver-xorg-video-fbdev
 xauth
 kwin-wayland
+kwin-x11
 xwayland
 plasma-workspace
 plasma-desktop
@@ -95,6 +96,8 @@ firefox-esr
 
 # --- Graphics, Vulkan & Gaming stack ---
 mesa-vulkan-drivers
+mesa-utils
+mesa-utils-bin
 intel-media-va-driver-non-free
 libgl1-mesa-dri
 libvulkan1
