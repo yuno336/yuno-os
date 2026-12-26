@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            { "Name": "Yuno OS" }
+        ],
+        "Description": "Yuno OS Night desktop look and feel",
+        "Id": "org.yuno.night.desktop",
+        "License": "GPL-3.0-or-later",
+        "Name": "Yuno Night",
+        "Version": "0.2.0"
+    },
+    "X-Plasma-APIVersion": "2"
+}

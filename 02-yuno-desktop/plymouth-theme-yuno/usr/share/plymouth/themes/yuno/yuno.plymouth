@@ -1,6 +1,6 @@
 [Plymouth Theme]
 Name=Yuno
-Description=Yuno OS kinetic 2x2 boot animation with Raye Night palette
+Description=Yuno OS Windows-to-YUNO 2x2 morph boot animation with Yuno Night palette
 ModuleName=script
 
 [script]

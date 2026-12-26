@@ -1,5 +1,5 @@
 # Yuno OS Plymouth boot animation.
-# Kinetic 2x2 Y-U-N-O emblem on Raye Night (#04040C -> #0E0A17) with violet halo,
+# Windows 4-pane to 2x2 Y-U-N-O morph emblem on Yuno Night (#04040C -> #0E0A17) with violet halo,
 # spinning progress ring, multi-screen layout, and full LUKS password prompt.
 
 # ---- strings ----
@@ -110,7 +110,7 @@ global.top_from = 0;
 global.top_to = 0;
 global.top_t = MOVE;
 
-# ---- YUNO 2x2 kinetic grid animation ----
+# ---- YUNO 2x2 Windows-to-YUNO morph & kinetic animation ----
 # Tiles: 0 = Y (top-left), 1 = U (top-right), 2 = N (bottom-left), 3 = O (bottom-right)
 # Clockwise wave order: Y(0) -> U(1) -> O(3) -> N(2)
 TILE_KEYS[0] = "y"; TILE_DX[0] = -1; TILE_DY[0] = -1; WAVE_SLOT[0] = 0;
@@ -118,8 +118,12 @@ TILE_KEYS[1] = "u"; TILE_DX[1] =  1; TILE_DY[1] = -1; WAVE_SLOT[1] = 1;
 TILE_KEYS[2] = "n"; TILE_DX[2] = -1; TILE_DY[2] =  1; WAVE_SLOT[2] = 3;
 TILE_KEYS[3] = "o"; TILE_DX[3] =  1; TILE_DY[3] =  1; WAVE_SLOT[3] = 2;
 
-INTRO_DUR = Math.Int(FPS * 0.72);
-STAGGER = Math.Int(FPS * 0.07);
+MORPH_FRAMES = 24;
+MORPH_COLS = 6;
+INTRO_DUR = Math.Int(FPS * 0.45);
+WIN_HOLD = Math.Int(FPS * 1.05);
+MORPH_STAGGER = Math.Int(FPS * 0.12);
+MORPH_DUR = Math.Int(FPS * 1.25);
 LOOP_LEN = Math.Int(FPS * 3.6);
 
 fun ease_out_quart(p) {
@@ -146,7 +150,15 @@ fun anim_build(logo_side) {
 
     for (i = 0; i < 4; i++) {
         k = TILE_KEYS[i];
-        global.tile_base[i] = Sprite(Image("tile-" + k + ".png").Scale(global.tile_side, global.tile_side));
+        sheet = Image("morph-" + k + ".png");
+        cell = sheet.GetWidth() / MORPH_COLS;
+        for (f = 0; f < MORPH_FRAMES; f++) {
+            row = Math.Int(f / MORPH_COLS);
+            col = f - row * MORPH_COLS;
+            global.morph_frame[i * MORPH_FRAMES + f] = sheet.Crop(col * cell, row * cell, cell, cell).Scale(global.tile_side, global.tile_side);
+        }
+        global.tile_last_f[i] = -1;
+        global.tile_base[i] = Sprite(global.morph_frame[i * MORPH_FRAMES]);
         global.tile_sheen[i] = Sprite(Image("tile-" + k + "-sheen.png").Scale(global.tile_side, global.tile_side));
         global.tile_sheen[i].SetOpacity(0);
     }
@@ -169,6 +181,10 @@ fun anim_draw(t) {
             if (TILE_DX[i] < 0) rx = rx - global.tile_side;
             ry = center_y + TILE_DY[i] * half_g;
             if (TILE_DY[i] < 0) ry = ry - global.tile_side;
+            if (global.tile_last_f[i] != MORPH_FRAMES - 1) {
+                global.tile_last_f[i] = MORPH_FRAMES - 1;
+                global.tile_base[i].SetImage(global.morph_frame[i * MORPH_FRAMES + MORPH_FRAMES - 1]);
+            }
             global.tile_base[i].SetPosition(Math.Int(rx), Math.Int(ry), 2);
             global.tile_base[i].SetOpacity(1.0);
             global.tile_sheen[i].SetPosition(Math.Int(rx), Math.Int(ry), 3);
@@ -177,7 +193,6 @@ fun anim_draw(t) {
         return;
     }
 
-    # Global breathing phase (0..1)
     phase = (t % LOOP_LEN) / LOOP_LEN;
     breath = 0.5 - 0.5 * Math.Cos(phase * 2 * Math.Pi);
     intro_global = Math.Clamp(t / INTRO_DUR, 0, 1);
@@ -188,26 +203,41 @@ fun anim_draw(t) {
     global.tight_sprite.SetOpacity((0.35 + 0.25 * breath) * ease_out_quart(intro_global));
 
     half_g = global.tile_gap / 2.0;
-    fly_dist = global.tile_side * 0.42;
+    fly_dist = global.tile_side * 0.24;
     pulse_nudge = Math.Max(1.5, global.tile_side * 0.028);
 
+    mode_str = Plymouth.GetMode();
+    is_post_boot = (mode_str == "shutdown" || mode_str == "reboot" || mode_str == "updates");
+
     for (i = 0; i < 4; i++) {
-        # Staggered entrance along diagonal quadrant
-        p_in = Math.Clamp((t - WAVE_SLOT[i] * STAGGER) / INTRO_DUR, 0, 1);
+        # Stage 1: Windows 4-pane grid appears cleanly
+        p_in = Math.Clamp(t / INTRO_DUR, 0, 1);
         e_in = ease_out_quart(p_in);
         fly = (1.0 - e_in) * fly_dist;
 
-        # Clockwise kinetic pulse wave (Y -> U -> O -> N)
+        # Stage 2: Clockwise morph wave Windows panes -> Y-U-N-O
+        if (is_post_boot) {
+            p_morph = 1.0;
+        } else {
+            m_start = WIN_HOLD + WAVE_SLOT[i] * MORPH_STAGGER;
+            p_morph = Math.Clamp((t - m_start) / MORPH_DUR, 0, 1);
+        }
+        f_idx = Math.Int(p_morph * (MORPH_FRAMES - 1) + 0.5);
+        if (f_idx != global.tile_last_f[i]) {
+            global.tile_last_f[i] = f_idx;
+            global.tile_base[i].SetImage(global.morph_frame[i * MORPH_FRAMES + f_idx]);
+        }
+
+        # Stage 3: Kinetic violet pulse wave after glyph finishes morphing
         slot_center = WAVE_SLOT[i] * 0.25;
         dist = phase - slot_center;
         if (dist < -0.5) dist = dist + 1.0;
         if (dist > 0.5) dist = dist - 1.0;
         wave = 0.0;
         win = 0.22;
-        if (Math.Abs(dist) < win) {
+        if (Math.Abs(dist) < win && p_morph >= 0.99) {
             wave = 0.5 * (1.0 + Math.Cos(Math.Pi * dist / win));
         }
-        wave = wave * e_in;
 
         nudge = wave * pulse_nudge;
 

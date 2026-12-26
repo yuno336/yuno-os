@@ -39,6 +39,7 @@ test -x /usr/lib/xorg/Xorg
 test -x /usr/bin/kwin_wayland
 test -x /usr/bin/startplasma-wayland
 test -f /usr/share/wayland-sessions/plasma.desktop
+test -f /usr/share/sddm/themes/yuno/Main.qml
 test -f /usr/share/sddm/themes/breeze/Main.qml
 
 if [[ -f /usr/share/yuno/sddm-face.png ]]; then

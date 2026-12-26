@@ -53,6 +53,10 @@ for asset in \
   "usr/share/plymouth/themes/yuno/tile-u.png" \
   "usr/share/plymouth/themes/yuno/tile-n.png" \
   "usr/share/plymouth/themes/yuno/tile-o.png" \
+  "usr/share/plymouth/themes/yuno/morph-y.png" \
+  "usr/share/plymouth/themes/yuno/morph-u.png" \
+  "usr/share/plymouth/themes/yuno/morph-n.png" \
+  "usr/share/plymouth/themes/yuno/morph-o.png" \
   "usr/share/plymouth/themes/yuno/glow.png" \
   "usr/share/plymouth/themes/yuno/background.png" \
   "usr/share/plymouth/themes/yuno/ring-64.png"
@@ -77,7 +81,7 @@ for pkg in \
   linux-image-6.18.69-yuno \
   yuno-tuning \
   yuno-plasma-ui \
-  yuno-raye-theme \
+  yuno-theme \
   plymouth-theme-yuno \
   user-setup \
   adduser \
@@ -130,7 +134,7 @@ else
   pass "CachyOS BORE + NTSYNC + VMware kernel options verified (sched-ext off without BTF)"
 fi
 
-printf '==> [4/5] Verifying Raye UI, Yuno branding, Plymouth theme & gaming configs\n'
+printf '==> [4/5] Verifying Yuno UI, branding, Plymouth morph theme & gaming configs\n'
 for req_file in \
   "etc/xdg/kdeglobals" \
   "etc/xdg/kwinrc" \
@@ -150,15 +154,23 @@ for req_file in \
   "usr/share/plasma/look-and-feel/org.yuno.night.desktop/metadata.json" \
   "usr/share/plasma/look-and-feel/org.yuno.night.desktop/contents/layouts/org.kde.plasma.desktop-layout.js" \
   "usr/share/plasma/look-and-feel/org.yuno.night.desktop/contents/splash/Splash.qml" \
-  "usr/share/kwin/effects/raye_windows/contents/code/main.js" \
-  "usr/share/kwin/effects/raye_popups/contents/code/main.js" \
-  "usr/share/kwin/effects/raye_maximize/contents/code/main.js" \
-  "usr/share/plasma/desktoptheme/raye/metadata.json" \
-  "usr/share/color-schemes/RayeNight.colors"
+  "usr/share/kwin-wayland/effects/yuno_windows/contents/code/main.js" \
+  "usr/share/kwin-wayland/effects/yuno_popups/contents/code/main.js" \
+  "usr/share/kwin-wayland/effects/yuno_maximize/contents/code/main.js" \
+  "usr/share/kwin-wayland/scripts/yuno_openmaximized/contents/code/main.js" \
+  "usr/share/kwin-wayland/tabbox/yuno/contents/ui/main.qml" \
+  "usr/share/yuno/kwin/Outline.qml" \
+  "usr/share/sddm/themes/yuno/Main.qml" \
+  "usr/lib/x86_64-linux-gnu/qt6/qml/org/yuno/signin/qmldir" \
+  "usr/lib/x86_64-linux-gnu/qt6/qml/org/yuno/ui/qmldir" \
+  "usr/share/wallpapers/Yuno/contents/images/3840x2160.png" \
+  "usr/share/plasma/desktoptheme/yuno/metadata.json" \
+  "usr/share/color-schemes/YunoNight.colors" \
+  "etc/fonts/conf.d/50-yuno-fonts.conf"
 do
   [[ -e "${ROOTFS}/${req_file}" ]] || fail "Missing expected rootfs file: /${req_file}"
 done
-pass "All Raye UI, Yuno branding, KWin effects, and gaming tuning files present"
+pass "All Yuno UI, QML, SDDM, Lockscreen, KWin effects, wallpapers, and gaming tuning files present"
 
 # Verify active Plymouth default inside chroot
 PLY_ACTIVE="$(chroot "${ROOTFS}" plymouth-set-default-theme 2>/dev/null || true)"
@@ -180,6 +192,6 @@ Size: ${ISO_SIZE} bytes
 Kernel: $(basename "${VMLINUZ}")
 Initrd: $(basename "${INITRD}")
 Plymouth default: ${PLY_ACTIVE}
-All static, initramfs, SquashFS, kernel config, Raye UI, and gaming checks PASSED.
+All static, initramfs, SquashFS, kernel config, Yuno UI, and gaming checks PASSED.
 EOF
 cat "${OUT_DIR}/iso-static-report.txt"

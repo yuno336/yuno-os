@@ -1,0 +1,13 @@
+Package: yuno-theme
+Version: 0.2.0
+Section: x11
+Priority: optional
+Architecture: all
+Maintainer: Yuno OS <noreply@example.invalid>
+Provides: yuno-raye-theme
+Replaces: yuno-raye-theme
+Depends: breeze, sddm-theme-breeze, fonts-inter, fonts-cascadia-code, plasma-workspace, plasma-desktop, kwin-wayland, papirus-icon-theme, breeze-icon-theme, hicolor-icon-theme, sound-theme-freedesktop, qml6-module-qtquick-shapes, qml6-module-qtquick-effects
+Description: Yuno OS complete desktop look, SDDM, Lockscreen, KWin UI & wallpapers
+ Bundles Yuno Night/Day color schemes, Yuno Plasma desktop theme, icons, cursors,
+ sounds, custom 4K Yuno wallpapers, Konsole profiles, custom SDDM & Lockscreen QML,
+ KWin window/popup/maximize/openmaximized scripts, TabBox, Outline, and GRUB theme.

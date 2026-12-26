@@ -278,17 +278,20 @@ def sample_boot(stream, serial_mon, process, mode, start, timeout, output, work,
         boot_start = wait_for_grub_uefi(stream, process, start, output, work, result)
 
     rapid = {
-        boot_start + 12, boot_start + 13, boot_start + 14,
-        boot_start + 24, boot_start + 25, boot_start + 26,
+        boot_start + 18, boot_start + 19, boot_start + 20,
+        boot_start + 21, boot_start + 22, boot_start + 24,
+        boot_start + 25, boot_start + 26,
     }
     schedule = sorted({*rapid, *range(boot_start + 8, timeout, 8), timeout})
     schedule = [s for s in schedule if boot_start < s <= timeout]
 
     milestones = {timeout: ["04-final"]}
-    if boot_start + 24 <= timeout:
-        milestones.setdefault(boot_start + 24, []).append("02-plymouth")
-    if boot_start + 32 <= timeout:
-        milestones.setdefault(boot_start + 32, []).append("02b-plymouth-late")
+    if boot_start + 19 <= timeout:
+        milestones.setdefault(boot_start + 19, []).append("02a-plymouth-early")
+    if boot_start + 21 <= timeout:
+        milestones.setdefault(boot_start + 21, []).append("02-plymouth")
+    if boot_start + 30 <= timeout:
+        milestones.setdefault(boot_start + 30, []).append("02b-plymouth-late")
     if len(schedule) > 2:
         mid = schedule[len(schedule) // 2]
         milestones.setdefault(mid, []).append("03-midboot")

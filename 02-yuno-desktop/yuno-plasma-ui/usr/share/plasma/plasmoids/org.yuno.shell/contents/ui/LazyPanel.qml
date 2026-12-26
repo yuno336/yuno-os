@@ -37,7 +37,7 @@ Item {
             wrapMode: Text.WordWrap
             opacity: 0.78
             font.pointSize: Kirigami.Theme.smallFont.pointSize
-            text: i18n("CachyOS BORE + Raye Night • iGPU primary / GTX 1650 PRIME offload")
+            text: i18n("CachyOS BORE + Yuno Night • iGPU primary / GTX 1650 PRIME offload")
         }
 
         PlasmaComponents.CheckBox {

@@ -24,7 +24,7 @@ e2fsprogs
 btrfs-progs
 ntfs-3g
 
-# --- Boot splash & typography (Raye Night + Yuno Plymouth) ---
+# --- Boot splash & typography (Yuno Night + Yuno Plymouth) ---
 plymouth
 plymouth-label
 fonts-inter
@@ -52,7 +52,7 @@ pipewire-audio
 wireplumber
 libspa-0.2-bluetooth
 
-# --- Minimal KDE Plasma 6 Wayland session + Raye theme deps (no PIM/Discover/Snap bloat) ---
+# --- Minimal KDE Plasma 6 Wayland session + Yuno UI deps (no PIM/Discover/Snap bloat) ---
 sddm
 sddm-theme-breeze
 xserver-xorg-core
@@ -86,6 +86,8 @@ qml6-module-qtqml-models
 qml6-module-qtqml-workerscript
 qml6-module-qt5compat-graphicaleffects
 qml6-module-qtquick-virtualkeyboard
+qml6-module-qtquick-shapes
+qml6-module-qtquick-effects
 qml6-module-org-kde-plasma-plasma5support
 breeze
 breeze-icon-theme
@@ -115,5 +117,5 @@ open-vm-tools-desktop
 # --- Local Yuno OS packages (placed in config/packages.chroot/ at build time) ---
 yuno-tuning
 yuno-plasma-ui
-yuno-raye-theme
+yuno-theme
 plymouth-theme-yuno
