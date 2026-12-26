@@ -172,7 +172,7 @@ jobs:
               export DEBIAN_FRONTEND=noninteractive
               apt-get update
               apt-get install -y --no-install-recommends \
-                ca-certificates live-build debootstrap xorriso isolinux syslinux-common \
+                ca-certificates live-build debootstrap xorriso isolinux syslinux syslinux-common \
                 squashfs-tools dosfstools mtools grub-pc-bin grub-efi-amd64-bin dpkg-dev
               chmod +x config/hooks/live/*.hook.chroot
               ./build-iso.sh

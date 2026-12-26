@@ -111,6 +111,9 @@ if [[ "${DRY_RUN}" -eq 0 ]]; then
     printf 'Error: expected exactly 1 linux-image-*.deb in %s, found %d\n' "${PKGS_CHROOT_DIR}" "${#kernel_debs[@]}" >&2
     exit 1
   fi
+  kpkg_name="$(dpkg-deb -f "${kernel_debs[0]}" Package)"
+  export YUNO_LINUX_FLAVOUR="${kpkg_name#linux-image-}"
+  printf '==> Using custom kernel flavour: %s (%s)\n' "${YUNO_LINUX_FLAVOUR}" "${kpkg_name}"
 fi
 
 run_cmd chmod 0755 "${SCRIPT_DIR}/auto/config"

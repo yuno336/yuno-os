@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 # live-build auto/config for Yuno OS (Debian 13 Trixie amd64).
 # Guardrail (AGENTS.md): Always disable recommends (--no-install-recommends).
-# Uses --linux-packages none so the custom CachyOS (-yuno) kernel in packages.chroot
-# is the sole kernel installed on the live ISO.
 set -euo pipefail
 
 lb config noauto \
@@ -10,8 +8,8 @@ lb config noauto \
   --distribution trixie \
   --architectures amd64 \
   --archive-areas "main contrib non-free non-free-firmware" \
-  --linux-flavours amd64 \
-  --linux-packages none \
+  --linux-flavours "${YUNO_LINUX_FLAVOUR:-amd64}" \
+  --linux-packages "linux-image" \
   --debian-installer none \
   --apt-recommends false \
   --apt-options "--yes --no-install-recommends" \
