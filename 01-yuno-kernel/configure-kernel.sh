@@ -108,10 +108,11 @@ elif [[ "${DRY_RUN}" -eq 0 && ! -f "${SRC_DIR}/.config" ]]; then
   run_cmd make -C "${SRC_DIR}" LLVM=1 LLVM_IAS=1 defconfig
 fi
 
-# Avoid pruning against the previous laptop's dump. Keep the seed drivers
-# when the capture lacks the target's Intel wireless stack.
-if ! grep -q '^iwlmvm[[:space:]]' "${LSMOD_FILE}"; then
-  printf '==> Skipping localmodconfig (no iwlmvm in %s). Keeping seed drivers.\n' "${LSMOD_FILE}"
+# Avoid pruning against an unrelated machine's dump. Enable localmodconfig
+# when the capture includes the MSI AX201 wireless stack (iwlwifi);
+# yuno-tigerlake.config explicitly restores iwlmvm right after pruning.
+if ! grep -q '^iwlwifi[[:space:]]' "${LSMOD_FILE}"; then
+  printf '==> Skipping localmodconfig (no iwlwifi in %s). Keeping seed drivers.\n' "${LSMOD_FILE}"
 elif [[ "${DRY_RUN}" -eq 1 ]]; then
   printf '[dry-run] yes "" | make -C %s LLVM=1 LLVM_IAS=1 LSMOD=%s localmodconfig\n' "${SRC_DIR}" "${LSMOD_FILE}"
 else

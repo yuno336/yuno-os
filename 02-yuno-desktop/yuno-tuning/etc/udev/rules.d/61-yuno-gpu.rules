@@ -1,4 +1,6 @@
-# MSI Modern 14 B11SB-244VN - Iris Xe primary and MX450 PRIME offload
+# MSI Modern 14 B11SB-244VN (MS-14D2) - Iris Xe primary and MX450 PRIME offload
 # Stable colon-free symlinks prevent card0/card1 probe races and KWin ':' parsing issues.
+#   0000:00:02.0 -> Intel Iris Xe Graphics (i915, 8086:9a49) [observed as card1]
+#   0000:2e:00.0 -> NVIDIA GeForce MX450 (nvidia, 10de:1f97) [observed as card0]
 ACTION=="add|change", SUBSYSTEM=="drm", KERNEL=="card[0-9]*", ENV{DEVTYPE}=="drm_minor", KERNELS=="0000:00:02.0", DRIVERS=="i915", SYMLINK+="dri/yuno-igpu"
-ACTION=="add|change", SUBSYSTEM=="drm", KERNEL=="card[0-9]*", ENV{DEVTYPE}=="drm_minor", KERNELS=="0000:01:00.0", DRIVERS=="nvidia", SYMLINK+="dri/yuno-dgpu"
+ACTION=="add|change", SUBSYSTEM=="drm", KERNEL=="card[0-9]*", ENV{DEVTYPE}=="drm_minor", KERNELS=="0000:2e:00.0", DRIVERS=="nvidia", SYMLINK+="dri/yuno-dgpu"
