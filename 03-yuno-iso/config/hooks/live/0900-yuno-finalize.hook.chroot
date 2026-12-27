@@ -12,9 +12,13 @@ enable_unit_if_present() {
   fi
 }
 
-# live-build switches to the package-managed Signed-By key for the final image.
+# live-build removes *.list.chroot at teardown; write the final Brave repo
+# directly using the package-managed keyring verified above.
 test -s /usr/share/applications/brave-browser.desktop
 test -s /usr/share/keyrings/brave-browser-archive-keyring.gpg
+cat <<'EOF' > /etc/apt/sources.list.d/brave-browser-release.list
+deb [arch=amd64 signed-by=/usr/share/keyrings/brave-browser-archive-keyring.gpg] https://brave-browser-apt-release.s3.brave.com/ stable main
+EOF
 # Drop the legacy global trust symlink created by brave-keyring during setup.
 if [[ -L /etc/apt/trusted.gpg.d/brave-browser-release.gpg ]]; then
   rm /etc/apt/trusted.gpg.d/brave-browser-release.gpg
