@@ -5,20 +5,22 @@
 
 #include <KConfigGroup>
 #include <KConfigLoader>
-#include <KSharedConfig>
+#include <KConfig>
 #include <Plasma/Corona>
-#include <QDBusInterface>
-#include <QDBusReply>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
+#include <QDebug>
+#include <QProcess>
+#include <QThreadPool>
 #include <QTemporaryFile>
 #include <QTimer>
 #include <KDirNotify>
-#include <KIO/ApplicationLauncherJob>
-#include <KIO/CommandLauncherJob>
 #include <KLocalizedString>
 #include <KNewFileMenu>
 #include <KNotificationJobUiDelegate>
 #include <KPluginFactory>
-#include <KService>
 #include <KTerminalLauncherJob>
 #include <Plasma/Containment>
 
@@ -145,7 +147,7 @@ static Plasma::Containment *trayFor(Plasma::Containment *panel)
     if (!panel)
         return nullptr;
     for (auto *applet : panel->applets()) {
-        const auto id = applet->config().readEntry("SystrayContainmentId", 0u);
+        const auto id = applet->config().readEntry(u"SystrayContainmentId"_s, 0u);
         if (id && panel->corona()) {
             for (auto *box : panel->corona()->containments()) {
                 if (box->id() == id)
@@ -158,6 +160,11 @@ static Plasma::Containment *trayFor(Plasma::Containment *panel)
 
 static const QString keyboardId = u"org.yuno.touchkeyboard"_s;
 
+static QDBusMessage kwinCall(const QString &path, const QString &interface, const QString &method)
+{
+    return QDBusMessage::createMethodCall(u"org.kde.KWin"_s, path, interface, method);
+}
+
 static void arrangeWindows(const QString &mode)
 {
     // Window geometry is owned by KWin on Wayland.
@@ -166,7 +173,7 @@ static void arrangeWindows(const QString &mode)
         delete file;
         return;
     }
-    file->write(QString::fromLatin1(R"JS(
+    file->write(uR"JS(
         const mode = "%1";
         const windows = workspace.windowList().filter(w =>
             w.normalWindow && w.resizeable && !w.skipTaskbar && !w.minimized &&
@@ -185,21 +192,26 @@ static void arrangeWindows(const QString &mode)
             w.frameGeometry = {x: a.x + i * (cols > 1 ? width : step),
                                y: a.y + i * (rows > 1 ? height : step), width, height};
         });
-    )JS").arg(mode).toUtf8());
+    )JS"_s.arg(mode).toUtf8());
     file->close();
-    QDBusInterface scripting(u"org.kde.KWin"_s, u"/Scripting"_s, u"org.kde.kwin.Scripting"_s);
     const QString name = file->fileName();
-    const QDBusReply<int> result = scripting.call(u"loadScript"_s, name, name);
-    if (!result.isValid() || result.value() < 0) {
-        delete file;
-        return;
-    }
-    QDBusInterface script(u"org.kde.KWin"_s, u"/Scripting/Script%1"_s.arg(result.value()), u"org.kde.kwin.Script"_s);
-    script.asyncCall(u"run"_s);
-    QTimer::singleShot(3000, file, [file, name] {
-        QDBusInterface scripting(u"org.kde.KWin"_s, u"/Scripting"_s, u"org.kde.kwin.Scripting"_s);
-        scripting.asyncCall(u"unloadScript"_s, name);
-        file->deleteLater();
+    auto load = kwinCall(u"/Scripting"_s, u"org.kde.kwin.Scripting"_s, u"loadScript"_s);
+    load << name << name;
+    auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(load), file);
+    QObject::connect(watcher, &QDBusPendingCallWatcher::finished, file, [file, name](QDBusPendingCallWatcher *pending) {
+        const QDBusPendingReply<int> result = *pending;
+        if (result.isError() || result.value() < 0) {
+            file->deleteLater();
+            return;
+        }
+        const auto run = kwinCall(u"/Scripting/Script%1"_s.arg(result.value()), u"org.kde.kwin.Script"_s, u"run"_s);
+        QDBusConnection::sessionBus().send(run);
+        QTimer::singleShot(3000, file, [file, name] {
+            auto unload = kwinCall(u"/Scripting"_s, u"org.kde.kwin.Scripting"_s, u"unloadScript"_s);
+            unload << name;
+            QDBusConnection::sessionBus().send(unload);
+            file->deleteLater();
+        });
     });
 }
 
@@ -210,10 +222,11 @@ void DesktopMenu::build()
 
     Plasma::Containment *c = containment();
     const YunoMenu::Kind kind = c ? YunoMenu::kindFor(c->containmentType(), c->formFactor()) : YunoMenu::Kind::None;
-    const auto folder = YunoMenu::FolderSettings::fromMap(folderValues());
+    const auto folder = YunoMenu::FolderSettings::fromMap(kind == YunoMenu::Kind::Desktop ? folderValues() : QVariantMap{});
     const QList<YunoMenu::Entry> entries = YunoMenu::entries(kind, folder);
 
-    const KConfigGroup bar(KSharedConfig::openConfig(u"yunoshellrc"_s, KConfig::CascadeConfig), u"Taskbar"_s);
+    KConfig config(u"yunoshellrc"_s, KConfig::CascadeConfig);
+    const KConfigGroup bar(&config, u"Taskbar"_s);
     std::function<QAction *(const YunoMenu::Entry &)> make = [&](const YunoMenu::Entry &e) -> QAction * {
         if (e.separator) {
             auto *sep = new QAction(m_holder);
@@ -238,13 +251,13 @@ void DesktopMenu::build()
         a->setChecked(e.checked);
         a->setEnabled(e.enabled);
         if (e.id.startsWith(u"search-"_s)) {
-            a->setChecked(e.id.mid(7) == bar.readEntry("Search", u"box"_s));
+            a->setChecked(e.id.mid(7) == bar.readEntry(u"Search"_s, u"box"_s));
         } else if (e.id == u"task-view"_s) {
-            a->setChecked(bar.readEntry("TaskView", true));
+            a->setChecked(bar.readEntry(u"TaskView"_s, true));
         } else if (e.id == u"touch-keyboard"_s) {
             auto *tray = trayFor(c);
             a->setEnabled(tray != nullptr);
-            a->setChecked(tray && tray->config().group(u"General"_s).readEntry("shownItems", QStringList()).contains(keyboardId));
+            a->setChecked(tray && tray->config().group(u"General"_s).readEntry(u"shownItems"_s, QStringList()).contains(keyboardId));
         } else if (e.id == u"lock-taskbar"_s) {
             a->setChecked(c->immutability() != Plasma::Types::Mutable);
             a->setEnabled(c->immutability() != Plasma::Types::SystemImmutable);
@@ -258,8 +271,9 @@ void DesktopMenu::build()
         } else {
             const QString id = e.id;
             connect(a, &QAction::triggered, this, [this, id] {
-                trigger(id);
-            });
+                if (containment())
+                    trigger(id);
+            }, Qt::QueuedConnection);
         }
         return a;
     };
@@ -272,28 +286,34 @@ QList<QAction *> DesktopMenu::contextualActions()
     return m_actions;
 }
 
-static void startJob(KJob *job)
+static void launch(const QString &program, const QStringList &args = {})
 {
-    job->setUiDelegate(new KNotificationJobUiDelegate(KJobUiDelegate::AutoErrorHandlingEnabled));
-    job->start();
+    QThreadPool::globalInstance()->start([program, args] {
+        if (!QProcess::startDetached(program, args))
+            qWarning() << u"Could not launch"_s << program;
+    });
 }
 
 void DesktopMenu::trigger(const QString &id)
 {
-    const auto folder = YunoMenu::FolderSettings::fromMap(folderValues());
-    const QVariantMap changes = YunoMenu::changesFor(id, folder);
-    if (!changes.isEmpty()) {
-        applyFolderValues(changes);
+    const QString page = YunoMenu::settingsPageFor(id);
+    if (!page.isEmpty()) {
+        launch(u"yuno-settings"_s, {u"--page"_s, page});
         return;
     }
-
     if (id.startsWith(u"search-"_s) || id == u"task-view"_s) {
-        KConfigGroup bar(KSharedConfig::openConfig(u"yunoshellrc"_s, KConfig::CascadeConfig), u"Taskbar"_s);
-        if (id == u"task-view"_s)
-            bar.writeEntry("TaskView", !bar.readEntry("TaskView", true), KConfig::Notify);
-        else
-            bar.writeEntry("Search", id.mid(7), KConfig::Notify);
-        bar.sync();
+        // Keep successive clicks in order and disk writes off the shell thread.
+        static QThreadPool writes;
+        writes.setMaxThreadCount(1);
+        writes.start([id] {
+            KConfig config(u"yunoshellrc"_s, KConfig::CascadeConfig);
+            KConfigGroup bar(&config, u"Taskbar"_s);
+            if (id == u"task-view"_s)
+                bar.writeEntry(u"TaskView"_s, !bar.readEntry(u"TaskView"_s, true), KConfig::Notify);
+            else
+                bar.writeEntry(u"Search"_s, id.mid(7), KConfig::Notify);
+            config.sync();
+        });
         return;
     }
     if (id == u"lock-taskbar"_s) {
@@ -305,20 +325,18 @@ void DesktopMenu::trigger(const QString &id)
     if (id == u"touch-keyboard"_s) {
         if (auto *tray = trayFor(containment())) {
             auto group = tray->config().group(u"General"_s);
-            auto shown = group.readEntry("shownItems", QStringList());
-            auto hidden = group.readEntry("hiddenItems", QStringList());
+            auto shown = group.readEntry(u"shownItems"_s, QStringList());
+            auto hidden = group.readEntry(u"hiddenItems"_s, QStringList());
             const bool wasShown = shown.removeAll(keyboardId) > 0;
             hidden.removeAll(keyboardId);
             (wasShown ? hidden : shown).append(keyboardId);
-            group.writeEntry("hiddenItems", hidden, KConfig::Notify);
-            group.writeEntry("shownItems", shown, KConfig::Notify);
-            group.sync();
+            group.writeEntry(u"hiddenItems"_s, hidden, KConfig::Notify);
+            group.writeEntry(u"shownItems"_s, shown, KConfig::Notify);
             if (auto *scheme = tray->configScheme()) {
                 if (auto *item = scheme->findItemByName(u"hiddenItems"_s))
                     item->setProperty(hidden);
                 if (auto *item = scheme->findItemByName(u"shownItems"_s))
                     item->setProperty(shown);
-                scheme->save();
             }
             Q_EMIT tray->configNeedsSaving();
         }
@@ -329,21 +347,13 @@ void DesktopMenu::trigger(const QString &id)
         return;
     }
     if (id == u"show-desktop"_s) {
-        QDBusInterface kwin(u"org.kde.KWin"_s, u"/KWin"_s, u"org.kde.KWin"_s);
-        kwin.asyncCall(u"showDesktop"_s, true);
+        auto show = kwinCall(u"/KWin"_s, u"org.kde.KWin"_s, u"showDesktop"_s);
+        show << true;
+        QDBusConnection::sessionBus().send(show);
         return;
     }
     if (id == u"toolbar-desktop"_s) {
-        startJob(new KIO::CommandLauncherJob(u"dolphin"_s, QStringList{localFolder()}));
-        return;
-    }
-
-    const QString page = YunoMenu::settingsPageFor(id);
-    if (!page.isEmpty()) {
-        // no shell: the page goes to yuno-settings as one argument
-        auto *job = new KIO::CommandLauncherJob(u"yuno-settings"_s, {u"--page"_s, page});
-        job->setDesktopName(u"org.yuno.settings"_s);
-        startJob(job);
+        launch(u"dolphin"_s, {localFolder()});
         return;
     }
 
@@ -353,17 +363,13 @@ void DesktopMenu::trigger(const QString &id)
     } else if (id == u"terminal"_s) {
         auto *job = new KTerminalLauncherJob(QString());
         job->setWorkingDirectory(localFolder());
-        startJob(job);
+        job->setUiDelegate(new KNotificationJobUiDelegate(KJobUiDelegate::AutoErrorHandlingEnabled));
+        job->start();
     } else if (id == u"task-manager"_s) {
-        const QString name = u"org.yuno.taskmanager"_s;
-        if (const auto service = KService::serviceByDesktopName(name)) {
-            startJob(new KIO::ApplicationLauncherJob(service));
-        } else {
-            // The desktop service cache may still be updating after install.
-            auto *job = new KIO::CommandLauncherJob(u"yuno-taskmanager"_s, QStringList());
-            job->setDesktopName(name);
-            startJob(job);
-        }
+        launch(u"yuno-taskmanager"_s);
+    } else {
+        const auto folder = YunoMenu::FolderSettings::fromMap(folderValues());
+        applyFolderValues(YunoMenu::changesFor(id, folder));
     }
 }
 

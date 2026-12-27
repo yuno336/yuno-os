@@ -28,6 +28,7 @@ QtObject {
     readonly property int buttonSmallSize: 32
     readonly property int iconSize: Math.min(ShellSettings.iconSize, buttonSize - 4)
     readonly property int iconSmallSize: 16
+    readonly property int trayIconSize: 14
     // one button to the next
     readonly property int buttonPitch: buttonSize + 4
     // a labelled button when apps are not combined

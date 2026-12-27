@@ -14,6 +14,7 @@
 set -u
 state=${XDG_STATE_HOME:-$HOME/.local/state}/yuno
 done_file=$state/tray-defaults-v2-done
+compact_file=$state/tray-compact-done
 phone_file=$state/tray-phone
 paired=${XDG_CONFIG_HOME:-$HOME/.config}/kdeconnect/trusted_devices
 
@@ -24,9 +25,10 @@ else
 fi
 tidy=yes
 [ -e "$done_file" ] && tidy=no
-[ "$tidy" = no ] && [ "$(cat "$phone_file" 2>/dev/null)" = "$phone" ] && exit 0
+[ "$tidy" = no ] && [ "$(cat "$phone_file" 2>/dev/null)" = "$phone" ] && [ -e "$compact_file" ] && exit 0
 
 script='
+var compact = '$([ -e "$compact_file" ] && echo false || echo true)';
 var tidy = '$([ "$tidy" = yes ] && echo true || echo false)';
 var phone = "'$phone'";
 var hide = [
@@ -61,6 +63,10 @@ for (var i = 0; i < all.length; ++i) {
                 continue;
         }
         box.currentConfigGroup = ["General"];
+        if (compact) {
+            box.writeConfig("scaleIconsToFit", false);
+            box.writeConfig("iconSpacing", 1);
+        }
         if (tidy) {
             box.writeConfig("showAllItems", false);
             box.writeConfig("hiddenItems", hide);
@@ -92,7 +98,7 @@ while [ $i -lt 30 ]; do
     if gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell \
             --method org.kde.PlasmaShell.evaluateScript "$script" >/dev/null 2>&1; then
         mkdir -p "$state"
-        touch "$done_file"
+        touch "$done_file" "$compact_file"
         echo "$phone" > "$phone_file"
         exit 0
     fi

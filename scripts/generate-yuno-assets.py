@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Generate Yuno OS icons, custom Yuno Night wallpapers, SDDM/GRUB/Splash branding,
-and Plymouth orbiting dot sprites from assets/yuno-logo-source.png
-and assets/yuno-wallpaper-source.jpg.
+and Plymouth orbiting dot sprites from assets/yuno-logo-source.png.
 """
 
 from __future__ import annotations
@@ -10,11 +9,10 @@ import argparse
 import os
 from math import cos, pi, sin
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCE_LOGO = os.path.join(REPO_ROOT, "assets", "yuno-logo-source.png")
-SOURCE_WALLPAPER = os.path.join(REPO_ROOT, "assets", "yuno-wallpaper-source.jpg")
 DEFAULT_YUNO_THEME_OUT = os.path.join(REPO_ROOT, "02-yuno-desktop", "yuno-theme")
 DEFAULT_PLYMOUTH_OUT = os.path.join(
     REPO_ROOT,
@@ -158,22 +156,37 @@ def sddm_face_avatar(logo_white: Image.Image, size: int = 512) -> Image.Image:
     return canvas
 
 
-def fit_cover(img: Image.Image, target_w: int, target_h: int) -> Image.Image:
-    """Resize and center-crop image cleanly to exact target dimensions."""
-    src_w, src_h = img.size
-    scale = max(target_w / src_w, target_h / src_h)
-    nw, nh = round(src_w * scale), round(src_h * scale)
-    resized = img.resize((nw, nh), Image.LANCZOS)
-    left = (nw - target_w) // 2
-    top = (nh - target_h) // 2
-    return resized.crop((left, top, left + target_w, top + target_h))
+def render_wallpaper(mask: Image.Image) -> Image.Image:
+    """Project the square glyph onto a right-facing trapezoid at 4K."""
+    wall = Image.new("RGB", (3840, 2160), "#111111")
+    side = round(wall.width * 0.20)
+    pad = 4  # Leave room for the Lanczos filter around the projected corners.
+    scale = 4
+    size = (side + 2 * pad) * scale
+    if mask.mode == "RGBA":
+        mask = mask.getchannel("A")
 
-
-def blurred_signin_backdrop(wall_rgb: Image.Image, w: int, h: int) -> Image.Image:
-    fitted = fit_cover(wall_rgb, w, h).convert("RGBA")
-    blurred = fitted.filter(ImageFilter.GaussianBlur(radius=36))
-    tint = Image.new("RGBA", (w, h), (16, 15, 19, round(255 * 0.52)))
-    return Image.alpha_composite(blurred, tint).convert("RGB")
+    # Pillow maps destination pixels back to the source. The projected
+    # height grows from 72% to 100% across the emblem, around its midline.
+    # For local (x, y), u = x / height, v = 1/2 + (y - side/2) / height.
+    slope = 0.28
+    height_at_origin = scale * (side * (1 - slope) - pad * slope)
+    sx = mask.width / height_at_origin
+    sy = mask.height / height_at_origin
+    inverse = (
+        sx, 0, -sx * pad * scale,
+        sy * slope / 2, sy, (mask.height - sy * size) / 2,
+        slope / height_at_origin, 0,
+    )
+    projected = mask.transform(
+        (size, size), Image.Transform.PERSPECTIVE, inverse,
+        resample=Image.Resampling.BICUBIC, fillcolor=0,
+    )
+    alpha = projected.resize((size // scale,) * 2, Image.Resampling.LANCZOS)
+    left = round(wall.width * 0.64) - pad
+    top = (wall.height - side) // 2 - pad
+    wall.paste("#0078D7", (left, top, left + alpha.width, top + alpha.height), alpha)
+    return wall
 
 
 def main() -> None:
@@ -215,25 +228,19 @@ def main() -> None:
     save_png(face_512, os.path.join(theme_out, "usr", "share", "yuno", "signin", "face-512.png"))
     save_png(face_256, os.path.join(theme_out, "usr", "share", "yuno", "signin", "face-256.png"))
 
-    # 2. Custom Yuno OS 4K / 1080p wallpapers + SDDM/Lockscreen blurred backdrops + GRUB backdrop
-    if os.path.isfile(SOURCE_WALLPAPER):
-        wall_src = Image.open(SOURCE_WALLPAPER).convert("RGB")
-        wall_4k = fit_cover(wall_src, 3840, 2160)
-        wall_1080 = fit_cover(wall_src, 1920, 1080)
-        wall_dir = os.path.join(theme_out, "usr", "share", "wallpapers", "Yuno", "contents", "images")
-        save_png(wall_4k, os.path.join(wall_dir, "3840x2160.png"))
-        save_png(wall_1080, os.path.join(wall_dir, "1920x1080.png"))
+    # 2. Keep the original sign-in filenames for theme compatibility.
+    wall_4k = render_wallpaper(mask)
+    wall_1080 = wall_4k.resize((1920, 1080), Image.LANCZOS)
+    wall_dir = os.path.join(theme_out, "usr", "share", "wallpapers", "Yuno", "contents", "images")
+    save_png(wall_4k, os.path.join(wall_dir, "3840x2160.png"))
+    save_png(wall_1080, os.path.join(wall_dir, "1920x1080.png"))
 
-        signin_dir = os.path.join(theme_out, "usr", "share", "yuno", "signin")
-        save_jpg(blurred_signin_backdrop(wall_src, 3840, 2160), os.path.join(signin_dir, "yuno-night-blur-3840.jpg"))
-        save_jpg(blurred_signin_backdrop(wall_src, 1920, 1080), os.path.join(signin_dir, "yuno-night-blur-1920.jpg"))
-        save_png(fit_cover(wall_src, 800, 450), os.path.join(theme_out, "usr", "share", "sddm", "themes", "yuno", "preview.png"))
+    signin_dir = os.path.join(theme_out, "usr", "share", "yuno", "signin")
+    save_jpg(wall_4k, os.path.join(signin_dir, "yuno-night-blur-3840.jpg"))
+    save_jpg(wall_1080, os.path.join(signin_dir, "yuno-night-blur-1920.jpg"))
+    save_png(wall_4k.resize((800, 450), Image.LANCZOS), os.path.join(theme_out, "usr", "share", "sddm", "themes", "yuno", "preview.png"))
 
-        grub_bg = Image.alpha_composite(
-            wall_1080.convert("RGBA"),
-            Image.new("RGBA", (1920, 1080), (6, 4, 14, 145)),
-        ).convert("RGB")
-        save_png(grub_bg, os.path.join(theme_out, "boot", "grub", "themes", "yuno", "background.png"))
+    save_png(wall_1080, os.path.join(theme_out, "boot", "grub", "themes", "yuno", "background.png"))
 
     # 3. Keep the source glyph spacing intact in the single boot sprite.
     white = (255, 255, 255)

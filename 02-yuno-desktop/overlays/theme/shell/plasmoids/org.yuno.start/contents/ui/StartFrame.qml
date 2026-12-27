@@ -15,7 +15,6 @@ import org.yuno.ui
 import org.yuno.shell
 
 import "startlogic.js" as Logic
-import "tileslogic.js" as Tiles
 
 FocusScope {
     id: frame
@@ -43,8 +42,7 @@ FocusScope {
     property bool startWanted: false
 
     readonly property bool windows10: ShellSettings.windows10
-    readonly property int tileColumns: Tiles.columnsFor(ShellSettings.startTileColumns, screenWidth)
-    readonly property var size: windows10 ? Logic.popupSize10(screenWidth, screenHeight, panelHeight, tileColumns)
+    readonly property var size: windows10 ? Logic.popupSize10(screenWidth, screenHeight, panelHeight)
                                           : Logic.popupSize(screenWidth, screenHeight, panelHeight)
     readonly property Item view: mode === "search" ? searchLoader.item : startLoader.item
     // the view of the mode is made: the panel can show
@@ -253,8 +251,6 @@ FocusScope {
             source: frame.windows10 ? "start10/StartView10.qml" : "start/StartView.qml"
             onLoaded: {
                 item.backend = Qt.binding(() => frame.backend)
-                if (item.tileColumns !== undefined)
-                    item.tileColumns = Qt.binding(() => frame.tileColumns)
             }
             focus: frame.mode === "start"
             opacity: frame.mode === "start" ? 1 : 0

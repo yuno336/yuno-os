@@ -32,7 +32,7 @@ Item {
                 required property string modelData
                 readonly property var system: pill.backend
                 visible: modelData !== "battery" || (!!system && system.hasBattery)
-                width: 32
+                width: 24
                 height: 40
                 selected: pill.current === modelData
                 toolTipText: !system || selected ? "" : modelData === "battery" ? system.batteryPercent + "%"
@@ -42,8 +42,8 @@ Item {
                 onClicked: pill.clicked(modelData)
                 Kirigami.Icon {
                     anchors.centerIn: parent
-                    width: 16
-                    height: 16
+                    width: ShellTokens.trayIconSize
+                    height: width
                     isMask: true
                     color: "white"
                     source: !pill.backend ? "" : button.modelData === "battery" ? pill.batteryIcon

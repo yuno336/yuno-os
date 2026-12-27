@@ -1,21 +1,20 @@
 // Yuno OS desktop and taskbar for Plasma 6.3
-var desktops = desktopsForActivity(currentActivity());
-for (var i = 0; i < desktops.length; i++) {
-    var d = desktops[i];
-    d.currentConfigGroup = ["ActionPlugins", "1"];
-    d.writeConfig("RightButton;NoModifier", "org.yuno.desktopmenu");
-    d.wallpaperPlugin = "org.kde.image";
-    d.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
-    d.writeConfig("Image", "file:///usr/share/wallpapers/Yuno/contents/images/3840x2160.png");
-}
-
 var plugins = ConfigFile("plasma-org.kde.plasma.desktop-appletsrc", "ActionPlugins");
 var desktopActions = ConfigFile(plugins, "0");
 desktopActions.writeEntry("RightButton;NoModifier", "org.yuno.desktopmenu");
+desktopActions.writeEntry("MiddleButton;NoModifier", "org.kde.paste");
 var actions = ConfigFile(plugins, "1");
 actions.writeEntry("RightButton;NoModifier", "org.yuno.desktopmenu");
 if (typeof fileExists === "function" && fileExists("/usr/share/yuno/taskbar/sync.js")) {
     actions.writeEntry("yuno-taskbar-pins", "org.yuno.taskbarpins");
+}
+
+var desktops = desktopsForActivity(currentActivity());
+for (var i = 0; i < desktops.length; i++) {
+    var d = desktops[i];
+    d.wallpaperPlugin = "org.kde.image";
+    d.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
+    d.writeConfig("Image", "file:///usr/share/wallpapers/Yuno/contents/images/3840x2160.png");
 }
 
 var panel = new Panel("org.kde.panel");
@@ -43,6 +42,7 @@ if (hasYunoShell) {
     trayBox.currentConfigGroup = ["General"];
     trayBox.writeConfig("showAllItems", false);
     trayBox.writeConfig("scaleIconsToFit", false);
+    trayBox.writeConfig("iconSpacing", 1);
     trayBox.writeConfig("hiddenItems", [
         "org.kde.plasma.battery",
         "org.kde.plasma.volume",

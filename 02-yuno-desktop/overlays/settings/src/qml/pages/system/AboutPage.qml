@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // System › About: the PC with its name and "Rename this PC", the device
 // specifications and the Yuno OS ones, each with Copy, then the
-// related links (Performance options, Device
-// security, the licence).
+// related links (Performance options, Device security).
 import QtQuick
 import QtQuick.Layouts
 import org.yuno.settings
@@ -133,61 +132,9 @@ PageScaffold {
         description: i18nc("@info", "Secure Boot, disk encryption and the security chip")
         target: "privacy/device-security"
     }
-    Card {
-        searchId: "about-yuno"
-        objectName: "aboutYunoCard"
-        iconName: "org.yuno.settings"
-        iconFallback: "start-here"
-        title: i18nc("@title", "About Yuno OS")
-        description: i18nc("@info", "The version, edition and kernel in a small box")
-        clickable: true
-        actionGlyph: "chevron-right"
-        onClicked: aboutYuno.open()
-    }
-    Card {
-        searchId: "licence"
-        iconName: "org.yuno.settings"
-        iconFallback: "yuno-logo"
-        title: i18nc("@title", "Yuno OS is free software")
-        description: i18nc("@info", "No activation, no license key. You can use it, share it and change it.")
-        clickable: true
-        actionGlyph: "chevron-right"
-        onClicked: licence.open()
-    }
-
-    AboutYunoDialog {
-        id: aboutYuno
-        objectName: "aboutYuno"
-        device: info
-    }
-
     AboutRenameDialog {
         id: renameDialog
         objectName: "renameDialog"
         hostname: pcName
-    }
-
-    ContentDialog {
-        id: licence
-        objectName: "licence"
-        title: i18nc("@title:window", "Yuno OS is free software")
-        closeText: i18nc("@action:button", "Close")
-        Repeater {
-            model: [
-                i18nc("@info license", "Yuno OS is free. It needs no activation and no product key, on as many PCs as you like."),
-                i18nc("@info license", "It is made of free and open source software, based on Ubuntu. Each program keeps its own license, most of them the GNU General Public License: you may use, study, share and change them."),
-                i18nc("@info license", "The license texts are in the folder /usr/share/common-licenses and next to each program in /usr/share/doc."),
-            ]
-            delegate: Text {
-                required property string modelData
-                Layout.fillWidth: true
-                Layout.preferredWidth: 480
-                Layout.bottomMargin: Theme.s3
-                font: Theme.body
-                color: Theme.text
-                wrapMode: Text.Wrap
-                text: modelData
-            }
-        }
     }
 }
