@@ -14,7 +14,6 @@ import "taskbarlogic.js" as Logic
 
 FocusScope {
     id: taskBar
-    Rectangle { anchors.fill: parent; z: -1; visible: taskBar.windows10; color: "#101010" }
 
     property var model
     property var controller
@@ -60,8 +59,6 @@ FocusScope {
     readonly property bool menuOpen: jumpListLoader.item ? jumpListLoader.item.opened === true : false
 
     signal escaped()
-    // a right-click on the taskbar outside the buttons, at x, y in this item
-    signal emptyMenuRequested(real x, real y)
 
     // Puts the order seen when the button is let go in the model. The
     // others are already in their places; the dropped one eases from the
@@ -207,13 +204,7 @@ FocusScope {
     }
     onActiveFocusChanged: if (!activeFocus) currentIndex = -1
 
-    // the taskbar's own menu (Task Manager, Taskbar settings) on the free
-    // space, never Plasma's
-    MouseArea {
-        anchors.fill: parent
-        acceptedButtons: Qt.RightButton
-        onClicked: mouse => taskBar.emptyMenuRequested(mouse.x, mouse.y)
-    }
+    // Leave empty space to the panel containment action.
 
     // --- the buttons -------------------------------------------------------
     Item {

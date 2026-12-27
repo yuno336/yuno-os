@@ -447,7 +447,6 @@ PlasmoidItem {
         // the clock tells the centre where the taskbar starts
         readonly property alias button: clockButton
 
-        Rectangle { anchors.fill: parent; visible: root.classic; color: "#101010" }
         ClockButton {
             id: clockButton
             vertical: root.vertical

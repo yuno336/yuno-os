@@ -4,7 +4,6 @@
 // its lit top edge and a soft glow on hover.
 import QtQuick
 import QtQuick.Templates as T
-import org.kde.kirigami as Kirigami
 
 T.Button {
     id: control
@@ -43,13 +42,14 @@ T.Button {
             id: labelRow
             anchors.centerIn: parent
             spacing: control.spacing
-            Kirigami.Icon {
+            SettingsIcon {
                 visible: control.icon.name !== "" || control.icon.source.toString() !== ""
                 anchors.verticalCenter: parent.verticalCenter
                 width: control.icon.width
                 height: control.icon.height
-                source: control.icon.source.toString() !== "" ? control.icon.source : control.icon.name
-                color: label.color
+                source: control.icon.name.startsWith("org.yuno.settings-") || !control.icon.source.toString()
+                        ? control.icon.name : control.icon.source
+                themeColor: label.color
             }
             Text {
                 id: label

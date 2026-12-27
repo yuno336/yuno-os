@@ -122,12 +122,33 @@ QList<Entry> entries(Kind kind, const FolderSettings &folder)
     switch (kind) {
     case Kind::Desktop:
         return desktopEntries(folder);
-    case Kind::Panel:
+    case Kind::Panel: {
+        Entry toolbars = item(u"toolbars"_s, i18n("Toolbars"));
+        toolbars.children = {item(u"toolbar-desktop"_s, i18n("Desktop"))};
+        Entry search = item(u"search"_s, i18n("Search"));
+        search.children = {
+            choice(u"search-hidden"_s, i18n("Hidden"), false),
+            choice(u"search-icon"_s, i18n("Show search icon"), false),
+            choice(u"search-box"_s, i18n("Show search box"), false),
+        };
         return {
-            item(u"task-manager"_s, i18n("Task Manager"), u"utilities-system-monitor"_s),
+            toolbars,
             separator(),
+            search,
+            toggle(u"task-view"_s, i18n("Show Task View button"), true),
+            toggle(u"touch-keyboard"_s, i18n("Show touch keyboard button"), false),
+            separator(),
+            item(u"cascade"_s, i18n("Cascade windows")),
+            item(u"stacked"_s, i18n("Show windows stacked")),
+            item(u"side-by-side"_s, i18n("Show windows side by side")),
+            item(u"show-desktop"_s, i18n("Show the desktop")),
+            separator(),
+            item(u"task-manager"_s, i18n("Task Manager")),
+            separator(),
+            toggle(u"lock-taskbar"_s, i18n("Lock the taskbar"), false),
             item(u"taskbar-settings"_s, i18n("Taskbar settings"), u"configure"_s),
         };
+    }
     case Kind::None:
         break;
     }

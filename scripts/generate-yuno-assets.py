@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generate Yuno OS icons, custom Yuno Night wallpapers, SDDM/GRUB/Splash branding,
-and Plymouth Windows-to-YUNO morphing animation sprites from assets/yuno-logo-source.png
+and Plymouth orbiting dot sprites from assets/yuno-logo-source.png
 and assets/yuno-wallpaper-source.jpg.
 """
 
@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import argparse
 import os
-from math import cos, pi, radians, sin
+from math import cos, pi, sin
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
@@ -28,26 +28,14 @@ DEFAULT_PLYMOUTH_OUT = os.path.join(
 )
 
 # Yuno Night palette tokens
-BG_TOP = (0x04, 0x04, 0x0C)
 BG_BOTTOM = (0x0E, 0x0A, 0x17)
-WIN_BLUE = (0x4C, 0xC2, 0xFF)
 VIOLET = (0x7B, 0x3C, 0xFF)
-MAGENTA = (0xC0, 0x40, 0xFF)
 TEXT_LIGHT = (0xF1, 0xF0, 0xF4)
-TILE_TINT = (0xE6, 0xDF, 0xFA)
 
 ICON_SIZES = (16, 22, 24, 32, 48, 64, 96, 128, 256, 512)
 RING_SIZES = (36, 48, 64, 96)
 RING_FRAMES = 120
 RING_COLS = 12
-RING_SHORT = 12
-RING_STRETCH = 270
-RING_SPIN = 1.25
-RING_STROKE = 0.105
-RING_PAD = 0.2
-
-MORPH_FRAMES = 24
-MORPH_COLS = 6
 
 
 def extract_clean_mask(src_path: str) -> Image.Image:
@@ -96,142 +84,6 @@ def save_jpg(img: Image.Image, path: str, quality: int = 92) -> None:
     img.convert("RGB").save(path, format="JPEG", quality=quality, optimize=True)
 
 
-def mix(a: tuple[int, int, int], b: tuple[int, int, int], t: float) -> tuple[int, int, int]:
-    return tuple(round(p + (q - p) * t) for p, q in zip(a, b))
-
-
-def ease_in_out_cubic(t: float) -> float:
-    if t <= 0.0:
-        return 0.0
-    if t >= 1.0:
-        return 1.0
-    if t < 0.5:
-        return 4.0 * t * t * t
-    return 1.0 - ((-2.0 * t + 2.0) ** 3) / 2.0
-
-
-def chamfer_distance_2d(inside: list[list[bool]]) -> list[list[float]]:
-    """Fast 2-pass Chamfer 3-4 Euclidean-approx unsigned distance to False boundary (in pixels)."""
-    h = len(inside)
-    w = len(inside[0])
-    inf = 1e6
-    d = [[0.0 if not inside[y][x] else inf for x in range(w)] for y in range(h)]
-    # Forward pass
-    for y in range(h):
-        row = d[y]
-        prev = d[y - 1] if y > 0 else None
-        for x in range(w):
-            v = row[x]
-            if v == 0.0:
-                continue
-            if x > 0 and row[x - 1] + 1.0 < v:
-                v = row[x - 1] + 1.0
-            if prev is not None:
-                if prev[x] + 1.0 < v:
-                    v = prev[x] + 1.0
-                if x > 0 and prev[x - 1] + 1.414 < v:
-                    v = prev[x - 1] + 1.414
-                if x + 1 < w and prev[x + 1] + 1.414 < v:
-                    v = prev[x + 1] + 1.414
-            row[x] = v
-    # Backward pass
-    for y in range(h - 1, -1, -1):
-        row = d[y]
-        nxt = d[y + 1] if y + 1 < h else None
-        for x in range(w - 1, -1, -1):
-            v = row[x]
-            if v == 0.0:
-                continue
-            if x + 1 < w and row[x + 1] + 1.0 < v:
-                v = row[x + 1] + 1.0
-            if nxt is not None:
-                if nxt[x] + 1.0 < v:
-                    v = nxt[x] + 1.0
-                if x + 1 < w and nxt[x + 1] + 1.414 < v:
-                    v = nxt[x + 1] + 1.414
-                if x > 0 and nxt[x - 1] + 1.414 < v:
-                    v = nxt[x - 1] + 1.414
-            row[x] = v
-    return d
-
-
-def signed_distance(mask: Image.Image) -> list[list[float]]:
-    """Compute signed distance field (>0 inside mask >=128, <0 outside)."""
-    w, h = mask.size
-    raw = mask.load()
-    inside = [[raw[x, y] >= 128 for x in range(w)] for y in range(h)]
-    outside = [[not inside[y][x] for x in range(w)] for y in range(h)]
-    din = chamfer_distance_2d(inside)
-    dout = chamfer_distance_2d(outside)
-    return [[din[y][x] if inside[y][x] else -dout[y][x] for x in range(w)] for y in range(h)]
-
-
-def build_win_pane_mask(size: int, radius: int = 12) -> Image.Image:
-    """Create a crisp rounded square pane matching one quadrant of the Windows 11 2x2 mark."""
-    k = 4
-    hi = Image.new("L", (size * k, size * k), 0)
-    ImageDraw.Draw(hi).rounded_rectangle(
-        (0, 0, size * k - 1, size * k - 1),
-        radius=radius * k,
-        fill=255,
-    )
-    return hi.resize((size, size), Image.LANCZOS)
-
-
-def morph_tile_sheet(qmask_norm: Image.Image, tile_px: int) -> Image.Image:
-    """Render MORPH_FRAMES sprite sheet morphing a Windows square pane -> Y/U/N/O glyph."""
-    win_mask = build_win_pane_mask(tile_px)
-    win_px = win_mask.load()
-    yuno_px = qmask_norm.load()
-
-    s_win = signed_distance(win_mask)
-    s_yuno = signed_distance(qmask_norm)
-
-    rows = -(-MORPH_FRAMES // MORPH_COLS)
-    sheet = Image.new("RGBA", (tile_px * MORPH_COLS, tile_px * rows), (0, 0, 0, 0))
-
-    for i in range(MORPH_FRAMES):
-        if i == 0:
-            frame = colorize_mask(win_mask, WIN_BLUE)
-        elif i == MORPH_FRAMES - 1:
-            frame = colorize_mask(qmask_norm, TILE_TINT)
-        else:
-            p = ease_in_out_cubic(i / (MORPH_FRAMES - 1))
-            glow_pulse = sin(pi * p)
-            if p < 0.5:
-                base_rgb = mix(WIN_BLUE, VIOLET, p * 2.0)
-            else:
-                base_rgb = mix(VIOLET, TILE_TINT, (p - 0.5) * 2.0)
-
-            frame = Image.new("RGBA", (tile_px, tile_px), (0, 0, 0, 0))
-            fpx = frame.load()
-            for y in range(tile_px):
-                sw_row = s_win[y]
-                sy_row = s_yuno[y]
-                for x in range(tile_px):
-                    d = (1.0 - p) * sw_row[x] + p * sy_row[x]
-                    if d <= -1.2:
-                        continue
-                    # Smooth edge antialiasing + subtle violet/magenta carve rim glow
-                    alpha = 255 if d >= 1.2 else max(0, min(255, round(((d + 1.2) / 2.4) * 255)))
-                    if alpha == 0:
-                        continue
-                    rim = max(0.0, 1.0 - abs(d) / 3.2) * glow_pulse
-                    rgb = mix(base_rgb, MAGENTA, min(1.0, rim * 0.85))
-                    # Preserve razor-sharp original edge alpha near endpoints
-                    if p < 0.08:
-                        alpha = max(alpha, win_px[x, y])
-                    elif p > 0.92:
-                        alpha = round(alpha * (1.0 - p) * 12.5 + yuno_px[x, y] * (1.0 - (1.0 - p) * 12.5))
-                    fpx[x, y] = rgb + (alpha,)
-
-        col = i % MORPH_COLS
-        row = i // MORPH_COLS
-        sheet.paste(frame, (col * tile_px, row * tile_px))
-
-    return sheet
-
-
 def radial_glow(size: int, color: tuple[int, int, int], alpha: float, falloff: float) -> Image.Image:
     img = Image.new("RGBA", (size, size), color + (0,))
     a = Image.new("L", (size, size), 0)
@@ -246,108 +98,32 @@ def radial_glow(size: int, color: tuple[int, int, int], alpha: float, falloff: f
     return img
 
 
-def bezier(x1: float, y1: float, x2: float, y2: float):
-    def at(a: float, b: float, t: float) -> float:
-        return 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3
-
-    def f(x: float) -> float:
-        if x <= 0:
-            return 0.0
-        if x >= 1:
-            return 1.0
-        lo, hi = 0.0, 1.0
-        for _ in range(40):
-            mid = (lo + hi) / 2
-            if at(x1, x2, mid) < x:
-                lo = mid
-            else:
-                hi = mid
-        return at(y1, y2, (lo + hi) / 2)
-
-    return f
-
-
-RING_EASE = bezier(0.6, 0.0, 0.3, 1.0)
-
-
-def ring_arc(i: int) -> tuple[float, float]:
-    u = i / RING_FRAMES
-    turn = 360 * RING_SPIN * u
-    head = turn + RING_SHORT + RING_STRETCH * RING_EASE(u / 0.6)
-    tail = turn + RING_STRETCH * RING_EASE((u - 0.4) / 0.6)
-    return tail, head
-
-
-def ring_frame(size: int, tail: float, head: float, k: int = 4) -> Image.Image:
-    pad = round(size * RING_PAD)
-    side = size + 2 * pad
-    n = side * k
-    w = size * RING_STROKE * k
-    c = n / 2
-    outer = size * k / 2
-    mid = outer - w / 2
-    box = (c - outer, c - outer, c + outer, c + outer)
-
-    def point(deg: float) -> tuple[float, float]:
-        a = radians(deg)
-        return c + mid * sin(a), c - mid * cos(a)
-
-    def cap(d: ImageDraw.ImageDraw, deg: float, fill) -> None:
-        x, y = point(deg)
-        d.ellipse((x - w / 2, y - w / 2, x + w / 2, y + w / 2), fill=fill)
-
-    mask = Image.new("L", (n, n), 0)
-    d = ImageDraw.Draw(mask)
-    d.arc(box, tail - 90, head - 90, fill=255, width=round(w))
-    cap(d, tail, 255)
-    cap(d, head, 255)
-
-    color = Image.new("RGB", (n, n), VIOLET)
-    d = ImageDraw.Draw(color)
-    steps = max(12, round((head - tail) / 2))
-    for j in range(steps):
-        a = tail + (head - tail) * j / steps
-        b = tail + (head - tail) * (j + 1) / steps
-        d.arc(
-            box,
-            a - 90,
-            b - 90 + 1,
-            fill=mix(VIOLET, MAGENTA, j / max(1, steps - 1)),
-            width=round(w) + 2 * k,
-        )
-    cap(d, head, MAGENTA)
-    arc = color.convert("RGBA")
-    arc.putalpha(mask)
-    arc = arc.convert("RGBa").resize((side, side), Image.LANCZOS).convert("RGBA")
-
-    light = Image.new("RGBA", (side, side), MAGENTA + (0,))
-    light.putalpha(arc.getchannel("A").point(lambda v: round(v * 0.55)))
-    light = light.filter(ImageFilter.GaussianBlur(size * RING_STROKE * 0.9))
-    return Image.alpha_composite(light, arc)
-
-
-def ring_track(size: int, k: int = 4) -> Image.Image:
-    pad = round(size * RING_PAD)
-    side = size + 2 * pad
-    n = side * k
-    w = round(size * RING_STROKE * k)
-    c = n / 2
-    outer = size * k / 2
-    a = Image.new("L", (n, n), 0)
-    ImageDraw.Draw(a).ellipse((c - outer, c - outer, c + outer, c + outer), outline=255, width=w)
-    img = Image.new("RGBA", (n, n), VIOLET + (0,))
-    img.putalpha(a.point(lambda v: round(v * 0.16)))
-    return img.convert("RGBa").resize((side, side), Image.LANCZOS).convert("RGBA")
+def ring_frame(size: int, frame: int) -> Image.Image:
+    # Stagger six dots along the same clockwise orbit. A periodic velocity
+    # curve bunches them at the top and spreads them across the bottom.
+    k = 8
+    center = size * k / 2
+    radius = center * 0.83
+    dot = center * 0.09
+    mask = Image.new("L", (size * k, size * k))
+    draw = ImageDraw.Draw(mask)
+    for i in range(6):
+        phase = 2 * pi * (frame / RING_FRAMES - i * 0.06)
+        angle = phase - 0.4 * sin(phase)
+        x = center + radius * sin(angle)
+        y = center - radius * cos(angle)
+        draw.ellipse((x - dot, y - dot, x + dot, y + dot), fill=255)
+    return colorize_mask(mask.resize((size, size), Image.LANCZOS), (255, 255, 255))
 
 
 def ring_sheet(size: int) -> Image.Image:
-    frames = [ring_frame(size, *ring_arc(i)) for i in range(RING_FRAMES)]
+    frames = [ring_frame(size, i) for i in range(RING_FRAMES)]
     side = frames[0].width
     rows = -(-RING_FRAMES // RING_COLS)
     sheet = Image.new("RGBA", (side * RING_COLS, side * rows), (0, 0, 0, 0))
     for i, f in enumerate(frames):
         sheet.paste(f, ((i % RING_COLS) * side, (i // RING_COLS) * side))
-    return sheet.quantize(256, method=Image.Quantize.LIBIMAGEQUANT)
+    return sheet
 
 
 def bullet_picture() -> Image.Image:
@@ -369,23 +145,6 @@ def field_picture() -> Image.Image:
     ImageDraw.Draw(line).rectangle((0, (h - 2) * k, w * k, h * k), fill=VIOLET + (255,))
     line.putalpha(ImageChops.multiply(line.getchannel("A"), mask))
     return Image.alpha_composite(img, line).resize((w, h), Image.LANCZOS)
-
-
-def background_picture(w: int = 480, h: int = 270) -> Image.Image:
-    img = Image.new("RGB", (w, h))
-    px = img.load()
-    reach = 0.75 * (w * w + h * h) ** 0.5
-    for y in range(h):
-        t = y / (h - 1)
-        base = [a + (b - a) * t for a, b in zip(BG_TOP, BG_BOTTOM)]
-        for x in range(w):
-            c = list(base)
-            for color, alpha, (gx, gy) in ((VIOLET, 0.14, (0, 0)), (MAGENTA, 0.08, (w, h))):
-                d = (((x - gx) ** 2 + (y - gy) ** 2) ** 0.5) / reach
-                k = alpha * max(0.0, 1.0 - d) ** 2
-                c = [p + (q - p) * k for p, q in zip(c, color)]
-            px[x, y] = tuple(round(v) for v in c)
-    return img
 
 
 def sddm_face_avatar(logo_white: Image.Image, size: int = 512) -> Image.Image:
@@ -418,8 +177,8 @@ def blurred_signin_backdrop(wall_rgb: Image.Image, w: int, h: int) -> Image.Imag
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Generate Yuno OS branding, wallpapers & Plymouth morph assets.")
-    parser.add_argument("--theme-out", "--raye-out", dest="theme_out", default=DEFAULT_YUNO_THEME_OUT, help="Output root for yuno-theme")
+    parser = argparse.ArgumentParser(description="Generate Yuno OS branding, wallpapers & Plymouth assets.")
+    parser.add_argument("--theme-out", dest="theme_out", default=DEFAULT_YUNO_THEME_OUT, help="Output root for yuno-theme")
     parser.add_argument("--plymouth-out", default=DEFAULT_PLYMOUTH_OUT, help="Output dir for yuno plymouth theme")
     args = parser.parse_args()
 
@@ -476,7 +235,12 @@ def main() -> None:
         ).convert("RGB")
         save_png(grub_bg, os.path.join(theme_out, "boot", "grub", "themes", "yuno", "background.png"))
 
-    # 3. Plymouth 2x2 Windows-to-YUNO morph sheets & kinetic tiles
+    # 3. Keep the source glyph spacing intact in the single boot sprite.
+    white = (255, 255, 255)
+    save_png(colorize_mask(mask, white), os.path.join(plymouth_out, "logo.png"))
+    save_png(Image.new("RGB", (480, 270), "black"), os.path.join(plymouth_out, "background.png"))
+
+    # Compatibility assets for initramfs verification. No animation uses these.
     sx, sy = find_split_xy(mask)
     quads = {
         "y": mask.crop((0, 0, sx, sy)),
@@ -490,26 +254,20 @@ def main() -> None:
         if qbox:
             qmask = qmask.crop(qbox)
         qmask_norm = qmask.resize((tile_px, tile_px), Image.LANCZOS)
-        base_tile = colorize_mask(qmask_norm, TILE_TINT)
-        sheen_tile = colorize_mask(qmask_norm, (255, 255, 255))
-        bloom = colorize_mask(qmask_norm, MAGENTA).filter(ImageFilter.GaussianBlur(8))
-        sheen_comp = Image.alpha_composite(bloom, sheen_tile)
-        save_png(base_tile, os.path.join(plymouth_out, f"tile-{key}.png"))
-        save_png(sheen_comp, os.path.join(plymouth_out, f"tile-{key}-sheen.png"))
-        save_png(morph_tile_sheet(qmask_norm, tile_px), os.path.join(plymouth_out, f"morph-{key}.png"))
+        tile = colorize_mask(qmask_norm, white)
+        for name in (f"tile-{key}", f"tile-{key}-sheen", f"morph-{key}"):
+            save_png(tile, os.path.join(plymouth_out, name + ".png"))
 
-    glow = Image.alpha_composite(radial_glow(512, MAGENTA, 0.28, 2.1), radial_glow(512, VIOLET, 0.42, 2.8))
-    save_png(glow, os.path.join(plymouth_out, "glow.png"))
-    save_png(radial_glow(360, VIOLET, 0.34, 3.2), os.path.join(plymouth_out, "glow-tight.png"))
-    save_png(background_picture(), os.path.join(plymouth_out, "background.png"))
+    for name in ("glow.png", "glow-tight.png"):
+        save_png(Image.new("RGBA", (1, 1)), os.path.join(plymouth_out, name))
     save_png(bullet_picture(), os.path.join(plymouth_out, "bullet.png"))
     save_png(field_picture(), os.path.join(plymouth_out, "field.png"))
 
     for n in RING_SIZES:
         save_png(ring_sheet(n), os.path.join(plymouth_out, f"ring-{n}.png"))
-        save_png(ring_track(n), os.path.join(plymouth_out, f"ring-{n}-track.png"))
+        save_png(Image.new("RGBA", (n, n)), os.path.join(plymouth_out, f"ring-{n}-track.png"))
 
-    print("Generated Yuno OS icons, custom wallpapers, SDDM/Lockscreen backdrops, and Windows->YUNO morph Plymouth sprites.")
+    print("Generated Yuno OS icons, custom wallpapers, SDDM/Lockscreen backdrops, and Plymouth dot sprites.")
 
 
 if __name__ == "__main__":

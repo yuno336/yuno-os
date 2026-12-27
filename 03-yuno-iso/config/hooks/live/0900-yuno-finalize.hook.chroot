@@ -48,6 +48,24 @@ if [[ -f /usr/share/yuno/sddm-face.png ]]; then
   cp -f /usr/share/yuno/sddm-face.png /etc/skel/.face.icon
 fi
 
+# Limit pruning to direct children of real preset directories.
+if [[ -d /usr/share/wallpapers && ! -L /usr/share/wallpapers ]]; then
+  find /usr/share/wallpapers -mindepth 1 -maxdepth 1 ! -name 'Yuno*' -exec rm -rf -- {} +
+fi
+if [[ -d /usr/share/sounds && ! -L /usr/share/sounds ]]; then
+  # Preserve standalone application sounds and the freedesktop fallback.
+  for theme in /usr/share/sounds/*; do
+    case "${theme##*/}" in yuno|freedesktop) continue ;; esac
+    if [[ -f "$theme/index.theme" ]]; then
+      rm -rf -- "$theme"
+    fi
+  done
+fi
+if [[ -d /usr/share/color-schemes && ! -L /usr/share/color-schemes ]]; then
+  find /usr/share/color-schemes -maxdepth 1 -name '*.colors' \
+    ! -name YunoNight.colors ! -name YunoDay.colors ! -type d -delete
+fi
+
 # Ensure Yuno Plymouth boot animation is active and baked into every initrd.
 if command -v plymouth-set-default-theme >/dev/null 2>&1 && [[ -f /usr/share/plymouth/themes/yuno/yuno.plymouth ]]; then
   plymouth-set-default-theme yuno || true

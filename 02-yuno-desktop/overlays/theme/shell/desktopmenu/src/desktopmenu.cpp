@@ -3,7 +3,14 @@
 #include "desktopmenu.h"
 #include "menumodel.h"
 
+#include <KConfigGroup>
 #include <KConfigLoader>
+#include <KSharedConfig>
+#include <Plasma/Corona>
+#include <QDBusInterface>
+#include <QDBusReply>
+#include <QTemporaryFile>
+#include <QTimer>
 #include <KDirNotify>
 #include <KIO/ApplicationLauncherJob>
 #include <KIO/CommandLauncherJob>
@@ -15,6 +22,7 @@
 #include <KTerminalLauncherJob>
 #include <Plasma/Containment>
 
+#include <QCoreApplication>
 #include <QAction>
 #include <QActionGroup>
 #include <QIcon>
@@ -132,6 +140,69 @@ static void fill(QMenu *menu, QList<QAction *> *flat, QObject *holder, const QLi
     }
 }
 
+static Plasma::Containment *trayFor(Plasma::Containment *panel)
+{
+    if (!panel)
+        return nullptr;
+    for (auto *applet : panel->applets()) {
+        const auto id = applet->config().readEntry("SystrayContainmentId", 0u);
+        if (id && panel->corona()) {
+            for (auto *box : panel->corona()->containments()) {
+                if (box->id() == id)
+                    return box;
+            }
+        }
+    }
+    return nullptr;
+}
+
+static const QString keyboardId = u"org.yuno.touchkeyboard"_s;
+
+static void arrangeWindows(const QString &mode)
+{
+    // Window geometry is owned by KWin on Wayland.
+    auto *file = new QTemporaryFile(QCoreApplication::instance());
+    if (!file->open()) {
+        delete file;
+        return;
+    }
+    file->write(QString::fromLatin1(R"JS(
+        const mode = "%1";
+        const windows = workspace.windowList().filter(w =>
+            w.normalWindow && w.resizeable && !w.skipTaskbar && !w.minimized &&
+            !w.fullScreen && w.output === workspace.activeScreen &&
+            (w.onAllDesktops || w.desktops.includes(workspace.currentDesktop)) &&
+            (!w.activities.length || w.activities.includes(workspace.currentActivity)));
+        windows.forEach((w, i) => {
+            const a = workspace.clientArea(KWin.MaximizeArea, w);
+            const n = windows.length;
+            const cols = mode === "side-by-side" ? n : 1;
+            const rows = mode === "stacked" ? n : 1;
+            const step = mode === "cascade" ? Math.min(30, Math.floor(Math.min(a.width, a.height) / (2 * n))) : 0;
+            const width = Math.floor(a.width / cols) - step * (n - 1);
+            const height = Math.floor(a.height / rows) - step * (n - 1);
+            w.setMaximize(false, false);
+            w.frameGeometry = {x: a.x + i * (cols > 1 ? width : step),
+                               y: a.y + i * (rows > 1 ? height : step), width, height};
+        });
+    )JS").arg(mode).toUtf8());
+    file->close();
+    QDBusInterface scripting(u"org.kde.KWin"_s, u"/Scripting"_s, u"org.kde.kwin.Scripting"_s);
+    const QString name = file->fileName();
+    const QDBusReply<int> result = scripting.call(u"loadScript"_s, name, name);
+    if (!result.isValid() || result.value() < 0) {
+        delete file;
+        return;
+    }
+    QDBusInterface script(u"org.kde.KWin"_s, u"/Scripting/Script%1"_s.arg(result.value()), u"org.kde.kwin.Script"_s);
+    script.asyncCall(u"run"_s);
+    QTimer::singleShot(3000, file, [file, name] {
+        QDBusInterface scripting(u"org.kde.KWin"_s, u"/Scripting"_s, u"org.kde.kwin.Scripting"_s);
+        scripting.asyncCall(u"unloadScript"_s, name);
+        file->deleteLater();
+    });
+}
+
 void DesktopMenu::build()
 {
     clear();
@@ -142,6 +213,7 @@ void DesktopMenu::build()
     const auto folder = YunoMenu::FolderSettings::fromMap(folderValues());
     const QList<YunoMenu::Entry> entries = YunoMenu::entries(kind, folder);
 
+    const KConfigGroup bar(KSharedConfig::openConfig(u"yunoshellrc"_s, KConfig::CascadeConfig), "Taskbar");
     std::function<QAction *(const YunoMenu::Entry &)> make = [&](const YunoMenu::Entry &e) -> QAction * {
         if (e.separator) {
             auto *sep = new QAction(m_holder);
@@ -165,6 +237,18 @@ void DesktopMenu::build()
         a->setCheckable(e.checkable);
         a->setChecked(e.checked);
         a->setEnabled(e.enabled);
+        if (e.id.startsWith(u"search-"_s)) {
+            a->setChecked(e.id.mid(7) == bar.readEntry("Search", u"box"_s));
+        } else if (e.id == u"task-view"_s) {
+            a->setChecked(bar.readEntry("TaskView", true));
+        } else if (e.id == u"touch-keyboard"_s) {
+            auto *tray = trayFor(c);
+            a->setEnabled(tray != nullptr);
+            a->setChecked(tray && tray->config().group("General").readEntry("shownItems", QStringList()).contains(keyboardId));
+        } else if (e.id == u"lock-taskbar"_s) {
+            a->setChecked(c->immutability() != Plasma::Types::Mutable);
+            a->setEnabled(c->immutability() != Plasma::Types::SystemImmutable);
+        }
         a->setData(YunoMenu::settingsPageFor(e.id));
         if (!e.children.isEmpty()) {
             auto *sub = new QMenu();
@@ -200,6 +284,57 @@ void DesktopMenu::trigger(const QString &id)
     const QVariantMap changes = YunoMenu::changesFor(id, folder);
     if (!changes.isEmpty()) {
         applyFolderValues(changes);
+        return;
+    }
+
+    if (id.startsWith(u"search-"_s) || id == u"task-view"_s) {
+        KConfigGroup bar(KSharedConfig::openConfig(u"yunoshellrc"_s, KConfig::CascadeConfig), "Taskbar");
+        if (id == u"task-view"_s)
+            bar.writeEntry("TaskView", !bar.readEntry("TaskView", true), KConfig::Notify);
+        else
+            bar.writeEntry("Search", id.mid(7), KConfig::Notify);
+        bar.sync();
+        return;
+    }
+    if (id == u"lock-taskbar"_s) {
+        auto *panel = containment();
+        if (panel && panel->immutability() != Plasma::Types::SystemImmutable)
+            panel->setImmutability(panel->immutability() == Plasma::Types::Mutable ? Plasma::Types::UserImmutable : Plasma::Types::Mutable);
+        return;
+    }
+    if (id == u"touch-keyboard"_s) {
+        if (auto *tray = trayFor(containment())) {
+            auto group = tray->config().group("General");
+            auto shown = group.readEntry("shownItems", QStringList());
+            auto hidden = group.readEntry("hiddenItems", QStringList());
+            const bool wasShown = shown.removeAll(keyboardId) > 0;
+            hidden.removeAll(keyboardId);
+            (wasShown ? hidden : shown).append(keyboardId);
+            group.writeEntry("hiddenItems", hidden, KConfig::Notify);
+            group.writeEntry("shownItems", shown, KConfig::Notify);
+            group.sync();
+            if (auto *scheme = tray->configScheme()) {
+                if (auto *item = scheme->findItemByName(u"hiddenItems"_s))
+                    item->setProperty(hidden);
+                if (auto *item = scheme->findItemByName(u"shownItems"_s))
+                    item->setProperty(shown);
+                scheme->save();
+            }
+            Q_EMIT tray->configNeedsSaving();
+        }
+        return;
+    }
+    if (id == u"cascade"_s || id == u"stacked"_s || id == u"side-by-side"_s) {
+        arrangeWindows(id);
+        return;
+    }
+    if (id == u"show-desktop"_s) {
+        QDBusInterface kwin(u"org.kde.KWin"_s, u"/KWin"_s, u"org.kde.KWin"_s);
+        kwin.asyncCall(u"showDesktop"_s, true);
+        return;
+    }
+    if (id == u"toolbar-desktop"_s) {
+        startJob(new KIO::CommandLauncherJob(u"dolphin"_s, QStringList{localFolder()}));
         return;
     }
 

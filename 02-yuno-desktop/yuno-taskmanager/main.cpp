@@ -7,29 +7,29 @@ QWidget *performancePage(Monitor &,std::function<void()> &);
 class ProcessHeader : public QHeaderView {
 public:
     explicit ProcessHeader(QWidget *parent) : QHeaderView(Qt::Horizontal,parent) {
-        setFixedHeight(50);
+        setFixedHeight(54);
         setSectionsClickable(true);
         setHighlightSections(false);
     }
     void paintSection(QPainter *p,const QRect &r,int col) const override {
         p->save();
         p->setClipRect(r);
-        p->fillRect(r,QColor("#202020"));
-        p->setPen(QColor("#2D2D2D"));
+        p->fillRect(r,QColor("#242424"));
+        p->setPen(QColor("#323232"));
         p->drawLine(r.topRight(),r.bottomRight());
         p->drawLine(r.bottomLeft(),r.bottomRight());
         QString text=model()->headerData(col,Qt::Horizontal).toString();
-        QRect cell=r.adjusted(8,2,-8,-4);
+        QRect cell=r.adjusted(10,5,-10,-6);
         QFont f=font();
         if (col>=2) {
             f.setPixelSize(18);
-            f.setBold(true);
+            f.setWeight(QFont::DemiBold);
             p->setFont(f);
             p->setPen(Qt::white);
-            p->drawText(cell,Qt::AlignRight|Qt::AlignTop,text.section('\n',0,0));
+            p->drawText(QRect(cell.x(),cell.y(),cell.width(),24),Qt::AlignRight|Qt::AlignVCenter,text.section('\n',0,0));
         }
         if (isSortIndicatorShown() && sortIndicatorSection()==col) {
-            int x=cell.left()+4, y=r.top()+11;
+            int x=cell.left()+4, y=r.top()+16;
             int dy=sortIndicatorOrder()==Qt::AscendingOrder ? 2 : -2;
             p->setPen(QColor("#70BFFF"));
             p->drawLine(x-4,y+dy,x,y-dy);
@@ -49,29 +49,28 @@ class ProcessCells : public QStyledItemDelegate {
 public:
     using QStyledItemDelegate::QStyledItemDelegate;
     QSize sizeHint(const QStyleOptionViewItem &o,const QModelIndex &i) const override {
-        return {QStyledItemDelegate::sizeHint(o,i).width()+16,24};
+        return {QStyledItemDelegate::sizeHint(o,i).width()+20,28};
     }
     void paint(QPainter *p,const QStyleOptionViewItem &o,const QModelIndex &i) const override {
         p->save();
         const QRect r=o.rect;
         p->setClipRect(r);
-        p->fillRect(r,QColor("#191919"));
+        p->fillRect(r,QColor("#1A1A1A"));
         if (o.state & QStyle::State_Selected)
-            p->fillRect(r,QColor(o.state & QStyle::State_Active ? "#0078D7" : "#333333"));
+            p->fillRect(r,QColor(o.state & QStyle::State_Active ? "#0078D7" : "#323232"));
         else
             p->fillRect(r,i.data(Qt::BackgroundRole).value<QBrush>());
-        p->setPen(QColor("#2D2D2D"));
+        p->setPen(QColor("#323232"));
         p->drawLine(r.topRight(),r.bottomRight());
-        p->drawLine(r.bottomLeft(),r.bottomRight());
-        QRect cell=r.adjusted(8,0,-8,0);
+        QRect cell=r.adjusted(10,0,-10,0);
         if (i.column()==0) {
-            i.data(Qt::DecorationRole).value<QIcon>().paint(p,cell.left(),r.top()+4,16,16);
+            i.data(Qt::DecorationRole).value<QIcon>().paint(p,cell.left(),r.top()+6,16,16);
             cell.adjust(22,0,0,0);
         }
         p->setPen(Qt::white);
-        p->setFont(o.font);
+        p->setFont(i.column()>=2 ? i.data(Qt::FontRole).value<QFont>() : o.font);
         p->drawText(cell,Qt::AlignVCenter|(i.column()>=2 ? Qt::AlignRight : Qt::AlignLeft),
-                    o.fontMetrics.elidedText(i.data().toString(),Qt::ElideRight,cell.width()));
+                    p->fontMetrics().elidedText(i.data().toString(),Qt::ElideRight,cell.width()));
         p->restore();
     }
 };
@@ -88,17 +87,14 @@ public:
     void metric(int col,double value,double fraction=-1) {
         setData(col,Qt::UserRole,value);
         setTextAlignment(col,Qt::AlignRight|Qt::AlignVCenter);
-        if (fraction<0.01) return;
-        fraction=qMin(1.,fraction);
-        QColor tint;
-        if (fraction<0.5) {
-            tint=QColor(196,130,14);
-            tint.setAlphaF(0.18+0.16*(fraction-0.01)/0.49);
-        } else {
-            tint=QColor(218,99,10);
-            tint.setAlphaF(0.45+0.23*(fraction-0.5)/0.5);
-        }
-        setBackground(col,tint);
+        static const QFont numbers=[] {
+            QFont f=QFontDatabase::systemFont(QFontDatabase::FixedFont);
+            f.setPixelSize(13);
+            return f;
+        }();
+        setFont(col,numbers);
+        if (fraction>0 && !text(col).startsWith("0.0 ") && text(col)!="0.0%")
+            setBackground(col,QColor(fraction<0.1 ? "#2B2314" : fraction<0.4 ? "#4A3410" : "#7A4B0B"));
     }
 };
 
@@ -115,6 +111,45 @@ static QMap<QString,QString> desktopKeys(const QStringList &lines) {
             result[line.section('=',0,0).trimmed()]=line.section('=',1).trimmed();
     }
     return result;
+}
+
+static QIcon appIcon(const QString &name) {
+    static const QIcon fallback=[] {
+        QPixmap tile(32,32);
+        tile.fill(Qt::transparent);
+        QPainter p(&tile);
+        p.fillRect(2,4,28,24,QColor("#A6ADB5"));
+        p.fillRect(5,11,22,14,QColor("#34383C"));
+        p.end();
+        tile.setDevicePixelRatio(2);
+        return QIcon(tile);
+    }();
+    if (name.isEmpty() || name=="image-missing" || name=="dialog-warning") return fallback;
+    QIcon icon=QDir::isAbsolutePath(name) ? QIcon(name) : QIcon::fromTheme(name);
+    return icon.pixmap(16,16).isNull() ? fallback : icon;
+}
+
+static QIcon processIcon(const QString &name) {
+    static const auto icons=[] {
+        QHash<QString,QString> result;
+        for (const auto &dir : QStandardPaths::standardLocations(QStandardPaths::ApplicationsLocation)) {
+            QDirIterator files(dir,{"*.desktop"},QDir::Files,QDirIterator::Subdirectories);
+            while (files.hasNext()) {
+                const auto keys=desktopKeys(readText(files.next()).split('\n'));
+                if (keys.value("Icon").isEmpty() || keys.value("Type")!="Application") continue;
+                const auto args=QProcess::splitCommand(keys.value("Exec"));
+                const QString exe=QFileInfo(args.value(0)).fileName();
+                if (!exe.isEmpty() && exe!="env" && exe!="sh" && exe!="flatpak" && !result.contains(exe))
+                    result.insert(exe,keys.value("Icon"));
+            }
+        }
+        return result;
+    }();
+    static QCache<QString,QIcon> cache(512);
+    if (auto icon=cache.object(name)) return *icon;
+    auto icon=appIcon(icons.value(name,name.contains('/') ? QString() : name));
+    cache.insert(name,new QIcon(icon));
+    return icon;
 }
 
 class TaskManager : public QMainWindow {
@@ -134,9 +169,11 @@ class TaskManager : public QMainWindow {
         auto t=new QTreeWidget;
         if (title=="Processes") {
             t->setHeader(new ProcessHeader(t));
+            t->header()->setSectionsMovable(false);
             t->header()->setMinimumSectionSize(100);
             t->setItemDelegate(new ProcessCells(t));
         }
+        t->setIconSize({16,16});
         t->setRootIsDecorated(false);
         t->setUniformRowHeights(true);
         t->setHeaderLabels(headers);
@@ -159,7 +196,8 @@ class TaskManager : public QMainWindow {
         auto current=tabs->currentWidget();
         auto item=selected();
         action->setVisible(current==startup || current==procs || current==details);
-        action->setEnabled(item);
+        const int pid=item ? item->data(0,Qt::UserRole+2).toInt() : 0;
+        action->setEnabled(item && (current==startup || (pid>1 && pid!=getpid())));
         action->setText(current==startup ? (item && item->text(2)=="Disabled" ? "Enable" : "Disable") : "End task");
     }
     void refreshTable(QTreeWidget *t,const std::function<void()> &populate) {
@@ -201,13 +239,13 @@ class TaskManager : public QMainWindow {
                     row->metric(4,p.disk,qMax(0.,monitor.disk)/100*qMax(0.,p.disk)/qMax(1.,totalIo));
                     row->metric(5,-1,0);
                     row->setToolTip(5,"Linux does not expose network throughput per PID in procfs.");
-                    row->setIcon(0,QIcon::fromTheme("application-x-executable"));
                 } else {
                     row=new Row(t,{p.name,pid,p.state,p.user,percent(p.cpu),mb(p.privateBytes),p.command});
                     row->metric(1,p.pid);
                     row->metric(4,p.cpu);
                     row->metric(5,p.privateBytes);
                 }
+                row->setIcon(0,processIcon(p.name));
                 row->setToolTip(0,Qt::convertFromPlainText(p.command+"\nPID "+pid));
                 row->setData(0,Qt::UserRole+1,pid+":"+QString::number(p.start));
                 row->setData(0,Qt::UserRole+2,p.pid);
@@ -224,6 +262,7 @@ class TaskManager : public QMainWindow {
                 row->metric(1,t==users ? a.cpu : a.seconds);
                 row->metric(2,a.memory);
                 if (t==history) {
+                    row->setIcon(0,processIcon(it.key()));
                     row->setText(3,a.hasIo ? mb(a.bytes) : "—");
                     row->metric(3,a.bytes);
                 }
@@ -241,7 +280,7 @@ class TaskManager : public QMainWindow {
                 QString publisher=keys.value("X-GNOME-Autostart-Provider",keys.value("X-KDE-PluginInfo-Author","—"));
                 auto row=new Row(startup,{keys.value("Name",it.key()),publisher,
                     keys["Hidden"].toLower()=="true" ? "Disabled" : "Enabled"});
-                row->setIcon(0,QIcon::fromTheme(keys["Icon"]));
+                row->setIcon(0,appIcon(keys["Icon"]));
                 row->setData(0,Qt::UserRole+1,it.key());
                 row->setData(0,Qt::UserRole+2,it.value());
             }
@@ -392,13 +431,13 @@ public:
         auto layout=new QVBoxLayout(body);
         layout->setContentsMargins(0,0,0,0);
         layout->addWidget(tabs);
-        procs=table("Processes",{"Name","Status","CPU","Memory","Disk","Network"},{236,120,108,108,108,108});
+        procs=table("Processes",{"Name","Status","CPU","Memory","Disk","Network"},{280,124,106,128,138,112});
         tabs->addTab(performancePage(monitor,draw),"Performance");
         history=table("App history",{"Name","CPU time","Current memory","Disk I/O"},{235,125,150,130});
         startup=table("Startup",{"Name","Publisher","Status"},{260,215,120});
         users=table("Users",{"User","CPU","Memory"},{230,100,120});
-        details=table("Details",{"Name","PID","Status","User name","CPU","Memory (active private working set)","Description"},{170,70,90,110,70,245,370});
-        services=table("Services",{"Name","PID","Description","Status","Startup type"},{245,65,360,110,120});
+        details=table("Details",{"Name","PID","Status","User name","CPU","Private memory","Description"},{190,90,104,120,94,170,272});
+        services=table("Services",{"Name","PID","Description","Status","Startup type"},{260,90,360,114,140});
         initServices();
         auto footer=new QHBoxLayout;
         layout->setSpacing(0);
@@ -461,8 +500,8 @@ int main(int argc,char **argv) {
     app.setDesktopFileName("org.yuno.taskmanager");
     app.setStyle("Fusion");
     QPalette dark;
-    dark.setColor(QPalette::Window,QColor("#191919"));
-    dark.setColor(QPalette::Base,QColor("#191919"));
+    dark.setColor(QPalette::Window,QColor("#1A1A1A"));
+    dark.setColor(QPalette::Base,QColor("#1A1A1A"));
     dark.setColor(QPalette::Button,QColor("#2B2B2B"));
     dark.setColor(QPalette::Highlight,QColor("#0078D7"));
     for (auto role : {QPalette::Text,QPalette::WindowText,QPalette::ButtonText,QPalette::HighlightedText}) {
@@ -470,22 +509,27 @@ int main(int argc,char **argv) {
         dark.setColor(QPalette::Disabled,role,QColor("#9E9E9E"));
     }
     app.setPalette(dark);
+    QFont ui=app.font();
+    ui.setPixelSize(13);
+    app.setFont(ui);
     app.setStyleSheet(R"(
         QWidget {border-radius:0px;}
-        QTabWidget::pane {border:0; border-bottom:1px solid #333333;}
-        QTabBar::tab {background:#2B2B2B; border-top:2px solid transparent; padding:5px 10px;}
+        QTabWidget::pane {border:0; border-bottom:1px solid #323232;}
+        QMenuBar, QMenu, QTabWidget, QTabBar {background:#242424;}
+        QMenuBar::item:selected, QMenu::item:selected {background:#344657;}
+        QTabBar::tab {background:#242424; border:0; border-bottom:2px solid transparent; padding:7px 13px; color:#C3C7CB;}
         QTabBar::tab:!selected:hover, QPushButton:hover {background:#383838;}
-        QTabBar::tab:selected {background:#191919; border-top-color:#0078D7;}
+        QTabBar::tab:selected {color:white; border-bottom-color:#0078D7;}
         QTreeView {border:0; selection-background-color:#0078D7;}
-        QTreeView::item {height:23px; padding:0 8px; border-right:1px solid #2D2D2D; border-bottom:1px solid #2D2D2D;}
-        QTreeView::item:selected:!active {background:#333333;}
-        QHeaderView, QHeaderView::section {background:#202020; color:#BBBBBB;}
-        QHeaderView::section {padding:6px 8px; border:0; border-right:1px solid #2D2D2D; border-bottom:1px solid #2D2D2D;}
+        QTreeView::item {height:28px; padding:0 9px; border:0; border-right:1px solid #323232;}
+        QTreeView::item:selected:!active {background:#323232;}
+        QHeaderView, QHeaderView::section {background:#242424; color:#BBBBBB;}
+        QHeaderView::section {padding:6px 8px; border:0; border-right:1px solid #323232; border-bottom:1px solid #323232;}
         QPushButton {background:#2B2B2B; padding:4px 12px; border:1px solid #555555;}
         QPushButton:flat {background:transparent; border-color:transparent; padding:4px;}
         QPushButton:focus, QPushButton:hover {border-color:#0078D7;}
         QPushButton:pressed {background:#0078D7;}
-        QPushButton:disabled {color:#9E9E9E; background:#202020;}
+        QPushButton:disabled {color:#9E9E9E; background:#242424;}
     )");
     TaskManager window;
     window.show();

@@ -21,7 +21,6 @@ Item {
     implicitWidth: ShellSettings.windows10 ? tray.implicitWidth : vertical ? ShellTokens.buttonSize : glyphs.implicitWidth + 2 * 8
     implicitHeight: ShellSettings.windows10 ? tray.implicitHeight : vertical ? glyphs.implicitHeight + 2 * 8 : ShellTokens.buttonSize
 
-    Rectangle { anchors.fill: parent; visible: tray.visible; color: "#101010" }
     Grid {
         id: tray
         visible: ShellSettings.windows10

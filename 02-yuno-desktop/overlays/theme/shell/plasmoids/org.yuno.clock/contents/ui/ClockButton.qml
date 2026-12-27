@@ -55,12 +55,12 @@ T.AbstractButton {
                           : doNotDisturb ? i18nd("yuno_shell_clock", "Do not disturb is on") : ""
 
     background: Rectangle {
-        radius: ShellTokens.radiusButton
+        radius: 0
         color: clock.down ? ShellTokens.taskbarPressFill
              : clock.selected ? ShellTokens.taskbarSelectedFill
              : clock.hovered ? ShellTokens.taskbarHoverFill : "transparent"
         Behavior on color { ColorAnimation { duration: ShellTokens.durationFaster } }
-        FocusRing { radius: ShellTokens.radiusButton; target: clock }
+        FocusRing { radius: 0; target: clock }
     }
 
     contentItem: Item {

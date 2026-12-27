@@ -28,7 +28,7 @@ FocusScope {
         { id: "personalization", name: i18n("Personalization"), summary: i18n("Background, lock screen, colors"), page: "personalization/background" },
         { id: "apps", name: i18n("Apps"), summary: i18n("Uninstall, defaults, optional features"), page: "apps/installed" },
         { id: "time", name: i18n("Time & Language"), summary: i18n("Speech, region, date"), page: "time/date-time" },
-        { id: "accessibility", name: i18n("Ease of Access"), summary: i18n("Screen reader, magnifier, contrast"), page: "accessibility/text-size" }
+        { id: "accessibility", name: i18n("Ease of Access"), summary: i18n("Text size, visual effects, mouse pointer"), page: "accessibility/text-size" }
     ]
     readonly property var entries: shortcuts.map(item => {
         let target = item.page

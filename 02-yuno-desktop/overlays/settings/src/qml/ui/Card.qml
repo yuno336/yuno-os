@@ -18,7 +18,6 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Templates as T
-import org.kde.kirigami as Kirigami
 
 T.AbstractButton {
     id: card
@@ -150,14 +149,16 @@ T.AbstractButton {
     }
 
     contentItem: Item {
-        Kirigami.Icon {
+        SettingsIcon {
             id: icon
             x: card._place(Theme.cardIconLeft - card.leftPadding, width, parent.width)
             width: Theme.iconSize
             height: Theme.iconSize
             anchors.verticalCenter: header.verticalCenter
             visible: card.hasIcon
-            source: card.iconSource.toString() !== "" ? card.iconSource : card.iconName
+            glyphColor: card.showHover || card.showPressed ? "#FFFFFF" : "#D4D4D4"
+            source: card.iconName.startsWith("org.yuno.settings-") || !card.iconSource.toString()
+                    ? card.iconName : card.iconSource
             fallback: card.iconFallback
             opacity: card.enabled ? 1 : 0.4
         }

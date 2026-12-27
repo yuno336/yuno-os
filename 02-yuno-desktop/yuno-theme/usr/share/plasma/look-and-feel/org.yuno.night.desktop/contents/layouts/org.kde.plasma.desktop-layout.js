@@ -2,14 +2,19 @@
 var desktops = desktopsForActivity(currentActivity());
 for (var i = 0; i < desktops.length; i++) {
     var d = desktops[i];
+    d.currentConfigGroup = ["ActionPlugins", "1"];
+    d.writeConfig("RightButton;NoModifier", "org.yuno.desktopmenu");
     d.wallpaperPlugin = "org.kde.image";
     d.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
     d.writeConfig("Image", "file:///usr/share/wallpapers/Yuno/contents/images/3840x2160.png");
 }
 
+var plugins = ConfigFile("plasma-org.kde.plasma.desktop-appletsrc", "ActionPlugins");
+var desktopActions = ConfigFile(plugins, "0");
+desktopActions.writeEntry("RightButton;NoModifier", "org.yuno.desktopmenu");
+var actions = ConfigFile(plugins, "1");
+actions.writeEntry("RightButton;NoModifier", "org.yuno.desktopmenu");
 if (typeof fileExists === "function" && fileExists("/usr/share/yuno/taskbar/sync.js")) {
-    var actions = ConfigFile(ConfigFile("plasma-org.kde.plasma.desktop-appletsrc", "ActionPlugins"), "1");
-    actions.writeEntry("RightButton;NoModifier", "org.yuno.desktopmenu");
     actions.writeEntry("yuno-taskbar-pins", "org.yuno.taskbarpins");
 }
 

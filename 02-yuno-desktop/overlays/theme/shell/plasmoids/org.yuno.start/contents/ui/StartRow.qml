@@ -7,6 +7,7 @@
 // height side by side from the left edge, and the search box is a wide
 // square field ("Type here to search").
 import QtQuick
+import org.kde.kirigami as Kirigami
 import QtQuick.Templates as T
 import org.yuno.ui
 import org.yuno.shell
@@ -15,7 +16,6 @@ import "startlogic.js" as Logic
 
 Item {
     id: row
-    Rectangle { anchors.fill: parent; z: -1; visible: row.windows10; color: "#101010" }
 
     property var settings: ShellSettings
     property int leadingSpace: 0
@@ -99,18 +99,16 @@ Item {
 
             onClicked: row.startClicked()
 
-            // The installed logo is a coloured mark. Draw the classic white
-            // four panes on the button itself, outside PanelButton's press scale.
-            Grid {
+            Kirigami.Icon {
                 parent: startButton
                 objectName: "yuno-logo"
                 anchors.centerIn: parent
-                columns: 2
-                spacing: 2
-                Repeater {
-                    model: 4
-                    Rectangle { width: 8; height: 8; color: "#FFFFFF" }
-                }
+                source: "yuno-logo"
+                animated: false
+                isMask: true
+                color: "#FFFFFF"
+                width: 22
+                height: 22
             }
             TapHandler {
                 acceptedButtons: Qt.RightButton

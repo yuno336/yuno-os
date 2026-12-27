@@ -1,0 +1,18 @@
+{
+    "X-Plasma-API": "native",
+    "KPlugin": {
+        "Id": "org.yuno.desktopmenu",
+        "Authors": [
+            {
+                "Name": "Yuno OS"
+            }
+        ],
+        "Description": "The right-click menu of the desktop and the taskbar",
+        "Description[fr]": "Le menu du clic droit du Bureau et de la barre des tâches",
+        "Icon": "view-more-symbolic",
+        "License": "GPL-3.0-or-later",
+        "Name": "Yuno menu",
+        "Name[fr]": "Menu Yuno",
+        "Version": "1.0"
+    }
+}
