@@ -105,7 +105,7 @@ printf '==> Porting & rebranding UI, Shell & Style trees to Yuno OS\n'
 run_cmd python3 "${REPO_ROOT}/scripts/port-raye-ui.py" --src "${UPSTREAM_DIR}" --dst "${PORTED_DIR}"
 if [[ -d "${SCRIPT_DIR}/overlays/theme" ]]; then
   printf '==> Applying Yuno Win10 theme, shell & style overlays\n'
-  run_cmd cp -a "${SCRIPT_DIR}/overlays/theme/." "${PORTED_DIR}/"
+  run_cmd cp -a --remove-destination "${SCRIPT_DIR}/overlays/theme/." "${PORTED_DIR}/"
 fi
 if [[ "${DRY_RUN}" -eq 0 ]] && command -v msguniq >/dev/null 2>&1; then
   while IFS= read -r -d '' po_file; do
@@ -266,7 +266,7 @@ EOF
   python3 "${REPO_ROOT}/scripts/port-raye-apps.py" --target files --src "${FILES_UPSTREAM_DIR}" --dst "${FILES_PORTED_DIR}"
   if [[ -d "${SCRIPT_DIR}/overlays/files" ]]; then
     printf '==> Applying Yuno Win10 Explorer overlays\n'
-    cp -a "${SCRIPT_DIR}/overlays/files/." "${FILES_PORTED_DIR}/"
+    cp -a --remove-destination "${SCRIPT_DIR}/overlays/files/." "${FILES_PORTED_DIR}/"
   fi
   dedup_po_files "${FILES_PORTED_DIR}"
   mkdir -p "${STAGE_FILES}/DEBIAN"
@@ -305,7 +305,7 @@ EOF
   python3 "${REPO_ROOT}/scripts/port-raye-apps.py" --target settings --src "${SETTINGS_UPSTREAM_DIR}" --dst "${SETTINGS_PORTED_DIR}"
   if [[ -d "${SCRIPT_DIR}/overlays/settings" ]]; then
     printf '==> Applying Yuno Win10 Settings overlays\n'
-    cp -a "${SCRIPT_DIR}/overlays/settings/." "${SETTINGS_PORTED_DIR}/"
+    cp -a --remove-destination "${SCRIPT_DIR}/overlays/settings/." "${SETTINGS_PORTED_DIR}/"
   fi
   dedup_po_files "${SETTINGS_PORTED_DIR}"
   mkdir -p "${STAGE_SETTINGS}/DEBIAN"
