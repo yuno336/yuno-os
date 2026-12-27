@@ -1,0 +1,81 @@
+/*
+ * SPDX-FileCopyrightText: 2026 yuno-os
+ *
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ */
+
+// The Yuno colour table, Night and Day, as the theme writes it into
+// org.yuno.ui (theme: tokens/yuno-tokens.json, qml/org/yuno/ui/Tokens.qml).
+// Names are the QML names. Values are 0xAARRGGBB: a colour with alpha is
+// drawn over the surface below it; "Solid" is the opaque value KDE stores.
+// The accent shades are not here: they follow the user's accent (tokens.cpp).
+//
+// test_ui_tokens compares this table with org.yuno.ui whenever that module
+// is installed, so a change in the theme shows up as a failing test here.
+
+// YUNO_TOKEN(name, night, day)
+YUNO_TOKEN(acrylicTaskbar, 0xff2b2b2b, 0xdbf5f4f7)
+YUNO_TOKEN(acrylicTaskbarSolid, 0xff2b2b2b, 0xfff5f4f7)
+YUNO_TOKEN(acrylicTint, 0xff2b2b2b, 0xd1fafafb)
+YUNO_TOKEN(acrylicTintSolid, 0xff2b2b2b, 0xfff9f9fa)
+YUNO_TOKEN(bgBase, 0xff191919, 0xfff5f4f7)
+YUNO_TOKEN(bgCard, 0xff2b2b2b, 0xd9ffffff)
+YUNO_TOKEN(bgCardSolid, 0xff2b2b2b, 0xffffffff)
+YUNO_TOKEN(bgCardHover, 0xff333333, 0xfff7f7f9)
+YUNO_TOKEN(bgCardHoverSolid, 0xff333333, 0xfff7f7f9)
+YUNO_TOKEN(bgLayer, 0xff202020, 0x99ffffff)
+YUNO_TOKEN(bgLayerSolid, 0xff191919, 0xfffbfbfc)
+YUNO_TOKEN(bgQuarternary, 0xff2b2b2b, 0xffffffff)
+YUNO_TOKEN(bgSecondary, 0xff202020, 0xffeeedf1)
+YUNO_TOKEN(bgSmoke, 0x73000000, 0x4c17151c)
+YUNO_TOKEN(bgSmokeSolid, 0xff0b0a0d, 0xffb2b1b5)
+YUNO_TOKEN(bgTertiary, 0xff202020, 0xfffafafb)
+YUNO_TOKEN(bgTooltip, 0xff2b2b2b, 0xffffffff)
+YUNO_TOKEN(captionClose, 0xffe5334f, 0xffe5334f)
+YUNO_TOKEN(captionClosePressed, 0xffc22a44, 0xffc22a44)
+YUNO_TOKEN(edgeLit, 0x1fffffff, 0x1fffffff)
+YUNO_TOKEN(edgeLitSolid, 0xff302f34, 0xfff6f5f8)
+YUNO_TOKEN(fillControl, 0xff2b2b2b, 0xd9ffffff)
+YUNO_TOKEN(fillControlSolid, 0xff2b2b2b, 0xfffdfdfd)
+YUNO_TOKEN(fillControlDisabled, 0xff202020, 0xfff2f1f4)
+YUNO_TOKEN(fillControlHover, 0xff333333, 0xfff7f7f9)
+YUNO_TOKEN(fillControlHoverSolid, 0xff333333, 0xfff7f7f9)
+YUNO_TOKEN(fillControlPressed, 0xff2b2b2b, 0xfff2f1f4)
+YUNO_TOKEN(fillControlPressedSolid, 0xff2b2b2b, 0xfff2f1f4)
+YUNO_TOKEN(fillInputActive, 0xff191919, 0xffffffff)
+YUNO_TOKEN(fillSubtleHover, 0xff333333, 0x0a17151c)
+YUNO_TOKEN(fillSubtleHoverSolid, 0xff333333, 0xffecebee)
+YUNO_TOKEN(fillSubtlePressed, 0xff404040, 0x0617151c)
+YUNO_TOKEN(fillSubtlePressedSolid, 0xff404040, 0xffefeef2)
+YUNO_TOKEN(fillSubtleSelectedSolid, 0xff404040, 0xffe8e7ea)
+YUNO_TOKEN(focusInner, 0xb2000000, 0xb2ffffff)
+YUNO_TOKEN(focusInnerSolid, 0xff060607, 0xfffcfcfd)
+YUNO_TOKEN(focusOuter, 0xfff1f0f4, 0xff17151c)
+YUNO_TOKEN(glow, 0x387b3cff, 0x247b3cff)
+YUNO_TOKEN(glowSolid, 0xff2b1c4b, 0xffe4daf8)
+YUNO_TOKEN(linkVisited, 0xffd3a6ff, 0xff8a35c8)
+YUNO_TOKEN(selectionInactive, 0xfff0eaff, 0xfff0eaff)
+YUNO_TOKEN(selectionNegative, 0xffffe8ec, 0xffffe8ec)
+YUNO_TOKEN(selectionNeutral, 0xffffebc0, 0xffffebc0)
+YUNO_TOKEN(selectionPositive, 0xffcff6e0, 0xffcff6e0)
+YUNO_TOKEN(selectionVisited, 0xfff2eaff, 0xfff2eaff)
+YUNO_TOKEN(shadow, 0xff000000, 0xff17151c)
+YUNO_TOKEN(statusCaution, 0xffffc857, 0xff945e00)
+YUNO_TOKEN(statusCritical, 0xffff6b85, 0xffc4264b)
+YUNO_TOKEN(statusInfo, 0xff8fb8ff, 0xff2f5fc9)
+YUNO_TOKEN(statusSuccess, 0xff5fe0a1, 0xff0e7a47)
+YUNO_TOKEN(strokeCard, 0x33000000, 0x1217151c)
+YUNO_TOKEN(strokeCardSolid, 0xff100f13, 0xffe5e4e8)
+YUNO_TOKEN(strokeControl, 0xff606060, 0x1417151c)
+YUNO_TOKEN(strokeControlSolid, 0xff606060, 0xffe1e0e4)
+YUNO_TOKEN(strokeControlBottom, 0xff606060, 0x2917151c)
+YUNO_TOKEN(strokeControlBottomSolid, 0xff606060, 0xffcfcdd4)
+YUNO_TOKEN(strokeDivider, 0xff333333, 0x1417151c)
+YUNO_TOKEN(strokeDividerSolid, 0xff333333, 0xffe3e2e5)
+YUNO_TOKEN(strokeStrong, 0xff8b8893, 0xff85828d)
+YUNO_TOKEN(strokeSurface, 0x17ffffff, 0x1a17151c)
+YUNO_TOKEN(strokeSurfaceSolid, 0xff29282d, 0xffdfdee1)
+YUNO_TOKEN(textDisabled, 0xff5d5b64, 0xffaaa8b0)
+YUNO_TOKEN(textPrimary, 0xffffffff, 0xff17151c)
+YUNO_TOKEN(textSecondary, 0xffa6a6a6, 0xff54525b)
+YUNO_TOKEN(textTertiary, 0xffa6a6a6, 0xff6c6975)

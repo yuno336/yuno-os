@@ -103,6 +103,10 @@ fi
 # 2. Port & completely rebrand upstream sources -> Yuno OS (Zero Raye traces)
 printf '==> Porting & rebranding UI, Shell & Style trees to Yuno OS\n'
 run_cmd python3 "${REPO_ROOT}/scripts/port-raye-ui.py" --src "${UPSTREAM_DIR}" --dst "${PORTED_DIR}"
+if [[ -d "${SCRIPT_DIR}/overlays/theme" ]]; then
+  printf '==> Applying Yuno Win10 theme, shell & style overlays\n'
+  run_cmd cp -a "${SCRIPT_DIR}/overlays/theme/." "${PORTED_DIR}/"
+fi
 if [[ "${DRY_RUN}" -eq 0 ]] && command -v msguniq >/dev/null 2>&1; then
   while IFS= read -r -d '' po_file; do
     msguniq --use-first -o "${po_file}" "${po_file}"
@@ -115,6 +119,8 @@ STAGE_SHELL="${WORK_DIR}/stage-yuno-shell"
 STAGE_ARCHIVE="${WORK_DIR}/stage-yuno-archive"
 STAGE_FILES="${WORK_DIR}/stage-yuno-files"
 STAGE_SETTINGS="${WORK_DIR}/stage-yuno-settings"
+STAGE_TASKMGR="${WORK_DIR}/stage-yuno-taskmanager"
+STAGE_DISKMGR="${WORK_DIR}/stage-yuno-diskmanager"
 STAGE_PLYMOUTH="${WORK_DIR}/stage-plymouth-theme-yuno"
 STAGE_PLASMA_UI="${WORK_DIR}/stage-yuno-plasma-ui"
 BUILD_ROOT="${WORK_DIR}/cmake-build"
@@ -181,7 +187,7 @@ build_cmake_tree() {
 }
 
 if [[ "${DRY_RUN}" -eq 0 ]]; then
-  rm -rf "${STAGE_THEME}" "${STAGE_STYLE}" "${STAGE_SHELL}" "${STAGE_ARCHIVE}" "${STAGE_FILES}" "${STAGE_SETTINGS}" "${STAGE_PLYMOUTH}" "${STAGE_PLASMA_UI}" "${BUILD_ROOT}"
+  rm -rf "${STAGE_THEME}" "${STAGE_STYLE}" "${STAGE_SHELL}" "${STAGE_ARCHIVE}" "${STAGE_FILES}" "${STAGE_SETTINGS}" "${STAGE_TASKMGR}" "${STAGE_DISKMGR}" "${STAGE_PLYMOUTH}" "${STAGE_PLASMA_UI}" "${BUILD_ROOT}"
   DEB_ARCH="$(dpkg --print-architecture)"
 
   # 3. Compile yuno-style (qml/ org.yuno.ui + org.yuno.ui.effects, style/ yuno6 + KDecoration3)
@@ -258,6 +264,10 @@ EOF
   # 4c. Compile yuno-files (Yuno Explorer, replacing Dolphin cleanly)
   fetch_pinned_repo "${FILES_REPO_URL}" "${FILES_COMMIT}" "${FILES_UPSTREAM_DIR}"
   python3 "${REPO_ROOT}/scripts/port-raye-apps.py" --target files --src "${FILES_UPSTREAM_DIR}" --dst "${FILES_PORTED_DIR}"
+  if [[ -d "${SCRIPT_DIR}/overlays/files" ]]; then
+    printf '==> Applying Yuno Win10 Explorer overlays\n'
+    cp -a "${SCRIPT_DIR}/overlays/files/." "${FILES_PORTED_DIR}/"
+  fi
   dedup_po_files "${FILES_PORTED_DIR}"
   mkdir -p "${STAGE_FILES}/DEBIAN"
   build_cmake_tree "files" "${FILES_PORTED_DIR}" "${STAGE_FILES}" "-DCMAKE_DISABLE_FIND_PACKAGE_KF6DocTools=ON"
@@ -293,6 +303,10 @@ EOF
   # 4d. Compile yuno-settings (Yuno Settings app + systemsettings/kcmshell6 relay)
   fetch_pinned_repo "${SETTINGS_REPO_URL}" "${SETTINGS_COMMIT}" "${SETTINGS_UPSTREAM_DIR}"
   python3 "${REPO_ROOT}/scripts/port-raye-apps.py" --target settings --src "${SETTINGS_UPSTREAM_DIR}" --dst "${SETTINGS_PORTED_DIR}"
+  if [[ -d "${SCRIPT_DIR}/overlays/settings" ]]; then
+    printf '==> Applying Yuno Win10 Settings overlays\n'
+    cp -a "${SCRIPT_DIR}/overlays/settings/." "${SETTINGS_PORTED_DIR}/"
+  fi
   dedup_po_files "${SETTINGS_PORTED_DIR}"
   mkdir -p "${STAGE_SETTINGS}/DEBIAN"
   build_cmake_tree "settings" "${SETTINGS_PORTED_DIR}" "${STAGE_SETTINGS}"
@@ -327,6 +341,43 @@ EOF
 
   # Run built-in QML load smoke test on compiled yuno-settings binary
   QT_QPA_PLATFORM=offscreen "${STAGE_SETTINGS}/usr/bin/yuno-settings" --check-qml || true
+
+  # 4e. Compile yuno-taskmanager & yuno-diskmanager (Win10 utilities)
+  if [[ -f "${SCRIPT_DIR}/yuno-taskmanager/CMakeLists.txt" ]]; then
+    mkdir -p "${STAGE_TASKMGR}/DEBIAN"
+    build_cmake_tree "taskmanager" "${SCRIPT_DIR}/yuno-taskmanager" "${STAGE_TASKMGR}"
+    TASKMGR_SHLIBS="$(gen_shlibdeps "${STAGE_TASKMGR}")"
+    cat <<EOF > "${STAGE_TASKMGR}/DEBIAN/control"
+Package: yuno-taskmanager
+Version: 0.2.0
+Section: utils
+Priority: optional
+Architecture: ${DEB_ARCH}
+Maintainer: Yuno OS <noreply@example.invalid>
+Depends: yuno-style, ${TASKMGR_SHLIBS}
+Description: Yuno OS Windows 10 style Task Manager
+ Multi-tab system monitor with Processes, Performance graphs, Startup apps,
+ Users, Details, and systemd Services tabs.
+EOF
+  fi
+
+  if [[ -f "${SCRIPT_DIR}/yuno-diskmanager/CMakeLists.txt" ]]; then
+    mkdir -p "${STAGE_DISKMGR}/DEBIAN"
+    build_cmake_tree "diskmanager" "${SCRIPT_DIR}/yuno-diskmanager" "${STAGE_DISKMGR}"
+    DISKMGR_SHLIBS="$(gen_shlibdeps "${STAGE_DISKMGR}")"
+    cat <<EOF > "${STAGE_DISKMGR}/DEBIAN/control"
+Package: yuno-diskmanager
+Version: 0.2.0
+Section: admin
+Priority: optional
+Architecture: ${DEB_ARCH}
+Maintainer: Yuno OS <noreply@example.invalid>
+Depends: yuno-style, util-linux, e2fsprogs, dosfstools, ${DISKMGR_SHLIBS}
+Description: Yuno OS Windows 10 style Disk Management utility
+ Displays physical disks, partition layout bars, filesystem types, mount
+ points, and volume capacity/free space statistics.
+EOF
+  fi
 
   # 5. Stage yuno-theme (lookandfeel Night/Day, desktoptheme, icons, cursors, sounds, SDDM, Lockscreen, KWin, GRUB)
   DEB_MULTIARCH="$(dpkg-architecture -qDEB_HOST_MULTIARCH 2>/dev/null || echo 'x86_64-linux-gnu')"
@@ -515,6 +566,16 @@ if [[ "${DRY_RUN}" -eq 0 ]]; then
 
   printf '==> Building yuno-settings -> %s/yuno-settings.deb\n' "${OUT_DIR}"
   dpkg-deb --root-owner-group --build "${STAGE_SETTINGS}" "${OUT_DIR}/yuno-settings.deb"
+
+  if [[ -d "${STAGE_TASKMGR}/DEBIAN" ]]; then
+    printf '==> Building yuno-taskmanager -> %s/yuno-taskmanager.deb\n' "${OUT_DIR}"
+    dpkg-deb --root-owner-group --build "${STAGE_TASKMGR}" "${OUT_DIR}/yuno-taskmanager.deb"
+  fi
+
+  if [[ -d "${STAGE_DISKMGR}/DEBIAN" ]]; then
+    printf '==> Building yuno-diskmanager -> %s/yuno-diskmanager.deb\n' "${OUT_DIR}"
+    dpkg-deb --root-owner-group --build "${STAGE_DISKMGR}" "${OUT_DIR}/yuno-diskmanager.deb"
+  fi
 
   printf '==> Building yuno-theme -> %s/yuno-theme.deb\n' "${OUT_DIR}"
   dpkg-deb --root-owner-group --build "${STAGE_THEME}" "${OUT_DIR}/yuno-theme.deb"

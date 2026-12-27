@@ -20,6 +20,8 @@ cursorSize=24
 [kwinrc][org.kde.kdecoration2]
 library=org.yuno.decoration
 theme=Yuno
+BorderSizeAuto=false
+BorderSize=Tiny
 ButtonsOnLeft=
 ButtonsOnRight=IAX
 

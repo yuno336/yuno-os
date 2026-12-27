@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Disk Management
+Comment=Yuno OS Disk Management
+Exec=/usr/bin/yuno-diskmanager
+Icon=drive-harddisk
+Terminal=false
+Categories=System;Utility;

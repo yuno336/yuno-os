@@ -138,6 +138,8 @@ yuno-shell
 yuno-archive
 yuno-files
 yuno-settings
+yuno-taskmanager
+yuno-diskmanager
 yuno-theme
 yuno-plasma-ui
 plymouth-theme-yuno

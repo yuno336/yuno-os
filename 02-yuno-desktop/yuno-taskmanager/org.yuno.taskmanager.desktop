@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Task Manager
+Comment=Yuno OS Task Manager
+Exec=/usr/bin/yuno-taskmanager
+Icon=utilities-system-monitor
+Terminal=false
+Categories=System;Utility;

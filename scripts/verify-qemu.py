@@ -174,6 +174,7 @@ class SerialMonitor:
                 "pgrep -x plasmashell >/dev/null && printf 'PROBE_PLASMA=%s\\n' ok || true; "
                 "yuno-settings --knows system/display && yuno-settings --knows kcm_kscreen && printf 'PROBE_YUNO_SETTINGS=%s\\n' ok || true; "
                 "XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-0 dolphin --version && ls /usr/lib/*/libyuno-files-private.so.* >/dev/null 2>&1 && ls /usr/lib/*/libyuno-archive.so.* >/dev/null 2>&1 && printf 'PROBE_YUNO_FILES=%s\\n' ok || true; "
+                "command -v yuno-taskmanager >/dev/null && command -v yuno-diskmanager >/dev/null && grep -q '^Look=windows10' /etc/xdg/yunoshellrc && printf 'PROBE_WIN10_UI=%s\\n' ok || true; "
                 "grep -E '^plugin=' ~/.config/plasma-org.kde.plasma.desktop-appletsrc 2>/dev/null | sort -u || true; "
                 "XDG_RUNTIME_DIR=/run/user/1000 journalctl --user -b _COMM=plasmashell --no-pager -n 25 || true; "
                 "sudo -n journalctl -b -u live-config -u sddm --no-pager -n 30 || true; "
@@ -360,7 +361,11 @@ def sample_boot(stream, serial_mon, process, mode, start, timeout, output, work,
     result["kwin_running"] = "PROBE_KWIN=ok" in serial_text
     result["plasma_running"] = "PROBE_PLASMA=ok" in serial_text
     result["yuno_shell_active"] = "plugin=org.yuno.start" in serial_text and "plugin=org.yuno.taskbar" in serial_text
-    result["yuno_apps_ready"] = "PROBE_YUNO_SETTINGS=ok" in serial_text and "PROBE_YUNO_FILES=ok" in serial_text
+    result["yuno_apps_ready"] = (
+        "PROBE_YUNO_SETTINGS=ok" in serial_text
+        and "PROBE_YUNO_FILES=ok" in serial_text
+        and "PROBE_WIN10_UI=ok" in serial_text
+    )
     result["yuno_qml_clean"] = (
         "DBus.Properties is not a type" not in serial_text
         and "Kicker.SimpleFavoritesModel is not a type" not in serial_text

@@ -83,6 +83,11 @@ for pkg in \
   yuno-style \
   yuno-shell \
   yuno-plasma-ui \
+  yuno-archive \
+  yuno-files \
+  yuno-settings \
+  yuno-taskmanager \
+  yuno-diskmanager \
   yuno-theme \
   plymouth-theme-yuno \
   user-setup \
@@ -177,6 +182,10 @@ for req_file in \
   "usr/bin/dolphin" \
   "usr/libexec/yuno-files-portal" \
   "usr/bin/yuno-settings" \
+  "usr/bin/yuno-taskmanager" \
+  "usr/bin/yuno-diskmanager" \
+  "usr/share/applications/org.yuno.taskmanager.desktop" \
+  "usr/share/applications/org.yuno.diskmanager.desktop" \
   "usr/bin/systemsettings" \
   "usr/bin/systemsettings.kde" \
   "usr/libexec/yuno-settings/yuno-settings-runner" \

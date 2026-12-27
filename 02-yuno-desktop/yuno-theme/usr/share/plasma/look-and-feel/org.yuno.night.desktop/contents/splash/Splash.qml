@@ -1,5 +1,5 @@
 // Yuno OS - Plasma 6.3 KSplash screen (pure QML, zero C++ plugin deps).
-// Matches Yuno Night palette (#0E0A17 -> #1A1028, #7B3CFF violet glow) + YUNO 2x2 mark.
+// Yuno Night splash
 import QtQuick
 
 Item {
@@ -8,36 +8,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: "#0E0A17" }
-            GradientStop { position: 1.0; color: "#1A1028" }
-        }
-    }
-
-    // Subtle violet ambient glow behind emblem
-    Rectangle {
-        id: glowRing
-        width: 240
-        height: 240
-        radius: 120
-        anchors.centerIn: parent
-        anchors.verticalCenterOffset: -20
-        color: "transparent"
-        border.color: "#7B3CFF"
-        border.width: 2
-        opacity: 0.18
-        scale: 0.92
-
-        SequentialAnimation on scale {
-            loops: Animation.Infinite
-            NumberAnimation { to: 1.08; duration: 1400; easing.type: Easing.InOutSine }
-            NumberAnimation { to: 0.92; duration: 1400; easing.type: Easing.InOutSine }
-        }
-        SequentialAnimation on opacity {
-            loops: Animation.Infinite
-            NumberAnimation { to: 0.45; duration: 1400; easing.type: Easing.InOutSine }
-            NumberAnimation { to: 0.18; duration: 1400; easing.type: Easing.InOutSine }
-        }
+        color: "#000000"
     }
 
     Image {
@@ -55,21 +26,21 @@ Item {
         NumberAnimation on scale { to: 1.0; duration: 520; easing.type: Easing.OutQuint; running: true }
     }
 
-    // Thin violet progress bar matching Yuno Night tokens
+    // Thin blue progress bar matching Yuno Night tokens
     Rectangle {
         id: track
         width: 160
         height: 3
-        radius: 1.5
-        color: "#2A2438"
+        radius: 0
+        color: "#2B2B2B"
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: emblem.bottom
         anchors.topMargin: 36
 
         Rectangle {
             height: parent.height
-            radius: 1.5
-            color: "#7B3CFF"
+            radius: 0
+            color: "#0078D7"
             width: Math.max(24, Math.min(parent.width, (root.stage / 6.0) * parent.width))
             Behavior on width {
                 NumberAnimation { duration: 240; easing.type: Easing.OutCubic }

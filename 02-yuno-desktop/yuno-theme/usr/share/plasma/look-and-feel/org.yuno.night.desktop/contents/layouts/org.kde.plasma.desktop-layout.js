@@ -1,4 +1,4 @@
-// Yuno OS default desktop & taskbar layout (ported from Raye shell for Plasma 6.3)
+// Yuno OS desktop and taskbar for Plasma 6.3
 var desktops = desktopsForActivity(currentActivity());
 for (var i = 0; i < desktops.length; i++) {
     var d = desktops[i];
@@ -16,9 +16,10 @@ if (typeof fileExists === "function" && fileExists("/usr/share/yuno/taskbar/sync
 var panel = new Panel("org.kde.panel");
 panel.screen = 0;
 panel.location = "bottom";
-panel.height = 48;
+panel.height = 40;
 panel.hiding = "none";
 panel.floating = false;
+panel.opacity = "opaque";
 
 var hasYunoShell = typeof knownWidgetTypes !== "undefined"
                 && knownWidgetTypes.indexOf("org.yuno.start") >= 0
@@ -28,7 +29,17 @@ var hasYunoShell = typeof knownWidgetTypes !== "undefined"
 if (hasYunoShell) {
     panel.addWidget("org.yuno.start");
     panel.addWidget("org.yuno.taskbar");
-    panel.addWidget("org.kde.plasma.systemtray");
+    // Plasma owns the overflow grid and the status notifier menus. Keep
+    // background services behind its chevron on a fresh Yuno panel.
+    var tray = panel.addWidget("org.kde.plasma.systemtray");
+    var trayId = tray.readConfig("SystrayContainmentId", "");
+    var trayBox = trayId && typeof desktopById === "function" ? desktopById(parseInt(trayId, 10)) : null;
+    trayBox = trayBox || tray;
+    trayBox.currentConfigGroup = ["General"];
+    trayBox.writeConfig("showAllItems", false);
+    trayBox.writeConfig("scaleIconsToFit", false);
+    trayBox.writeConfig("hiddenItems", ["org.kde.plasma.clipboard", "org.kde.plasma.devicenotifier",
+                                       "org.yuno.devices", "org.yuno.touchkeyboard"]);
     if (knownWidgetTypes.indexOf("org.yuno.quicksettings") >= 0) {
         panel.addWidget("org.yuno.quicksettings");
     }
