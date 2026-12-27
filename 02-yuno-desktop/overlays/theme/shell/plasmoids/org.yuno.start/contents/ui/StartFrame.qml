@@ -42,8 +42,12 @@ FocusScope {
     property bool startWanted: false
 
     readonly property bool windows10: ShellSettings.windows10
-    readonly property var size: windows10 ? Logic.popupSize10(screenWidth, screenHeight, panelHeight)
-                                          : Logic.popupSize(screenWidth, screenHeight, panelHeight)
+    readonly property var baseSize: windows10 ? Logic.popupSize10(screenWidth, screenHeight, panelHeight)
+                                              : Logic.popupSize(screenWidth, screenHeight, panelHeight)
+    readonly property var size: windows10 && mode === "search"
+                                ? ({ width: Math.min(screenWidth - 16, 700),
+                                     height: Math.max(baseSize.height, Math.min(screenHeight - panelHeight - 16, 620)) })
+                                : baseSize
     readonly property Item view: mode === "search" ? searchLoader.item : startLoader.item
     // the view of the mode is made: the panel can show
     readonly property bool ready: mode === "search" ? searchLoader.status === Loader.Ready
