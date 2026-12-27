@@ -105,7 +105,6 @@ PageScaffold {
                     currentShown: !appearance.accentFromWallpaper
                     enabled: !appearance.accentFromWallpaper
                     opacity: enabled ? 1 : 0.4
-                    columns: 12
                     onPicked: (c) => appearance.setAccentColor(c)
                 }
                 RowLayout {
