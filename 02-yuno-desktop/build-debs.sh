@@ -533,8 +533,10 @@ PY
   # GTK, KWin rules, Plasmaparc, Fontconfig
   cp -a "${PORTED_DIR}/config/gtk-3.0" "${PORTED_DIR}/config/gtk-4.0" \
     "${PORTED_DIR}/config/kwinrulesrc" "${PORTED_DIR}/config/plasmaparc" "${STAGE_THEME}/etc/xdg/"
-  # GTK reads settings from XDG config dirs, but loads user CSS from XDG_CONFIG_HOME.
+  # Seed both GTK versions in new user profiles.
   for gtk_dir in gtk-3.0 gtk-4.0; do
+    install -Dm644 "${PORTED_DIR}/config/${gtk_dir}/settings.ini" \
+      "${STAGE_THEME}/etc/skel/.config/${gtk_dir}/settings.ini"
     install -Dm644 "${PORTED_DIR}/config/${gtk_dir}/gtk.css" \
       "${STAGE_THEME}/etc/skel/.config/${gtk_dir}/gtk.css"
   done

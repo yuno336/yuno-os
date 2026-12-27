@@ -8,19 +8,19 @@ Rectangle {
     readonly property var backend: systemBackend
     readonly property var output: backend.outputs.find(o => o.active)
     property bool choosing: false
-    readonly property int listHeight: choosing ? Math.min(240, backend.outputs.length * 40) : 0
     implicitWidth: 360
-    implicitHeight: 100 + listHeight
+    implicitHeight: 100
     color: "#1F1F1F"
     FlatButton {
         width: parent.width
-        height: 44
+        height: sound.choosing ? 32 : 44
         fill: "#4B4B4B"
         alignment: Text.AlignLeft
         leftPadding: 12
         rightPadding: 36
         text: sound.choosing ? qsTr("Select playback device")
             : sound.output ? sound.output.name : qsTr("Sound output")
+        enabled: sound.backend.outputs.length > 0 || sound.choosing
         onClicked: sound.choosing = !sound.choosing
         Kirigami.Icon {
             anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
@@ -33,10 +33,10 @@ Rectangle {
     }
     ListView {
         id: devices
-        y: 44
+        y: 32
         width: parent.width
-        height: sound.listHeight
-        visible: sound.choosing && sound.listHeight > 0
+        height: parent.height - y
+        visible: sound.choosing
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         model: sound.backend.outputs
@@ -45,7 +45,7 @@ Rectangle {
             required property var modelData
             required property int index
             width: devices.width - 12
-            height: 40
+            height: 34
             alignment: Text.AlignLeft
             leftPadding: 12
             text: modelData.name
@@ -57,9 +57,10 @@ Rectangle {
         }
     }
     Row {
-        y: 44 + sound.listHeight
+        y: 44
+        visible: !sound.choosing
         height: 56
-        enabled: !sound.choosing && sound.backend.volumeAvailable
+        enabled: sound.backend.volumeAvailable
         opacity: enabled ? 1 : 0.3
         FlatButton {
             width: 64

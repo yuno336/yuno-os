@@ -139,6 +139,6 @@ private:
     QHash<int, QUrl> m_urls;
     bool m_watchMounts = false;
     QSet<QString> m_watched;
-    void addUnmountedDrives();
+    void addUnmountedDrives(QList<Row> &rows, QHash<int, QUrl> &urls);
 };
 }

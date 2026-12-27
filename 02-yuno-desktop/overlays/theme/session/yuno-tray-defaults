@@ -37,7 +37,6 @@ var hide = [
     "org.kde.plasma.brightness",
     "org.kde.plasma.networkmanagement",
     "org.kde.plasma.bluetooth",
-    "org.kde.plasma.notifications",
     "org.kde.plasma.clipboard",
     "org.kde.plasma.devicenotifier",
     "org.kde.kscreen",
@@ -47,38 +46,41 @@ var hide = [
     "org.kde.plasma.mediacontroller",
     "org.yuno.devices",
     "org.yuno.touchkeyboard"
-].join(",");
+];
+var configured = false;
 var all = panels();
 for (var i = 0; i < all.length; ++i) {
     var trays = all[i].widgets("org.kde.plasma.systemtray");
     for (var j = 0; j < trays.length; ++j) {
-        // Plasma 6.6 keeps the tray settings on the tray itself; older
-        // ones on a containment of its own, named by the tray
+        // Plasma 6.3 creates the inner containment asynchronously.
         var box = trays[j];
         box.currentConfigGroup = [];
         var inner = box.readConfig("SystrayContainmentId");
-        if (inner) {
-            box = desktopById(inner);
-            if (!box)
-                continue;
-        }
+        if (!inner)
+            continue;
+        box = desktopById(inner);
+        if (!box)
+            continue;
         box.currentConfigGroup = ["General"];
         if (compact) {
             box.writeConfig("scaleIconsToFit", false);
             box.writeConfig("iconSpacing", 1);
         }
         if (tidy) {
+            var hidden = box.readConfig("hiddenItems", []);
+            var shown = box.readConfig("shownItems", []);
+            if (typeof hidden == "string")
+                hidden = hidden.length ? hidden.split(",") : [];
+            if (typeof shown == "string")
+                shown = shown.length ? shown.split(",") : [];
+            for (var k = 0; k < hide.length; ++k) {
+                if (hidden.indexOf(hide[k]) < 0 && shown.indexOf(hide[k]) < 0)
+                    hidden.push(hide[k]);
+            }
             box.writeConfig("showAllItems", false);
-            box.writeConfig("hiddenItems", hide);
+            box.writeConfig("hiddenItems", hidden);
         }
-        // Keep the ^ overflow button visible in Plasma 6 by leaving extraItems
-        // non-empty and avoiding empty-tray auto-hide.
-        var shown = box.readConfig("shownItems");
-        if (typeof shown == "string")
-            shown = shown.length ? shown.split(",") : [];
-        if (shown && shown.length === 0)
-            box.writeConfig("showAllItems", false);
-        var items = box.readConfig("extraItems");
+        var items = box.readConfig("extraItems", []);
         if (typeof items == "string")
             items = items.length ? items.split(",") : [];
         // nothing written yet means the tray still uses its own defaults:
@@ -93,11 +95,14 @@ for (var i = 0; i < all.length; ++i) {
             else
                 changed = false;
             if (changed)
-                box.writeConfig("extraItems", items.join(","));
+                box.writeConfig("extraItems", items);
         }
         box.reloadConfig();
+        configured = true;
     }
-}'
+}
+if (!configured)
+    throw new Error("Waiting for the tray containment");'
 
 # plasmashell may still be starting: give it up to a minute
 i=0

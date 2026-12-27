@@ -14,7 +14,7 @@ Item {
     readonly property int appletSize: Kirigami.Units.gridUnit * 24
 
     implicitWidth: showingApplet ? appletSize : Math.max(1, grid.columns) * grid.cellWidth + 2
-    implicitHeight: showingApplet ? appletSize : Math.max(1, Math.ceil(grid.count / grid.columns)) * grid.cellHeight + 2
+    implicitHeight: showingApplet ? appletSize : Math.max(1, Math.ceil(grid.itemCount / grid.columns)) * grid.cellHeight + 2
     Layout.minimumWidth: implicitWidth
     Layout.minimumHeight: implicitHeight
     Layout.maximumWidth: showingApplet ? Infinity : implicitWidth
@@ -35,7 +35,7 @@ Item {
         anchors.margins: 1
         visible: !popup.showingApplet
         readonly property int columns: 3
-        readonly property int itemCount: count
+        readonly property int itemCount: model ? model.count : 0
         cellWidth: 40
         cellHeight: 40
         model: root.hiddenModel

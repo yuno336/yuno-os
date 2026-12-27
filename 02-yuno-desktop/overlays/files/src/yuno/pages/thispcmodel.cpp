@@ -120,18 +120,10 @@ void ThisPcModel::reload()
             nextRows.append({d, m_space(d.mountPoint), QStringLiteral("drives")});
         }
     }
-    // Preserve unmounted drive handling via existing helper only on real model swap.
-    const auto oldCount = m_rows.size();
-    beginResetModel();
-    m_rows.clear();
-    for (const Row &r : nextRows) {
-        m_rows.append(r);
-    }
-    m_urls.clear();
     if (m_watchMounts) {
-        addUnmountedDrives();
+        addUnmountedDrives(nextRows, nextUrls);
     }
-    const auto addPlaces = [this](const QList<Place> &places, const QString &section) {
+    const auto addPlaces = [this, &nextRows, &nextUrls](const QList<Place> &places, const QString &section) {
         for (const Place &p : places) {
             Locations::Drive d;
             d.mountPoint = p.url.isLocalFile() ? p.url.toLocalFile() : p.url.toString();
@@ -139,8 +131,8 @@ void ThisPcModel::reload()
             d.iconName = p.iconName;
             // A connected network drive shows how full it is, like a disk.
             const Space space = p.url.isLocalFile() && p.connected && !p.idle && section == QLatin1String("network") ? m_space(d.mountPoint) : Space();
-            m_rows.append({d, space, section, p.mapped, p.connected});
-            m_urls.insert(m_rows.size() - 1, p.url);
+            nextRows.append({d, space, section, p.mapped, p.connected});
+            nextUrls.insert(nextRows.size() - 1, p.url);
         }
     };
     if (m_watchMounts) {
@@ -156,8 +148,35 @@ void ThisPcModel::reload()
     addPlaces(m_phones ? m_phones() : QList<Place>(), QStringLiteral("phones"));
     addPlaces(network, QStringLiteral("network"));
     addPlaces(m_foundComputers, QStringLiteral("computers"));
+
+    bool sameStructure = nextRows.size() == m_rows.size() && nextUrls == m_urls;
+    for (int i = 0; sameStructure && i < nextRows.size(); ++i) {
+        const Row &a = m_rows.at(i);
+        const Row &b = nextRows.at(i);
+        sameStructure = a.section == b.section && a.mapped == b.mapped && a.connected == b.connected
+            && a.drive.mountPoint == b.drive.mountPoint && a.drive.name == b.drive.name && a.drive.iconName == b.drive.iconName
+            && a.drive.removable == b.drive.removable && a.drive.network == b.drive.network;
+    }
+    if (sameStructure) {
+        // Free space can change between two notifications for the same device.
+        for (int i = 0; i < nextRows.size(); ++i) {
+            const Space &a = m_rows.at(i).space;
+            const Space &b = nextRows.at(i).space;
+            if (a.total != b.total || a.free != b.free || a.unavailable != b.unavailable) {
+                m_rows[i].space = b;
+                Q_EMIT dataChanged(index(i), index(i), {UsageRole, SpaceRole, HasCapacityRole});
+            }
+        }
+        return;
+    }
+
+    const auto oldCount = m_rows.size();
+    const auto oldSections = sections();
+    beginResetModel();
+    m_rows.swap(nextRows);
+    m_urls.swap(nextUrls);
     endResetModel();
-    if (m_rows.size() != oldCount) {
+    if (m_rows.size() != oldCount || sections() != oldSections) {
         Q_EMIT countChanged();
     }
 }
@@ -403,7 +422,7 @@ void ThisPcModel::findSystemComputers(QObject *context, const std::function<void
 
 // USB sticks and disks that are plugged in but not mounted yet: shown like
 // the others, mounted on the first click. Internal partitions stay hidden.
-void ThisPcModel::addUnmountedDrives()
+void ThisPcModel::addUnmountedDrives(QList<Row> &rows, QHash<int, QUrl> &urls)
 {
     const QList<Solid::Device> devices = Solid::Device::listFromType(Solid::DeviceInterface::StorageAccess);
     for (const Solid::Device &device : devices) {
@@ -438,8 +457,8 @@ void ThisPcModel::addUnmountedDrives()
         d.name = device.description();
         d.iconName = device.icon();
         d.removable = true;
-        m_rows.append({d, Space(), QStringLiteral("drives")});
-        m_urls.insert(m_rows.size() - 1, QUrl(QStringLiteral("solid:") + device.udi()));
+        rows.append({d, Space(), QStringLiteral("drives")});
+        urls.insert(rows.size() - 1, QUrl(QStringLiteral("solid:") + device.udi()));
     }
 }
 

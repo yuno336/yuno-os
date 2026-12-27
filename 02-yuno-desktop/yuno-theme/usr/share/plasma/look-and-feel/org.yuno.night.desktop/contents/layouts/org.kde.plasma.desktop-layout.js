@@ -49,7 +49,6 @@ if (hasYunoShell) {
         "org.kde.plasma.brightness",
         "org.kde.plasma.networkmanagement",
         "org.kde.plasma.bluetooth",
-        "org.kde.plasma.notifications",
         "org.kde.plasma.clipboard",
         "org.kde.plasma.devicenotifier",
         "org.kde.kscreen",

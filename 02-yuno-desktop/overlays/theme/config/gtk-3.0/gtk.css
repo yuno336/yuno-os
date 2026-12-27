@@ -42,6 +42,8 @@ button.titlebutton, button.titlebutton > image {
   background: transparent;
   box-shadow: none;
   color: white;
+  opacity: 1;
+  -gtk-icon-shadow: none;
   -gtk-icon-style: symbolic;
 }
 
