@@ -441,6 +441,11 @@ for theme in ("Yuno", "Yuno-Dark"):
     if not idx.is_file():
         continue
     text = idx.read_text(encoding="utf-8")
+    # Allow KDE KIconLoader to resolve our authentic Windows 10 PNG icons (.png first, then .svg).
+    if re.search(r"^KDE-Extensions=.*$", text, re.M):
+        text = re.sub(r"^KDE-Extensions=.*$", "KDE-Extensions=.png,.svg,.svgz,.xpm", text, flags=re.M)
+    else:
+        text = re.sub(r"^(\[Icon Theme\]\s*)$", r"\1\nKDE-Extensions=.png,.svg,.svgz,.xpm", text, count=1, flags=re.M)
     present = []
     for cat in cats:
         for sz in sizes:

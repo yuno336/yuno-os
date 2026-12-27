@@ -115,6 +115,8 @@ sound-theme-freedesktop
 brave-browser
 
 # --- Graphics, Vulkan & Gaming stack ---
+librsvg2-common
+libgdk-pixbuf2.0-bin
 mesa-vulkan-drivers
 mesa-utils
 mesa-utils-bin

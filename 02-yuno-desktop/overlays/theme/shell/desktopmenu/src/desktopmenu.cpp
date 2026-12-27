@@ -227,6 +227,13 @@ public:
             return 0;
         return QProxyStyle::styleHint(hint, option, widget, data);
     }
+
+    int pixelMetric(PixelMetric metric, const QStyleOption *option, const QWidget *widget) const override
+    {
+        if (metric == PM_SmallIconSize)
+            return 16;
+        return QProxyStyle::pixelMetric(metric, option, widget);
+    }
 };
 
 static void stylePanelMenu(QMenu *menu)
@@ -237,16 +244,16 @@ static void stylePanelMenu(QMenu *menu)
     menu->setMinimumWidth(260);
     menu->setStyleSheet(uR"QSS(
         QMenu { background: #2B2B2B; color: #FFFFFF; border: 1px solid #595959;
-                border-radius: 0px; padding: 4px 0px; font-size: 12px; font-weight: 400; }
-        QMenu::item { padding: 5px 32px 5px 38px; font-weight: 400; background: transparent; }
+                border-radius: 0px; padding: 4px 0px; font-size: 12px; font-weight: normal; }
+        QMenu::item { padding: 5px 32px 5px 34px; font-weight: normal; background: transparent; }
         QMenu::item:selected { background: #414141; color: #FFFFFF; }
         QMenu::item:disabled { color: #7A7A7A; }
         QMenu::separator { height: 1px; background: #525252; margin: 4px 12px; }
-        QMenu::icon { position: absolute; left: 12px; width: 14px; height: 14px; }
-        QMenu::indicator { position: absolute; left: 12px; width: 12px; height: 12px; }
+        QMenu::icon { left: 10px; }
+        QMenu::indicator { width: 12px; height: 12px; left: 10px; }
         QMenu::indicator:unchecked { image: none; border: none; }
         QMenu::indicator:checked { image: url(:/yuno/desktopmenu/check.svg); }
-        QMenu::right-arrow { padding-right: 12px; }
+        QMenu::right-arrow { right: 10px; }
     )QSS"_s);
 }
 
