@@ -197,6 +197,7 @@ jobs:
                 ca-certificates live-build debootstrap xorriso isolinux syslinux syslinux-common \
                 squashfs-tools dosfstools mtools grub-pc-bin grub-efi-amd64-bin dpkg-dev
               chmod +x config/hooks/live/*.hook.chroot
+              install -Dm644 config/archives/brave.key.chroot /usr/share/keyrings/brave-browser-archive-keyring.gpg
               ./build-iso.sh
             '
 
