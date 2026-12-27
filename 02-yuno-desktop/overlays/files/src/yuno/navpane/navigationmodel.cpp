@@ -455,11 +455,13 @@ int NavigationModel::columnCount(const QModelIndex &) const
 
 QString NavigationModel::symbolicIconName(const QString &name, const std::function<bool(const QString &)> &exists)
 {
-    if (name.isEmpty() || name.endsWith(QLatin1String("-symbolic"))) {
-        return name;
+    Q_UNUSED(exists);
+    // Keep full-color theme icons (e.g. Windows 10 PNGs) instead of swapping to
+    // monochrome -symbolic fallbacks from inherited themes.
+    if (name.endsWith(QLatin1String("-symbolic"))) {
+        return name.left(name.size() - 9);
     }
-    const QString symbolic = name + QLatin1String("-symbolic");
-    return exists(symbolic) ? symbolic : name;
+    return name;
 }
 
 QVariant NavigationModel::data(const QModelIndex &index, int role) const

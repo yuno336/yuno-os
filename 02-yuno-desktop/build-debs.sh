@@ -430,6 +430,41 @@ EOF
   # Icons & Cursors
   cp -a "${PORTED_DIR}/icons/Yuno/." "${STAGE_THEME}/usr/share/icons/Yuno/"
   cp -a "${PORTED_DIR}/icons/Yuno-Dark/." "${STAGE_THEME}/usr/share/icons/Yuno-Dark/"
+  # Ensure index.theme exposes every real Windows 10 PNG size directory we overlay
+  python3 - "${STAGE_THEME}/usr/share/icons" <<'PY'
+import pathlib, re, sys
+root = pathlib.Path(sys.argv[1])
+sizes = [16, 22, 24, 32, 48, 64, 128, 256]
+cats = ["actions", "apps", "devices", "mimetypes", "places", "status"]
+for theme in ("Yuno", "Yuno-Dark"):
+    idx = root / theme / "index.theme"
+    if not idx.is_file():
+        continue
+    text = idx.read_text(encoding="utf-8")
+    present = []
+    for cat in cats:
+        for sz in sizes:
+            d = root / theme / cat / str(sz)
+            if d.is_dir() and any(d.glob("*.png")):
+                present.append((f"{cat}/{sz}", cat.title(), sz))
+    m = re.search(r"^Directories=(.*)$", text, re.M)
+    if m:
+        dirs = [x.strip() for x in m.group(1).split(",") if x.strip()]
+        for rel, _, _ in present:
+            if rel not in dirs:
+                dirs.insert(0, rel)
+        text = text[:m.start()] + "Directories=" + ",".join(dirs) + text[m.end():]
+    for rel, ctx, sz in present:
+        header = f"[{rel}]"
+        if header not in text:
+            ctx_name = {"Actions":"Actions","Apps":"Applications","Devices":"Devices","Mimetypes":"MimeTypes","Places":"Places","Status":"Status"}[ctx]
+            text += f"\n\n{header}\nContext={ctx_name}\nSize={sz}\nType=Fixed\n"
+    idx.write_text(text, encoding="utf-8")
+PY
+  if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -q -t -f "${STAGE_THEME}/usr/share/icons/Yuno" || true
+    gtk-update-icon-cache -q -t -f "${STAGE_THEME}/usr/share/icons/Yuno-Dark" || true
+  fi
   cp -a "${PORTED_DIR}/cursors/Yuno/cursors" "${STAGE_THEME}/usr/share/icons/Yuno/"
   if [[ -f "${PORTED_DIR}/cursors/Yuno/cursor.theme" ]]; then
     cp -a "${PORTED_DIR}/cursors/Yuno/cursor.theme" "${STAGE_THEME}/usr/share/icons/Yuno/cursor.theme"
