@@ -10,6 +10,7 @@ QStringList processStat(int pid);
 struct Process {
     QString name, user, state, command;
     int pid = 0;
+    bool kernelThread = false;
     qint64 start = 0, ticks = 0, io = -1;
     double cpu = 0, memory = 0, privateBytes = 0, disk = -1;
 };

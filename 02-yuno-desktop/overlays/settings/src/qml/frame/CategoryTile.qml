@@ -28,7 +28,7 @@ T.AbstractButton {
             name: tile.entry.glyph || ""
             size: 32
             weight: 0.95
-            color: Theme.accent
+            color: "#0078D7"
         }
         Column {
             x: 66

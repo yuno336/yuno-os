@@ -7,12 +7,12 @@ void chart(QPainter &p, QRect r, const Device &d, int channel, bool mini=false) 
     p.setClipRect(r);
     r.adjust(0,0,-1,-1);
     QColor color = d.color;
-    if (p.background().color().lightness()<100) color=color.lighter(130);
+
     if (!mini) {
         QColor grid=color;
-        grid.setAlpha(48);
+        grid.setAlpha(64);
         p.setPen(grid);
-        int cols=qMax(5,r.width()/65);
+        int cols=r.width()<360 ? 6 : r.width()<900 ? 12 : 24;
         for (int i=1;i<cols;++i) {
             int x=r.left()+i*r.width()/cols;
             p.drawLine(x,r.top(),x,r.bottom());
@@ -53,6 +53,31 @@ void label(QPainter &p, QRect r, QString text, int size, int align=Qt::AlignLeft
     p.drawText(r,align|Qt::AlignVCenter,p.fontMetrics().elidedText(text,Qt::ElideRight,r.width()));
 }
 
+class DeviceRow : public QStyledItemDelegate {
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+    void paint(QPainter *p,const QStyleOptionViewItem &o,const QModelIndex &index) const override {
+        p->save();
+        const QRect r=o.rect;
+        p->setClipRect(r);
+        if (o.state & QStyle::State_Selected) {
+            p->fillRect(r,QColor("#333333"));
+            p->fillRect(r.left(),r.top()+6,2,r.height()-12,QColor("#0078D7"));
+        } else if (o.state & QStyle::State_MouseOver) {
+            p->fillRect(r,QColor("#2B2B2B"));
+        }
+        index.data(Qt::DecorationRole).value<QIcon>().paint(p,r.left()+10,r.top()+11,60,44);
+        auto lines=index.data().toString().split('\n');
+        int y=r.top()+(r.height()-21-16*(int(lines.size())-1))/2;
+        p->setPen(Qt::white);
+        label(*p,{r.left()+80,y,r.width()-88,21},lines.first(),15);
+        p->setPen(QColor("#9E9E9E"));
+        for (int i=1;i<lines.size();++i)
+            label(*p,{r.left()+80,y+21+(i-1)*16,r.width()-88,16},lines[i],12);
+        p->restore();
+    }
+};
+
 class Panel : public QWidget {
 public:
     Device data;
@@ -69,18 +94,19 @@ public:
     }
     void paintEvent(QPaintEvent *) override {
         const auto &d=data;
-        if (d.values.isEmpty()) return;
+
         QPainter p(this);
-        p.setBackground(palette().base());
-        p.fillRect(rect(),palette().base());
-        p.setPen(palette().text().color());
+        p.fillRect(rect(),QColor("#191919"));
+        if (d.values.isEmpty()) return;
+        p.setPen(Qt::white);
         int w=width()-48;
         label(p,{22,10,150,40},d.title,28);
         label(p,{175,18,w-151,30},d.model,15,Qt::AlignRight);
         bool multi=cores && d.id=="cpu" && d.values.size()>1;
         bool sub=d.id.startsWith("disk:") || d.id.startsWith("gpu:");
         bool mem=d.id=="mem";
-        int h=height()-207-(sub ? 94 : mem ? 55 : 0);
+        p.setPen(QColor("#9E9E9E"));
+        int h=height()-217-(sub ? 94 : mem ? 55 : 0);
         auto heading=[&](int top,int i) {
             label(p,{24,top,w-105,18},multi ? "% Utilization over 60 seconds" : d.captions[i],12);
             QString max="100%";
@@ -93,8 +119,13 @@ public:
             int n=d.values.size()-1;
             int cols=n==8 ? 4 : qCeil(qSqrt(n*1.45));
             int rows=(n+cols-1)/cols;
-            for (int i=0;i<n;++i)
-                chart(p,{24+i%cols*(w+4)/cols,69+i/cols*(h+4)/rows,(w+4)/cols-4,(h+4)/rows-4},d,i+1);
+            constexpr int gap=6;
+            for (int i=0;i<n;++i) {
+                int x=i%cols, y=i/cols;
+                int left=x*(w+gap)/cols, top=y*(h+gap)/rows;
+                chart(p,{24+left,69+top,(x+1)*(w+gap)/cols-left-gap,
+                         (y+1)*(h+gap)/rows-top-gap},d,i+1);
+            }
         } else chart(p,{24,69,w,h},d,0);
         int y=69+h;
         label(p,{24,y,w,16},"60 seconds",11);
@@ -113,11 +144,13 @@ public:
             p.fillRect(25,y+36,int((w-2)*d.values.first()/100),26,fill);
             p.restore();
         }
-        int col=qMin(200,w/3);
+        int col=qMin(250,w/3);
         for (int i=0;i<d.stats.size();++i) {
-            int x=24+i%3*col, top=height()-112+i/3*51;
-            label(p,{x,top,col-4,18},d.stats[i].first,12);
-            label(p,{x,top+17,col-4,27},d.stats[i].second,18);
+            int x=24+i%3*col, top=height()-114+i/3*54;
+            p.setPen(QColor("#9E9E9E"));
+            label(p,{x,top,col-12,18},d.stats[i].first,12);
+            p.setPen(Qt::white);
+            label(p,{x,top+19,col-12,27},d.stats[i].second,18);
         }
     }
 };
@@ -129,7 +162,13 @@ QWidget *performancePage(Monitor &monitor, std::function<void()> &refresh) {
     auto panel=new Panel;
     split->addWidget(list);
     split->addWidget(panel);
-    split->setSizes({211,850});
+    split->setHandleWidth(1);
+    split->setStyleSheet("QSplitter::handle {background:#333333;}");
+    split->setSizes({232,850});
+    list->setStyleSheet("QListWidget {background:#202020;}");
+    list->setItemDelegate(new DeviceRow(list));
+    list->setMouseTracking(true);
+    list->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     split->setStretchFactor(1,1);
     split->setChildrenCollapsible(false);
     list->setMinimumWidth(185);
@@ -151,9 +190,8 @@ QWidget *performancePage(Monitor &monitor, std::function<void()> &refresh) {
             item->setText(d.title+"\n"+d.summary);
             item->setToolTip(d.model+"\n"+d.summary);
             QPixmap icon(60,44);
-            icon.fill(list->palette().base().color());
+            icon.fill(QColor("#191919"));
             QPainter p(&icon);
-            p.setBackground(list->palette().base());
             chart(p,icon.rect(),d,0,true);
             p.end();
             item->setIcon(icon);

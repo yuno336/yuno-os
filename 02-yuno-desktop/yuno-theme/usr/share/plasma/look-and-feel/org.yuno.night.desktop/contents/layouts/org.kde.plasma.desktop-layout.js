@@ -38,8 +38,23 @@ if (hasYunoShell) {
     trayBox.currentConfigGroup = ["General"];
     trayBox.writeConfig("showAllItems", false);
     trayBox.writeConfig("scaleIconsToFit", false);
-    trayBox.writeConfig("hiddenItems", ["org.kde.plasma.clipboard", "org.kde.plasma.devicenotifier",
-                                       "org.yuno.devices", "org.yuno.touchkeyboard"]);
+    trayBox.writeConfig("hiddenItems", [
+        "org.kde.plasma.battery",
+        "org.kde.plasma.volume",
+        "org.kde.plasma.brightness",
+        "org.kde.plasma.networkmanagement",
+        "org.kde.plasma.bluetooth",
+        "org.kde.plasma.notifications",
+        "org.kde.plasma.clipboard",
+        "org.kde.plasma.devicenotifier",
+        "org.kde.kscreen",
+        "org.kde.plasma.keyboardlayout",
+        "org.kde.plasma.printmanager",
+        "org.kde.plasma.cameraindicator",
+        "org.kde.plasma.mediacontroller",
+        "org.yuno.devices",
+        "org.yuno.touchkeyboard"
+    ]);
     if (knownWidgetTypes.indexOf("org.yuno.quicksettings") >= 0) {
         panel.addWidget("org.yuno.quicksettings");
     }

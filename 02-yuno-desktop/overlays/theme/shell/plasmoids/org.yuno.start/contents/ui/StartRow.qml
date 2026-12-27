@@ -1,14 +1,13 @@
-// The Start applet on the taskbar: the Yuno eye, the search field or
+// The Start applet on the taskbar: the Start button, the search field or
 // button (per the search style of Settings) and the Task view button.
 // Each is a 40 x 40 backplate with 4 px corners; the search box is a
-// 232 x 32 pill. `leadingSpace` is the room left before the eye so the
+// 232 x 32 pill. `leadingSpace` is the room left before the button so the
 // whole group (these buttons and the apps after them) sits in the middle
 // of the screen. In the Windows 10 look the buttons fill the taskbar's
 // height side by side from the left edge, and the search box is a wide
 // square field ("Type here to search").
 import QtQuick
 import QtQuick.Templates as T
-import org.kde.kirigami as Kirigami
 import org.yuno.ui
 import org.yuno.shell
 
@@ -45,12 +44,12 @@ Item {
                                                  : (windows10 ? height : Math.min(Logic.buttonSize, height - 8))
 
     // Fitts: every button takes the clicks down to the screen's edge and
-    // half way to the next one; left aligned, the eye has the corner
+    // half way to the next one; left aligned, the button has the corner
     readonly property real gapReach: windows10 ? 0 : Logic.buttonGap / 2
     readonly property real barReach: ShellTokens.taskbarHeight
     readonly property bool atLeftEdge: settings.alignment === "left"
     // the reach of a button across the bar (to the screen's edge) and along
-    // it, and the eye's room before it at the start of the screen
+    // it, and the button's room before it at the start of the screen
     readonly property real acrossReach: barReach
     readonly property real leadReach: vertical || atLeftEdge ? leadingSpace + barReach : gapReach
 
@@ -61,7 +60,7 @@ Item {
     signal searchClicked()
     signal taskViewClicked()
     signal taskViewHovered(bool hovered)
-    // right-click on the eye: the quick link menu, at that point of the eye
+    // right-click on the button: the quick link menu, at that point of the button
     signal quickLinksRequested()
     // the quick link menu is open: no "Start" tooltip over it
     property bool quickLinksOpen: false
@@ -84,7 +83,7 @@ Item {
         horizontalItemAlignment: Grid.AlignHCenter
         spacing: row.windows10 ? 0 : Logic.buttonGap
 
-        // the Yuno eye, which blinks when pressed
+        // Start button
         PanelButton {
             id: startButton
             objectName: "startButton"
@@ -98,11 +97,6 @@ Item {
             toolTipText: row.expanded || row.quickLinksOpen ? "" : i18nd("yuno_shell_start", "Start")
             Accessible.role: Accessible.ButtonMenu
 
-            function blink() {
-                if (!row.windows10) blinkAnimation.restart()
-            }
-
-            onPressed: blink()
             onClicked: row.startClicked()
 
             // The installed logo is a coloured mark. Draw the classic white
@@ -111,7 +105,6 @@ Item {
                 parent: startButton
                 objectName: "yuno-logo"
                 anchors.centerIn: parent
-                visible: row.windows10
                 columns: 2
                 spacing: 2
                 Repeater {
@@ -119,31 +112,6 @@ Item {
                     Rectangle { width: 8; height: 8; color: "#FFFFFF" }
                 }
             }
-            Kirigami.Icon {
-                id: eye
-                visible: !row.windows10
-                objectName: "eye"
-                // 1 open, near 0 closed: the lid squeezes the eye from top and bottom
-                property real lid: 1
-                anchors.centerIn: parent
-                // the eye is wide and flat: 32 wide gives it the weight of
-                // a 24 px square glyph
-                width: 32
-                height: 32
-                source: "yuno-logo"
-                transform: Scale {
-                    origin.x: eye.width / 2
-                    origin.y: eye.height / 2
-                    yScale: eye.lid
-                }
-
-                SequentialAnimation {
-                    id: blinkAnimation
-                    NumberAnimation { target: eye; property: "lid"; to: 0.1; duration: ShellTokens.blinkClosed; easing.type: Easing.InQuad }
-                    NumberAnimation { target: eye; property: "lid"; to: 1; duration: ShellTokens.blinkOpen; easing: Motion.entrance }
-                }
-            }
-
             TapHandler {
                 acceptedButtons: Qt.RightButton
                 onTapped: row.quickLinksRequested()

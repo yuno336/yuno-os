@@ -2,7 +2,6 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Templates as T
-import org.kde.kirigami as Kirigami
 import org.yuno.settings
 
 FocusScope {
@@ -28,7 +27,7 @@ FocusScope {
     readonly property var category: row >= 0 ? model.index(row, 0) : null
     readonly property string heading: category ? model.data(category, Qt.UserRole + 2) : i18n("Search")
 
-    implicitWidth: compact ? 56 : 300
+    implicitWidth: compact ? 56 : 320
 
     Accessible.role: Accessible.Pane
     Accessible.name: i18nc("@title the list of categories", "Navigation")
@@ -42,14 +41,13 @@ FocusScope {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.topMargin: Theme.s3
+        anchors.topMargin: 16
         spacing: Theme.s3
 
         NavButton {
             Layout.fillWidth: true
             label: i18n("Home")
-            iconName: "go-home-symbolic"
-            iconFallback: "go-home"
+            glyph: "home"
             onClicked: {
                 pane.homeRequested()
                 Router.goHome()
@@ -61,8 +59,8 @@ FocusScope {
             visible: !pane.compact
             compact: true
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.s4
-            Layout.rightMargin: Theme.s4
+            Layout.leftMargin: 16
+            Layout.rightMargin: 16
             Layout.bottomMargin: Theme.s2
             onShowAllResults: (text) => pane.searchRequested(text)
             onChosen: pane.navigated()
@@ -82,7 +80,7 @@ FocusScope {
         Text {
             visible: !pane.compact
             Layout.leftMargin: 16
-            Layout.bottomMargin: 12
+            Layout.bottomMargin: 16
             text: pane.heading
             font: Theme.bodyStrong
             color: Theme.text
@@ -98,9 +96,11 @@ FocusScope {
             activeFocusOnTab: true
             keyNavigationEnabled: true
             boundsBehavior: Flickable.StopAtBounds
+            readonly property string activePage: Router.route === pane.currentId && entries.length
+                                                 ? entries[0].id : Router.route
             currentIndex: {
                 for (let i = 0; i < entries.length; ++i) {
-                    if (entries[i].id === Router.route)
+                    if (entries[i].id === activePage)
                         return i
                 }
                 return -1
@@ -115,12 +115,7 @@ FocusScope {
                     return []
                 // Re-read PagesRole when hardware availability changes.
                 void pane.model.tiles
-                const pages = pane.model.data(pane.category, Qt.UserRole + 7)
-                const landing = pane.model.data(pane.category, Qt.UserRole + 5)
-                if (!landing)
-                    return pages
-                const name = pane.currentId === "network" ? i18n("Status") : i18n("Overview")
-                return [{ id: pane.currentId, name: name, icon: pane.model.data(pane.category, Qt.UserRole + 3) }].concat(pages)
+                return pane.model.data(pane.category, Qt.UserRole + 7)
             }
             model: entries
             delegate: NavButton {
@@ -128,9 +123,8 @@ FocusScope {
                 readonly property string itemId: modelData.id
                 width: ListView.view.width
                 label: modelData.name
-                iconName: modelData.icon
-                iconFallback: "preferences-system"
-                selected: Router.route === itemId
+                glyph: itemId.split("/").pop()
+                selected: list.activePage === itemId
                 onClicked: {
                     Router.navigate(itemId)
                     pane.navigated()
@@ -158,17 +152,13 @@ FocusScope {
         }
     }
 
-    // One item of the pane: 40 high, 6 px in from both sides, radius 6,
-    // a 20 px glyph and the name (the name as a tooltip when compact).
     component NavButton: T.AbstractButton {
         id: button
         property string label
-        property string iconName
-        property string iconFallback
         property string glyph
         property bool selected: false
 
-        implicitHeight: 40
+        implicitHeight: 48
         hoverEnabled: true
         focusPolicy: Qt.StrongFocus
         leftInset: 0
@@ -198,27 +188,17 @@ FocusScope {
             FocusRing { shown: button.visualFocus }
         }
         contentItem: Item {
-            Kirigami.Icon {
-                id: icon
-                visible: button.glyph === ""
-                x: pane.compact ? (parent.width - width) / 2 : Theme.s4
-                anchors.verticalCenter: parent.verticalCenter
-                width: Theme.iconSize
-                height: Theme.iconSize
-                source: button.iconName
-                fallback: button.iconFallback
-            }
             Glyph {
-                visible: button.glyph !== ""
                 name: button.glyph
                 size: 16
-                x: pane.compact ? (parent.width - width) / 2 : Theme.s4 + 2
+                weight: 1
+                x: pane.compact ? (parent.width - width) / 2 : 16
                 anchors.verticalCenter: parent.verticalCenter
-                color: Theme.text
+                color: button.selected ? "#FFFFFF" : "#D4D4D4"
             }
             Text {
                 visible: !pane.compact
-                x: Theme.s4 + Theme.iconSize + Theme.s4
+                x: 48
                 width: parent.width - x - Theme.s3
                 anchors.verticalCenter: parent.verticalCenter
                 text: button.label

@@ -7,8 +7,7 @@ import org.yuno.settings
 FocusScope {
     id: home
 
-    // [{ target, name, summary, icon }] from the layout
-    property var tiles: typeof categories !== "undefined" ? categories.tiles : []
+    property var model: typeof categories !== "undefined" ? categories : null
     // Enter on the search text: the results page
     signal searchRequested(string text)
 
@@ -25,24 +24,23 @@ FocusScope {
     readonly property var shortcuts: [
         { id: "system", name: i18n("System"), summary: i18n("Display, sound, notifications, power"), page: "system/display" },
         { id: "devices", name: i18n("Devices"), summary: i18n("Bluetooth, printers, mouse"), page: "devices/bluetooth" },
-        { id: "devices/phone", name: i18n("Phone"), summary: i18n("Link your phone"), page: "devices" },
-        { id: "network", name: i18n("Network & Internet"), summary: i18n("Wi-Fi, airplane mode, VPN"), page: "" },
+        { id: "network", name: i18n("Network & Internet"), summary: i18n("Wi-Fi, airplane mode, VPN"), page: "network/status" },
         { id: "personalization", name: i18n("Personalization"), summary: i18n("Background, lock screen, colors"), page: "personalization/background" },
         { id: "apps", name: i18n("Apps"), summary: i18n("Uninstall, defaults, optional features"), page: "apps/installed" },
-        { id: "accounts", name: i18n("Accounts"), summary: i18n("Your accounts, email, sync, family"), page: "" },
         { id: "time", name: i18n("Time & Language"), summary: i18n("Speech, region, date"), page: "time/date-time" },
-        { id: "gaming", name: i18n("Gaming"), summary: i18n("Game mode, captures, controllers"), page: "gaming/game-mode" },
-        { id: "accessibility", name: i18n("Ease of Access"), summary: i18n("Screen reader, magnifier, contrast"), page: "accessibility/text-size" },
-        { id: "privacy/file-search", name: i18n("Search"), summary: i18n("Find my files, permissions"), page: "privacy" },
-        { id: "privacy", name: i18n("Privacy"), summary: i18n("Location, camera, microphone"), page: "privacy/location" },
-        { id: "update", name: i18n("Update & Security"), summary: i18n("Yuno Update, recovery, backup"), page: "update/yuno-update" }
+        { id: "accessibility", name: i18n("Ease of Access"), summary: i18n("Screen reader, magnifier, contrast"), page: "accessibility/text-size" }
     ]
     readonly property var entries: shortcuts.map(item => {
-        const tile = tiles.find(t => t.target === item.id)
-        const primary = item.id.includes("/") ? item.id : item.page
-        return { name: item.name, summary: item.summary, glyph: item.id,
-                 target: primary && Router.isAvailable(primary) ? primary : tile ? tile.target : item.id.split("/")[0] }
-    })
+        let target = item.page
+        if (model) void model.tiles
+        if (model && !Router.isAvailable(target)) {
+            // PagesRole skips unavailable hardware, e.g. PCs without Bluetooth.
+            const row = model.categoryOf(item.id)
+            const pages = row >= 0 ? model.data(model.index(row, 0), Qt.UserRole + 7) : []
+            target = pages.length ? pages[0].id : ""
+        }
+        return { name: item.name, summary: item.summary, glyph: item.id, target: target }
+    }).filter(item => item.target)
 
     // Arrow keys in the tile grid: left/right along the reading order,
     // up/down by a row; at the top, Up goes back to the search.

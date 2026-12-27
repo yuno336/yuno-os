@@ -77,6 +77,7 @@ void Monitor::processes(double elapsed) {
         QString base = "/proc/"+id+"/";
         auto stat = processStat(p.pid);
         if (stat.size()<20) continue;
+        p.kernelThread = (stat[6].toUInt() & 0x00200000u) != 0; // PF_KTHREAD, /proc/PID/stat field 9
         p.start = stat[19].toLongLong();
         p.ticks = stat[11].toLongLong()+stat[12].toLongLong();
         p.name = readText(base+"comm");
@@ -130,7 +131,7 @@ void Monitor::devices(double elapsed) {
         next.append(d);
     };
     Device c;
-    c.id="cpu"; c.title="CPU"; c.color=QColor("#0089df");
+    c.id="cpu"; c.title="CPU"; c.color=QColor("#117DBB");
     for (const auto &line : readText("/proc/stat").split('\n')) {
         if (!line.startsWith("cpu")) break;
         auto fields = line.simplified().split(' ');
@@ -163,7 +164,7 @@ void Monitor::devices(double elapsed) {
     double used = total-mem["MemAvailable"];
     memory = 100*used/qMax(1.,total);
     Device m;
-    m.id="mem"; m.title="Memory"; m.model=gb(total); m.color=QColor("#a437cd");
+    m.id="mem"; m.title="Memory"; m.model=gb(total); m.color=QColor("#8B12AE");
     m.summary=decimal(used/MiB/1024)+"/"+m.model+" ("+QString::number(qRound(memory))+"%)";
     m.values={memory}; m.captions={"Memory usage"};
     m.stats={{"In use",gb(used)},{"Available",gb(total-used)},{"Cached",gb(mem["Cached"])},
@@ -179,7 +180,7 @@ void Monitor::devices(double elapsed) {
         if (s.size()<10) continue;
         Device d;
         d.id="disk:"+name; d.title="Disk "+QString::number(index++);
-        d.color=QColor("#4a9e12"); d.model=readText(path+"device/model");
+        d.color=QColor("#4DA60C"); d.model=readText(path+"device/model");
         double active=qMin(100.,delta(d.id,s[9].toDouble())/elapsed/10);
         double read=delta(d.id+"-r",s[2].toDouble())*512/elapsed;
         double write=delta(d.id+"-w",s[6].toDouble())*512/elapsed;
@@ -195,7 +196,7 @@ void Monitor::devices(double elapsed) {
         if (name=="lo") continue;
         QString path="/sys/class/net/"+name+"/";
         Device d;
-        d.id="net:"+name; d.model=name; d.color=QColor("#ce5819");
+        d.id="net:"+name; d.model=name; d.color=QColor("#B7472A");
         d.title=QFileInfo::exists(path+"wireless") ? "Wi-Fi" : "Ethernet";
         double rx=delta(d.id+"-rx",readText(path+"statistics/rx_bytes").toDouble())*.008/elapsed;
         double tx=delta(d.id+"-tx",readText(path+"statistics/tx_bytes").toDouble())*.008/elapsed;
