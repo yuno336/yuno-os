@@ -105,8 +105,8 @@ void ThisPcModel::findComputers()
 
 void ThisPcModel::reload()
 {
-    beginResetModel();
-    m_rows.clear();
+    QList<Row> nextRows;
+    QHash<int, QUrl> nextUrls;
     const QList<Place> network = m_network ? m_network() : QList<Place>();
     QStringList networkMounts;
     for (const Place &p : network) {
@@ -117,8 +117,15 @@ void ThisPcModel::reload()
     const QList<Locations::Drive> drives = m_lister();
     for (const Locations::Drive &d : drives) {
         if (!networkMounts.contains(d.mountPoint)) {
-            m_rows.append({d, m_space(d.mountPoint), QStringLiteral("drives")});
+            nextRows.append({d, m_space(d.mountPoint), QStringLiteral("drives")});
         }
+    }
+    // Preserve unmounted drive handling via existing helper only on real model swap.
+    const auto oldCount = m_rows.size();
+    beginResetModel();
+    m_rows.clear();
+    for (const Row &r : nextRows) {
+        m_rows.append(r);
     }
     m_urls.clear();
     if (m_watchMounts) {
@@ -150,7 +157,9 @@ void ThisPcModel::reload()
     addPlaces(network, QStringLiteral("network"));
     addPlaces(m_foundComputers, QStringLiteral("computers"));
     endResetModel();
-    Q_EMIT countChanged();
+    if (m_rows.size() != oldCount) {
+        Q_EMIT countChanged();
+    }
 }
 
 void ThisPcModel::setComputerFinder(const ComputerFinder &finder)

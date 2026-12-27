@@ -8,8 +8,9 @@ Rectangle {
     readonly property var backend: systemBackend
     readonly property var output: backend.outputs.find(o => o.active)
     property bool choosing: false
+    readonly property int listHeight: choosing ? Math.min(240, backend.outputs.length * 40) : 0
     implicitWidth: 360
-    implicitHeight: 100 + devices.height
+    implicitHeight: 100 + listHeight
     color: "#1F1F1F"
     FlatButton {
         width: parent.width
@@ -34,9 +35,10 @@ Rectangle {
         id: devices
         y: 44
         width: parent.width
-        height: sound.choosing ? Math.min(240, count * 40) : 0
-        visible: height > 0
+        height: sound.listHeight
+        visible: sound.choosing && sound.listHeight > 0
         clip: true
+        boundsBehavior: Flickable.StopAtBounds
         model: sound.backend.outputs
         Controls.ScrollBar.vertical: Controls.ScrollBar {}
         delegate: FlatButton {
@@ -55,7 +57,7 @@ Rectangle {
         }
     }
     Row {
-        anchors.bottom: parent.bottom
+        y: 44 + sound.listHeight
         height: 56
         enabled: !sound.choosing && sound.backend.volumeAvailable
         opacity: enabled ? 1 : 0.3

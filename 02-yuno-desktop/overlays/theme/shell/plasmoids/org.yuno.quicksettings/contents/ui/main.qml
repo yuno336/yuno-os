@@ -108,11 +108,13 @@ PlasmoidItem {
             const bar = face && face.Window.window
             const thickness = bar ? (root.vertical ? bar.width : bar.height) : 40
             if (!trayLoader.item) return
-            width = trayLoader.item.implicitWidth
-            height = trayLoader.item.implicitHeight
-            const at = BarEdge.place(root.edge, root.screenRect, thickness, 0, width, height, "end", null, 0)
-            x = at.x
-            y = at.y
+            const nextW = trayLoader.item.implicitWidth
+            const nextH = trayLoader.item.implicitHeight
+            const at = BarEdge.place(root.edge, root.screenRect, thickness, 0, nextW, nextH, "end", null, 0)
+            if (x !== at.x) x = at.x
+            if (y !== at.y) y = at.y
+            if (width !== nextW) width = nextW
+            if (height !== nextH) height = nextH
         }
         onVisibleChanged: if (!visible) trayLoader.source = ""
         mainItem: Loader {
