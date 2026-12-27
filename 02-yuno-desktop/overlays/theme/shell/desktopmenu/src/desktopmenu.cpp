@@ -213,7 +213,7 @@ void DesktopMenu::build()
     const auto folder = YunoMenu::FolderSettings::fromMap(folderValues());
     const QList<YunoMenu::Entry> entries = YunoMenu::entries(kind, folder);
 
-    const KConfigGroup bar(KSharedConfig::openConfig(u"yunoshellrc"_s, KConfig::CascadeConfig), "Taskbar");
+    const KConfigGroup bar(KSharedConfig::openConfig(u"yunoshellrc"_s, KConfig::CascadeConfig), u"Taskbar"_s);
     std::function<QAction *(const YunoMenu::Entry &)> make = [&](const YunoMenu::Entry &e) -> QAction * {
         if (e.separator) {
             auto *sep = new QAction(m_holder);
@@ -244,7 +244,7 @@ void DesktopMenu::build()
         } else if (e.id == u"touch-keyboard"_s) {
             auto *tray = trayFor(c);
             a->setEnabled(tray != nullptr);
-            a->setChecked(tray && tray->config().group("General").readEntry("shownItems", QStringList()).contains(keyboardId));
+            a->setChecked(tray && tray->config().group(u"General"_s).readEntry("shownItems", QStringList()).contains(keyboardId));
         } else if (e.id == u"lock-taskbar"_s) {
             a->setChecked(c->immutability() != Plasma::Types::Mutable);
             a->setEnabled(c->immutability() != Plasma::Types::SystemImmutable);
@@ -288,7 +288,7 @@ void DesktopMenu::trigger(const QString &id)
     }
 
     if (id.startsWith(u"search-"_s) || id == u"task-view"_s) {
-        KConfigGroup bar(KSharedConfig::openConfig(u"yunoshellrc"_s, KConfig::CascadeConfig), "Taskbar");
+        KConfigGroup bar(KSharedConfig::openConfig(u"yunoshellrc"_s, KConfig::CascadeConfig), u"Taskbar"_s);
         if (id == u"task-view"_s)
             bar.writeEntry("TaskView", !bar.readEntry("TaskView", true), KConfig::Notify);
         else
@@ -304,7 +304,7 @@ void DesktopMenu::trigger(const QString &id)
     }
     if (id == u"touch-keyboard"_s) {
         if (auto *tray = trayFor(containment())) {
-            auto group = tray->config().group("General");
+            auto group = tray->config().group(u"General"_s);
             auto shown = group.readEntry("shownItems", QStringList());
             auto hidden = group.readEntry("hiddenItems", QStringList());
             const bool wasShown = shown.removeAll(keyboardId) > 0;
