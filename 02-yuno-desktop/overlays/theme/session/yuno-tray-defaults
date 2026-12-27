@@ -71,6 +71,13 @@ for (var i = 0; i < all.length; ++i) {
             box.writeConfig("showAllItems", false);
             box.writeConfig("hiddenItems", hide);
         }
+        // Keep the ^ overflow button visible in Plasma 6 by leaving extraItems
+        // non-empty and avoiding empty-tray auto-hide.
+        var shown = box.readConfig("shownItems");
+        if (typeof shown == "string")
+            shown = shown.length ? shown.split(",") : [];
+        if (shown && shown.length === 0)
+            box.writeConfig("showAllItems", false);
         var items = box.readConfig("extraItems");
         if (typeof items == "string")
             items = items.length ? items.split(",") : [];

@@ -241,19 +241,19 @@ static void stylePanelMenu(QMenu *menu)
     auto *style = new PanelMenuStyle;
     style->setParent(menu);
     menu->setStyle(style);
-    menu->setMinimumWidth(260);
+    menu->setMinimumWidth(252);
     menu->setStyleSheet(uR"QSS(
         QMenu { background: #2B2B2B; color: #FFFFFF; border: 1px solid #595959;
                 border-radius: 0px; padding: 4px 0px; font-size: 12px; font-weight: normal; }
-        QMenu::item { padding: 5px 32px 5px 34px; font-weight: normal; background: transparent; }
+        QMenu::item { min-height: 24px; padding: 3px 28px 3px 32px; font-weight: normal; background: transparent; }
         QMenu::item:selected { background: #414141; color: #FFFFFF; }
         QMenu::item:disabled { color: #7A7A7A; }
-        QMenu::separator { height: 1px; background: #525252; margin: 4px 12px; }
-        QMenu::icon { left: 10px; }
-        QMenu::indicator { width: 12px; height: 12px; left: 10px; }
+        QMenu::separator { height: 1px; background: #525252; margin: 4px 10px; }
+        QMenu::icon { left: 8px; }
+        QMenu::indicator { width: 12px; height: 12px; left: 8px; }
         QMenu::indicator:unchecked { image: none; border: none; }
         QMenu::indicator:checked { image: url(:/yuno/desktopmenu/check.svg); }
-        QMenu::right-arrow { right: 10px; }
+        QMenu::right-arrow { right: 8px; }
     )QSS"_s);
 }
 

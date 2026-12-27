@@ -1,22 +1,29 @@
-window, dialog, .csd, .solid-csd, decoration, headerbar, .titlebar,
+window, dialog, .csd, .solid-csd, decoration, decoration-overlay,
+headerbar, .titlebar, .titlebar > *, .titlebar .right, .titlebar .left,
 popover, menu, menuitem, modelbutton, button, entry, notebook, scrollbar,
 scrollbar slider, scrollbar trough {
   border-radius: 0px;
 }
 
 window.csd:not(:backdrop) decoration,
-window.solid-csd:not(:backdrop) decoration {
+window.solid-csd:not(:backdrop) decoration,
+window.csd:not(:backdrop) > box,
+window.csd:not(:backdrop) {
   border: 1px solid #0078D7;
+  box-shadow: none;
 }
 
 window.csd:backdrop decoration,
-window.solid-csd:backdrop decoration {
+window.solid-csd:backdrop decoration,
+window.csd:backdrop > box,
+window.csd:backdrop {
   border: 1px solid #3F3F3F;
+  box-shadow: none;
 }
 
 headerbar, .titlebar {
   min-height: 30px;
-  padding: 0;
+  padding: 0 2px 0 6px;
   background: #1F1F1F;
   color: white;
   border: none;
