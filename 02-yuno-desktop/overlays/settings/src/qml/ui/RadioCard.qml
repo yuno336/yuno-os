@@ -45,25 +45,10 @@ T.AbstractButton {
     Keys.onEnterPressed: card.click()
 
     background: Item {
-        Glow {
-            visible: card.checked && card.enabled
-            radius: Theme.radiusOverlay
-            spread: 10
-        }
         Rectangle {
             anchors.fill: parent
             radius: Theme.radiusOverlay
             color: card.showPressed ? Theme.cardPressed : card.showHover ? Theme.cardHover : Theme.card
-            border.width: 1
-            border.color: Theme.cardBorder
-        }
-        Rectangle {
-            anchors.fill: parent
-            radius: Theme.radiusOverlay
-            visible: card.checked
-            color: Theme.subtleSelected
-            border.width: 2
-            border.color: card.enabled ? Theme.accent : Theme.accentDisabled
         }
         Rectangle {
             id: flashFrame

@@ -12,9 +12,6 @@ Item {
     property string summary: ""
     property string iconName: "preferences-system"
 
-    readonly property color accent: Theme.accent
-    readonly property color glow: Theme.accent
-
     Accessible.role: Accessible.StaticText
     Accessible.name: page.pageName
     Accessible.description: i18n("This page is on its way.")
@@ -28,17 +25,6 @@ Item {
             Layout.alignment: Qt.AlignHCenter
             implicitWidth: 96
             implicitHeight: 96
-
-            Rectangle {
-                anchors.fill: parent
-                radius: Theme.radiusOverlay * 2
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Qt.rgba(page.accent.r, page.accent.g, page.accent.b, 0.22) }
-                    GradientStop { position: 1.0; color: Qt.rgba(page.glow.r, page.glow.g, page.glow.b, 0.10) }
-                }
-                border.width: 1
-                border.color: Qt.rgba(page.glow.r, page.glow.g, page.glow.b, 0.35)
-            }
 
             SettingsIcon {
                 anchors.centerIn: parent

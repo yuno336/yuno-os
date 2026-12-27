@@ -82,7 +82,7 @@ FocusScope {
     Rectangle {
         id: frame
         anchors.fill: parent
-        radius: field.radius
+        radius: 0
         color: "#101010"
         border.width: 2
         border.color: field.showFocus ? Theme.accent : field.showHover ? "#CCCCCC" : "#707070"

@@ -64,12 +64,7 @@ Item {
                 width: 168
                 height: 168
                 radius: Theme.radiusOverlay * 2
-                gradient: Gradient {
-                    GradientStop { position: 0; color: Theme.brandViolet }
-                    GradientStop { position: 1; color: Theme.brandMagenta }
-                }
-                border.width: 1
-                border.color: "#33ffffff"
+                color: Theme.accent
                 Text {
                     anchors.centerIn: parent
                     text: badge.output ? badge.output.number : ""

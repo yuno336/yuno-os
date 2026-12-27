@@ -26,6 +26,7 @@
 
 #include <QCoreApplication>
 #include <QAction>
+#include <QActionEvent>
 #include <QActionGroup>
 #include <QIcon>
 #include <QMenu>
@@ -215,6 +216,44 @@ static void arrangeWindows(const QString &mode)
     });
 }
 
+static void stylePanelMenu(QMenu *menu)
+{
+    menu->setStyleSheet(uR"QSS(
+        QMenu { background: #2B2B2B; color: white; border: 1px solid #606060;
+                border-radius: 0px; padding: 8px 0px; font-size: 12px; }
+        QMenu::item { padding: 8px 34px; }
+        QMenu::item:selected { background: #414141; }
+        QMenu::item:disabled { color: #777777; }
+        QMenu::separator { height: 1px; background: #555555; margin: 4px 10px; }
+        QMenu::indicator { width: 14px; height: 14px; margin-left: 10px; }
+        QMenu::indicator:unchecked { image: none; border: none; }
+        QMenu::indicator:checked { image: url(:/yuno/desktopmenu/check.svg); }
+    )QSS"_s);
+}
+
+// Plasma owns the outer menu. Identify it by the first panel action while
+// Plasma assembles it, before Qt calculates the popup geometry.
+class PanelMenuFilter final : public QObject
+{
+public:
+    explicit PanelMenuFilter(QAction *first) : QObject(first)
+    {
+        QCoreApplication::instance()->installEventFilter(this);
+    }
+
+    bool eventFilter(QObject *object, QEvent *event) override
+    {
+        if (event->type() == QEvent::ActionAdded && static_cast<QActionEvent *>(event)->action() == parent()) {
+            if (auto *menu = qobject_cast<QMenu *>(object)) {
+                QCoreApplication::instance()->removeEventFilter(this);
+                menu->setMinimumWidth(313);
+                stylePanelMenu(menu);
+            }
+        }
+        return false;
+    }
+};
+
 void DesktopMenu::build()
 {
     clear();
@@ -265,6 +304,8 @@ void DesktopMenu::build()
         a->setData(YunoMenu::settingsPageFor(e.id));
         if (!e.children.isEmpty()) {
             auto *sub = new QMenu();
+            if (kind == YunoMenu::Kind::Panel)
+                stylePanelMenu(sub);
             m_menus.append(sub);
             fill(sub, nullptr, m_holder, e.children, make);
             a->setMenu(sub);
@@ -278,6 +319,8 @@ void DesktopMenu::build()
         return a;
     };
     fill(nullptr, &m_actions, m_holder, entries, make);
+    if (kind == YunoMenu::Kind::Panel && !m_actions.isEmpty())
+        new PanelMenuFilter(m_actions.first());
 }
 
 QList<QAction *> DesktopMenu::contextualActions()
@@ -346,9 +389,10 @@ void DesktopMenu::trigger(const QString &id)
         arrangeWindows(id);
         return;
     }
-    if (id == u"show-desktop"_s) {
-        auto show = kwinCall(u"/KWin"_s, u"org.kde.KWin"_s, u"showDesktop"_s);
-        show << true;
+    if (id == u"open-windows"_s) {
+        auto show = QDBusMessage::createMethodCall(u"org.kde.kglobalaccel"_s, u"/component/kwin"_s,
+                                                   u"org.kde.kglobalaccel.Component"_s, u"invokeShortcut"_s);
+        show << u"ExposeAll"_s;
         QDBusConnection::sessionBus().send(show);
         return;
     }

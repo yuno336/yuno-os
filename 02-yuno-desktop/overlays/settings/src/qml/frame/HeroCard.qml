@@ -47,8 +47,6 @@ T.AbstractButton {
             anchors.fill: parent
             radius: Theme.radiusOverlay
             color: card.down && card.clickable ? Theme.cardPressed : card.showHover ? Theme.cardHover : Theme.card
-            border.width: 1
-            border.color: card.showHover ? Qt.alpha(Theme.accent, Theme.night ? 0.5 : 0.35) : Theme.cardBorder
             Behavior on color { ColorAnimation { duration: Theme.durationFast } }
         }
         Rectangle {

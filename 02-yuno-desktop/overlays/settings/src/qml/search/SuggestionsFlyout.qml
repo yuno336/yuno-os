@@ -43,7 +43,6 @@ Flyout {
     modal: false
     implicitWidth: 400
     implicitHeight: contentItem.implicitHeight + topPadding + bottomPadding
-    shadowStrength: Theme.night ? 0.55 : 0.1
 
     Connections {
         target: flyout.model

@@ -32,8 +32,6 @@ T.AbstractButton {
             anchors.fill: parent
             radius: Theme.radiusOverlay
             color: card.down ? Theme.cardPressed : card.hovered ? Theme.cardHover : Theme.card
-            border.width: 1
-            border.color: Theme.cardBorder
             Behavior on color { ColorAnimation { duration: Theme.durationFaster } }
         }
         FocusRing { shown: card.visualFocus; radius: Theme.radiusOverlay }

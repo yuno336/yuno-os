@@ -18,8 +18,8 @@ T.AbstractButton {
     Keys.onEnterPressed: click()
     background: Rectangle {
         color: tile.down ? Theme.control : tile.hovered ? Theme.cardHover : "transparent"
-        border.width: 1
-        border.color: tile.visualFocus ? Theme.text : tile.hovered ? "#404040" : "transparent"
+        border.width: tile.visualFocus ? 2 : 0
+        border.color: Theme.text
     }
     contentItem: Item {
         Glyph {

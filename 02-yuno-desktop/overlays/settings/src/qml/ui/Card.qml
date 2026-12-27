@@ -112,21 +112,6 @@ T.AbstractButton {
                 Behavior on color { ColorAnimation { duration: Theme.durationFaster } }
             }
         }
-        // the lit top edge
-        Item {
-            width: parent.width
-            height: 1
-            clip: true
-            visible: Theme.night && !Theme.windows10
-            Rectangle {
-                width: parent.width
-                height: Theme.radiusControl * 2
-                radius: Theme.radiusControl
-                color: "transparent"
-                border.width: 1
-                border.color: Theme.cardTopEdge
-            }
-        }
         Rectangle {
             id: flashFrame
             anchors.fill: parent

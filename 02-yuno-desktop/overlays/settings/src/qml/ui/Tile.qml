@@ -41,32 +41,13 @@ T.AbstractButton {
     // drawn flat (Theme.windows10)
     readonly property bool flat: Theme.windows10
 
-    scale: showPressed && !flat ? 0.98 : 1
-    Behavior on scale { NumberAnimation { duration: Theme.durationFaster } }
-    transform: Translate {
-        y: tile.showHover && !tile.showPressed && !tile.flat ? -2 : 0
-        Behavior on y { NumberAnimation { duration: Theme.durationFast; easing.type: Theme.easingFast } }
-    }
-
     background: Item {
-        Glow {
-            visible: tile.showHover && !tile.flat
-            radius: Theme.radiusOverlay
-            spread: 14
-            offsetY: 4
-            color: Qt.alpha(Theme.shadow, Theme.night ? 0.35 : 0.12)
-        }
         Rectangle {
             objectName: "tileFill"
             anchors.fill: parent
             radius: Theme.radiusOverlay
-            color: tile.flat ? (tile.showPressed ? Theme.subtlePressed : "transparent")
-                 : tile.showPressed ? Theme.cardPressed : tile.showHover ? Theme.cardHover : Theme.card
-            border.width: tile.flat ? 2 : 1
-            border.color: tile.flat ? (tile.showHover ? Theme.textTertiary : "transparent")
-                        : tile.showHover ? Qt.alpha(Theme.accent, Theme.night ? 0.55 : 0.4) : Theme.cardBorder
+            color: tile.showPressed ? Theme.cardPressed : tile.showHover ? Theme.cardHover : "transparent"
             Behavior on color { ColorAnimation { duration: Theme.durationFast } }
-            Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
         }
         FocusRing {
             shown: tile.visualFocus || tile.previewState === "focus"

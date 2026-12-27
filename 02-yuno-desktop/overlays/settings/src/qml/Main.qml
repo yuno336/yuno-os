@@ -209,7 +209,7 @@ QQC2.ApplicationWindow {
                     spacing: 4
                     Repeater {
                         model: 3
-                        Rectangle { width: 16; height: 1.5; radius: 1; color: Theme.text }
+                        Rectangle { width: 16; height: 1.5; radius: 0; color: Theme.text }
                     }
                 }
             }

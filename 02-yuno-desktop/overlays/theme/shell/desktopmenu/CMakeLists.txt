@@ -18,6 +18,9 @@ set(_yuno_desktopmenu_libs
 kcoreaddons_add_plugin(org.yuno.desktopmenu
     SOURCES src/desktopmenu.cpp src/menumodel.cpp
     INSTALL_NAMESPACE "plasma/containmentactions")
+qt6_add_resources(org.yuno.desktopmenu "yuno_panel_menu"
+    PREFIX "/yuno/desktopmenu"
+    FILES check.svg)
 target_link_libraries(org.yuno.desktopmenu PRIVATE ${_yuno_desktopmenu_libs})
 target_compile_definitions(org.yuno.desktopmenu PRIVATE TRANSLATION_DOMAIN="yuno_shell_desktopmenu")
 

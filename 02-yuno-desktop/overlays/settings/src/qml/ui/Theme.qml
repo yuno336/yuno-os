@@ -23,7 +23,7 @@ QtObject {
                                 : forceMode === "day" ? false : _scheme.night
     readonly property bool day: !night
     // A colour picked by hand for a preview; "" follows the scheme.
-    property color forceAccent: "transparent"
+    property color forceAccent: "#0078D7"
 
     // --- accent -------------------------------------------------------
     readonly property color accent: forceAccent.a > 0 ? forceAccent : _scheme.accent
@@ -72,7 +72,7 @@ QtObject {
     readonly property color controlPressed: night ? "#0affffff" : "#f2f1f4"
     readonly property color controlDisabled: night ? "#1c1b20" : "#f2f1f4"
     readonly property color inputActive: "#000000"
-    readonly property color subtleHover: night ? "#0fffffff" : "#0a17151c"
+    readonly property color subtleHover: "#1F1F1F"
     readonly property color subtlePressed: night ? "#0affffff" : "#0617151c"
     readonly property color subtleSelected: night ? "#17ffffff" : "#0f17151c"
     readonly property color strokeControl: "#666666"
@@ -101,7 +101,7 @@ QtObject {
 
     // --- brand, the same in both modes ----------------------------------
     readonly property color brandViolet: "#0078D7"
-    readonly property color brandMagenta: "#c040ff"
+    readonly property color brandMagenta: "#0078D7"
 
     // --- type (Inter; Yuno's body is 10 pt, Segoe's 14 px optically) ----
     readonly property font caption: Qt.font({ family: "Inter", pointSize: 9, weight: Font.Normal })
