@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Configure Yuno OS kernel using hardware-profile/my_lsmod.txt + live-safe safelist
-# + Comet Lake-H + Gaming fragments. Never guess-prune kernel drivers (AGENTS.md).
+# + Tiger Lake-UP3 + Gaming fragments. Never guess-prune kernel drivers (AGENTS.md).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -8,7 +8,7 @@ REPO_ROOT="$(cd -- "${SCRIPT_DIR}/.." && pwd)"
 
 SRC_DIR="${SCRIPT_DIR}/work/linux-src"
 LSMOD_FILE="${REPO_ROOT}/hardware-profile/my_lsmod.txt"
-FRAG_COMETLAKE="${SCRIPT_DIR}/fragments/yuno-cometlake.config"
+FRAG_TIGERLAKE="${SCRIPT_DIR}/fragments/yuno-tigerlake.config"
 FRAG_LIVESAFE="${SCRIPT_DIR}/fragments/yuno-live-safe.config"
 FRAG_GAMING="${SCRIPT_DIR}/fragments/yuno-gaming.config"
 BASE_CONFIG=""
@@ -19,8 +19,8 @@ usage() {
   cat <<EOF
 Usage: $(basename "$0") [OPTIONS]
 
-Generate .config from hardware-profile/my_lsmod.txt (localmodconfig) and merge
-Yuno OS fragments (yuno-cometlake.config + yuno-live-safe.config + yuno-gaming.config).
+Generate .config with optional MSI localmodconfig pruning and merge
+Yuno OS fragments (yuno-tigerlake.config + yuno-live-safe.config + yuno-gaming.config).
 
 Options:
   --src <dir>           Kernel source directory (default: ${SRC_DIR})
@@ -66,7 +66,7 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-for req_file in "${LSMOD_FILE}" "${FRAG_COMETLAKE}" "${FRAG_LIVESAFE}" "${FRAG_GAMING}"; do
+for req_file in "${LSMOD_FILE}" "${FRAG_TIGERLAKE}" "${FRAG_LIVESAFE}" "${FRAG_GAMING}"; do
   if [[ ! -f "${req_file}" ]]; then
     printf 'Error: required file not found: %s\n' "${req_file}" >&2
     exit 1
@@ -108,10 +108,14 @@ elif [[ "${DRY_RUN}" -eq 0 && ! -f "${SRC_DIR}/.config" ]]; then
   run_cmd make -C "${SRC_DIR}" LLVM=1 LLVM_IAS=1 defconfig
 fi
 
-printf '==> Applying localmodconfig from %s\n' "${LSMOD_FILE}"
-if [[ "${DRY_RUN}" -eq 1 ]]; then
+# Avoid pruning against the previous laptop's dump. Keep the seed drivers
+# when the capture lacks the target's Intel wireless stack.
+if ! grep -q '^iwlmvm[[:space:]]' "${LSMOD_FILE}"; then
+  printf '==> Skipping localmodconfig (no iwlmvm in %s). Keeping seed drivers.\n' "${LSMOD_FILE}"
+elif [[ "${DRY_RUN}" -eq 1 ]]; then
   printf '[dry-run] yes "" | make -C %s LLVM=1 LLVM_IAS=1 LSMOD=%s localmodconfig\n' "${SRC_DIR}" "${LSMOD_FILE}"
 else
+  printf '==> Applying localmodconfig from %s\n' "${LSMOD_FILE}"
   set +o pipefail
   yes "" | make -C "${SRC_DIR}" LLVM=1 LLVM_IAS=1 LSMOD="${LSMOD_FILE}" localmodconfig
   lmc_status="${PIPESTATUS[1]}"
@@ -123,16 +127,16 @@ else
 fi
 
 printf '==> Merging fragments:\n'
-printf '    - %s\n' "${FRAG_COMETLAKE}"
+printf '    - %s\n' "${FRAG_TIGERLAKE}"
 printf '    - %s\n' "${FRAG_LIVESAFE}"
 printf '    - %s\n' "${FRAG_GAMING}"
 if [[ "${DRY_RUN}" -eq 1 ]]; then
   printf '[dry-run] (cd %s && ./scripts/kconfig/merge_config.sh -m .config %s %s %s)\n' \
-    "${SRC_DIR}" "${FRAG_COMETLAKE}" "${FRAG_LIVESAFE}" "${FRAG_GAMING}"
+    "${SRC_DIR}" "${FRAG_TIGERLAKE}" "${FRAG_LIVESAFE}" "${FRAG_GAMING}"
 else
   (
     cd "${SRC_DIR}"
-    ./scripts/kconfig/merge_config.sh -m .config "${FRAG_COMETLAKE}" "${FRAG_LIVESAFE}" "${FRAG_GAMING}"
+    ./scripts/kconfig/merge_config.sh -m .config "${FRAG_TIGERLAKE}" "${FRAG_LIVESAFE}" "${FRAG_GAMING}"
   )
 fi
 

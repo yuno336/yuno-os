@@ -6,7 +6,8 @@ Architecture: all
 Maintainer: Yuno OS <noreply@example.invalid>
 Depends: systemd, systemd-zram-generator, earlyoom, procps
 Recommends: gamemode
-Description: Yuno OS system and gaming tuning for Comet Lake-H / Optimus / 8 GB RAM
+Description: Yuno OS tuning for MSI Modern 14 B11SB-244VN (Tiger Lake)
+ Targets Iris Xe + MX450 Optimus graphics and 8 GB RAM.
  Installs zram-generator, sysctl VM & gaming network/memory tuning, ulimits for
  Wine/Proton esync, udev GPU/NVMe/ntsync rules, GameMode config, Baloo disable
  config, APT bloat blacklist preferences, and PRIME offload wrappers.

@@ -40,7 +40,7 @@ Combine=always
 SmallButtons=never
 RecentSearches=true
 EndTask=false
-Pinned=org.kde.dolphin.desktop,org.kde.konsole.desktop,firefox-esr.desktop,net.lutris.Lutris.desktop,org.yuno.settings.desktop
+Pinned=org.kde.dolphin.desktop,org.kde.konsole.desktop,brave-browser.desktop,net.lutris.Lutris.desktop,org.yuno.settings.desktop
 
 [Tray]
 HiddenMenu=true
@@ -57,7 +57,7 @@ Recommended=true
 Folders=settings,files
 # category, grid, list
 AllView=category
-Pinned=org.kde.dolphin.desktop,firefox-esr.desktop,org.kde.konsole.desktop,net.lutris.Lutris.desktop,org.yuno.settings.desktop,org.yuno.taskmanager.desktop,org.yuno.diskmanager.desktop
+Pinned=org.kde.dolphin.desktop,brave-browser.desktop,org.kde.konsole.desktop,net.lutris.Lutris.desktop,org.yuno.settings.desktop,org.yuno.taskmanager.desktop,org.yuno.diskmanager.desktop
 # folders made of pins, written by the Start menu
 PinnedFolders=
 # why a restart is needed (a dot on the power button), empty when none

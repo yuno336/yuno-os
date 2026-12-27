@@ -12,6 +12,14 @@ enable_unit_if_present() {
   fi
 }
 
+# live-build switches to the package-managed Signed-By key for the final image.
+test -s /usr/share/applications/brave-browser.desktop
+test -s /usr/share/keyrings/brave-browser-archive-keyring.gpg
+# Drop the legacy global trust symlink created by brave-keyring during setup.
+if [[ -L /etc/apt/trusted.gpg.d/brave-browser-release.gpg ]]; then
+  rm /etc/apt/trusted.gpg.d/brave-browser-release.gpg
+fi
+
 enable_unit_if_present earlyoom.service
 enable_unit_if_present NetworkManager.service
 enable_unit_if_present sddm.service

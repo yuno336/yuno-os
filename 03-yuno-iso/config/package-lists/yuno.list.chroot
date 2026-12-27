@@ -30,12 +30,13 @@ plymouth-label
 fonts-inter
 fonts-cascadia-code
 
-# --- Firmware & microcode (Comet Lake-H, MT7921, Realtek RTL8168) ---
+# --- MSI Modern 14 B11SB-244VN (Tiger Lake-UP3, AX201, Iris Xe + MX450) ---
 intel-microcode
 firmware-intel-graphics
 firmware-misc-nonfree
-firmware-realtek
-firmware-mediatek
+firmware-iwlwifi
+firmware-intel-sound
+firmware-sof-signed
 
 # --- Memory & power tuning (8 GB RAM target) ---
 systemd-zram-generator
@@ -65,6 +66,7 @@ kwin-x11
 xwayland
 plasma-workspace
 plasma-desktop
+gtk3-nocsd
 systemsettings
 plasma-nm
 plasma-pa
@@ -111,7 +113,7 @@ breeze-icon-theme
 papirus-icon-theme
 hicolor-icon-theme
 sound-theme-freedesktop
-firefox-esr
+brave-browser
 
 # --- Graphics, Vulkan & Gaming stack ---
 mesa-vulkan-drivers

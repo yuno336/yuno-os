@@ -143,12 +143,12 @@ QList<Entry> entries(Kind kind, const FolderSettings &folder)
             item(u"cascade"_s, i18n("Cascade windows")),
             item(u"stacked"_s, i18n("Show windows stacked")),
             item(u"side-by-side"_s, i18n("Show windows side by side")),
-            item(u"open-windows"_s, i18n("Show open windows")),
+            item(u"show-desktop"_s, i18n("Show the desktop")),
             separator(),
             item(u"task-manager"_s, i18n("Task Manager")),
             separator(),
             toggle(u"lock-taskbar"_s, i18n("Lock the taskbar"), false),
-            item(u"taskbar-settings"_s, i18n("Taskbar settings"), u"configure"_s),
+            item(u"taskbar-settings"_s, i18n("Taskbar settings")),
         };
     }
     case Kind::None:

@@ -30,6 +30,7 @@
 #include <QActionGroup>
 #include <QIcon>
 #include <QMenu>
+#include <QProxyStyle>
 #include <QStandardPaths>
 
 #include <algorithm>
@@ -216,16 +217,32 @@ static void arrangeWindows(const QString &mode)
     });
 }
 
+class PanelMenuStyle final : public QProxyStyle
+{
+public:
+    int styleHint(StyleHint hint, const QStyleOption *option, const QWidget *widget,
+                  QStyleHintReturn *data) const override
+    {
+        if (hint == SH_UnderlineShortcut)
+            return 0;
+        return QProxyStyle::styleHint(hint, option, widget, data);
+    }
+};
+
 static void stylePanelMenu(QMenu *menu)
 {
+    auto *style = new PanelMenuStyle;
+    style->setParent(menu);
+    menu->setStyle(style);
+    menu->setMinimumWidth(260);
     menu->setStyleSheet(uR"QSS(
-        QMenu { background: #2B2B2B; color: white; border: 1px solid #606060;
-                border-radius: 0px; padding: 8px 0px; font-size: 12px; }
-        QMenu::item { padding: 8px 34px; }
+        QMenu { background: #2B2B2B; color: white; border: 1px solid #595959;
+                border-radius: 0px; padding: 4px 0px; font-size: 12px; }
+        QMenu::item { padding: 6px 26px 6px 28px; }
         QMenu::item:selected { background: #414141; }
         QMenu::item:disabled { color: #777777; }
-        QMenu::separator { height: 1px; background: #555555; margin: 4px 10px; }
-        QMenu::indicator { width: 14px; height: 14px; margin-left: 10px; }
+        QMenu::separator { height: 1px; background: #525252; margin: 4px 10px; }
+        QMenu::indicator { width: 12px; height: 12px; margin-left: 8px; }
         QMenu::indicator:unchecked { image: none; border: none; }
         QMenu::indicator:checked { image: url(:/yuno/desktopmenu/check.svg); }
     )QSS"_s);
@@ -246,7 +263,6 @@ public:
         if (event->type() == QEvent::ActionAdded && static_cast<QActionEvent *>(event)->action() == parent()) {
             if (auto *menu = qobject_cast<QMenu *>(object)) {
                 QCoreApplication::instance()->removeEventFilter(this);
-                menu->setMinimumWidth(313);
                 stylePanelMenu(menu);
             }
         }
@@ -284,7 +300,21 @@ void DesktopMenu::build()
             m_newMenu->checkUpToDate();
             return m_newMenu;
         }
-        auto *a = new QAction(QIcon::fromTheme(e.icon), e.text, m_holder);
+        const bool settings = e.id == u"taskbar-settings"_s;
+        const QIcon icon = settings ? QIcon(u":/yuno/desktopmenu/settings-solid.svg"_s) : QIcon::fromTheme(e.icon);
+        auto *a = new QAction(icon, e.text, m_holder);
+        if (settings)
+            a->setIconVisibleInMenu(true);
+        if (kind == YunoMenu::Kind::Panel) {
+            // KDE can assign accelerators again when the menu opens.
+            const auto stripMnemonic = [a] {
+                QString text = a->text();
+                if (text.contains(u'&'))
+                    a->setText(text.remove(u'&'));
+            };
+            stripMnemonic();
+            connect(a, &QAction::changed, a, stripMnemonic);
+        }
         a->setObjectName(e.id);
         a->setCheckable(e.checkable);
         a->setChecked(e.checked);
@@ -389,10 +419,10 @@ void DesktopMenu::trigger(const QString &id)
         arrangeWindows(id);
         return;
     }
-    if (id == u"open-windows"_s) {
+    if (id == u"show-desktop"_s) {
         auto show = QDBusMessage::createMethodCall(u"org.kde.kglobalaccel"_s, u"/component/kwin"_s,
                                                    u"org.kde.kglobalaccel.Component"_s, u"invokeShortcut"_s);
-        show << u"ExposeAll"_s;
+        show << u"Show Desktop"_s;
         QDBusConnection::sessionBus().send(show);
         return;
     }

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Unified Yuno OS game wrapper for Steam/Lutris/Heroic (%command%).
 # Env flags:
-#   YUNO_DGPU=0   -> stay on Intel UHD 630 (default 1: offload to GTX 1650 if NVIDIA ICD exists)
+#   YUNO_DGPU=0   -> stay on Intel Iris Xe (default 1: offload to MX450 if NVIDIA ICD exists)
 #   YUNO_HUD=1    -> enable MangoHud overlay
 set -euo pipefail
 

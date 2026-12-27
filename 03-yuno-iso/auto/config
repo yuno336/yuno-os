@@ -3,6 +3,7 @@
 # Guardrail (AGENTS.md): Always disable recommends (--no-install-recommends).
 set -euo pipefail
 
+# HTTPS archives are refreshed before the chroot package list is installed.
 lb config noauto \
   --mode debian \
   --distribution trixie \
@@ -25,5 +26,5 @@ lb config noauto \
   --iso-publisher "Yuno OS" \
   --iso-volume "YUNO_OS_LIVE" \
   --bootappend-live "boot=live components username=user hostname=yuno locales=en_US.UTF-8 quiet splash" \
-  --debootstrap-options "--variant=minbase" \
+  --debootstrap-options "--variant=minbase --include=ca-certificates" \
   "${@}"

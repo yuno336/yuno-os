@@ -75,7 +75,7 @@ if (hasYunoShell) {
 
     var tasks = panel.addWidget("org.kde.plasma.icontasks");
     tasks.currentConfigGroup = ["General"];
-    tasks.writeConfig("launchers", "applications:org.kde.dolphin.desktop,applications:org.kde.konsole.desktop,applications:firefox-esr.desktop,applications:steam.desktop,applications:net.lutris.Lutris.desktop");
+    tasks.writeConfig("launchers", "applications:org.kde.dolphin.desktop,applications:org.kde.konsole.desktop,applications:brave-browser.desktop,applications:steam.desktop,applications:net.lutris.Lutris.desktop");
     tasks.writeConfig("groupingStrategy", "1");
 
     panel.addWidget("org.kde.plasma.panelspacer");

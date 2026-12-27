@@ -18,7 +18,7 @@ menuFont=Inter,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 toolBarFont=Inter,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 smallestReadableFont=Inter,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 fixed=Cascadia Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
-BrowserApplication=firefox-esr.desktop
+BrowserApplication=brave-browser.desktop
 TerminalApplication=konsole
 TerminalService=org.kde.konsole.desktop
 

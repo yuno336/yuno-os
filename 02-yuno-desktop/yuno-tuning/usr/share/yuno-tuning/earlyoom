@@ -2,4 +2,4 @@
 # Loaded via /etc/systemd/system/earlyoom.service.d/10-yuno.conf to avoid
 # overwriting /etc/default/earlyoom owned by the Debian earlyoom package.
 # Triggers at <6% free RAM (~480 MiB) and <10% free swap.
-EARLYOOM_ARGS="-r 60 -m 6 -s 10 --avoid '(^|/)(init|systemd|sddm|kwin_wayland|kwin_x11|plasmashell|Xwayland|dbus-daemon)$' --prefer '(^|/)(Web Content|Isolated Web Co|chromium|chrome|firefox|electron|java|node)$'"
+EARLYOOM_ARGS="-r 60 -m 6 -s 10 --avoid '(^|/)(init|systemd|sddm|kwin_wayland|kwin_x11|plasmashell|Xwayland|dbus-daemon)$' --prefer '(^|/)(Web Content|Isolated Web Co|chromium|chrome|brave|electron|java|node)$'"

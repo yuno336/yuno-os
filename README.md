@@ -1,13 +1,15 @@
 # Yuno OS
 
-Custom Debian 13 (Trixie) amd64 desktop OS monorepo tuned for:
+Yuno OS targets the **MSI Modern 14 B11SB-244VN** exclusively and uses Debian 13 (Trixie) amd64.
 
-- **CPU:** Intel Core i5-10300H (Comet Lake-H)
-- **GPU:** Intel UHD 630 (`i915`, `00:02.0`, `card1` / `renderD128`) + NVIDIA GeForce GTX 1650 Mobile (`nvidia`, `01:00.0`, `card0` / `renderD129`) Optimus
-- **Memory:** 8 GB RAM
-- **Storage / Net / Platform:** Intel SSD 670p NVMe (`nvme`), MediaTek MT7921 Wi-Fi 6 (`mt7921e`), Realtek RTL8111/8168 GbE (`r8169`), ASUS WMI (`asus_nb_wmi` / `asus_armoury`)
+- **CPU** Intel Core i5-1135G7 (Tiger Lake-UP3, 4 cores / 8 threads, AVX-512)
+- **Display** Intel Iris Xe G7 80EU (`i915`, `0000:00:02.0`) drives the primary display.
+- **PRIME render offload** NVIDIA GeForce MX450 (TU117M Turing, 2 GB GDDR5, `0000:01:00.0`) uses `nvidia-drm` and `nvidia-kernel-dkms`.
+- **Memory and storage** 8 GB DDR4-3200 (one SO-DIMM), zstd zram up to 4 GiB, 512 GB PCIe Gen3 x4 NVMe
+- **Wireless** Intel Wi-Fi 6 AX201 (`iwlwifi`) and Bluetooth 5.1/5.2 (`btintel`)
+- **Audio and platform** Tiger Lake-LP SOF stereo speakers, NVIDIA HDMI, `msi-wmi` and `msi-ec`
 
-Hardware reference dumps live in [`hardware-profile/`](hardware-profile/).
+The checked-in [hardware dumps](hardware-profile/) describe the previous laptop. Refresh them on the MSI before pruning drivers. The live-safe fragment remains enabled for VirtualBox and QEMU.
 
 ## Monorepo Layout
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Launch application on NVIDIA GTX 1650 Mobile via PRIME render offload.
+# Launch application on NVIDIA MX450 (Intel Iris Xe primary) via PRIME render offload.
 set -eu
 export __NV_PRIME_RENDER_OFFLOAD=1
 export __NV_PRIME_RENDER_OFFLOAD_PROVIDER=NVIDIA-G0

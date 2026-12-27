@@ -1,0 +1,73 @@
+window, dialog, .csd, .solid-csd, decoration, headerbar, .titlebar,
+popover, menu, menuitem, modelbutton, button, entry, notebook, scrollbar,
+scrollbar slider, scrollbar trough,
+popover > contents, windowcontrols button > image, .background .top-bar,
+window.csd > *, window.solid-csd > *, dialog > sheet {
+  border-radius: 0px;
+}
+
+window.csd:not(:backdrop),
+window.solid-csd:not(:backdrop) {
+  border: 1px solid #0078D7;
+}
+
+window.csd:backdrop,
+window.solid-csd:backdrop {
+  border: 1px solid #3F3F3F;
+}
+
+headerbar, .titlebar, .top-bar {
+  min-height: 30px;
+  padding: 0;
+  background: #1F1F1F;
+  color: white;
+  border: none;
+  border-bottom: 1px solid #2D2D2D;
+  box-shadow: none;
+}
+
+headerbar:backdrop, .titlebar:backdrop, .top-bar:backdrop {
+  background: #2B2B2B;
+}
+
+windowcontrols {
+  margin: 0;
+  padding: 0;
+}
+
+windowcontrols button, windowcontrols button > image {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  color: white;
+  -gtk-icon-style: symbolic;
+}
+
+windowcontrols button {
+  min-width: 46px;
+  min-height: 30px;
+}
+
+windowcontrols button:hover {
+  background: #3D3D3D;
+}
+
+windowcontrols button.close:hover {
+  background: #E81123;
+}
+
+windowcontrols button.close:active {
+  background: #B50D1C;
+}
+
+popover > contents {
+  background: #2B2B2B;
+  border: 1px solid #595959;
+  color: white;
+}
+
+popover modelbutton:hover {
+  background: #414141;
+}
