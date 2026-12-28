@@ -44,9 +44,12 @@ PageScaffold {
         iconName: "org.yuno.settings-color-filters"
         iconFallback: "preferences-desktop-color"
         title: i18n("Color filters")
-        description: i18n("Change the colors of the whole screen to make them easier to tell apart")
+        description: filters.supported
+            ? i18n("Change the colors of the whole screen to make them easier to tell apart")
+            : i18n("Color filters are unavailable with the current graphics setup.")
+        enabled: filters.supported
         searchId: "color-filters"
-        checked: filters.enabled
+        checked: filters.supported && filters.enabled
         onToggled: filters.enabled = checked
     }
 
@@ -57,7 +60,7 @@ PageScaffold {
         title: i18n("Red-green (red weak, protanopia)")
         description: i18n("Reds look dark and are hard to tell from greens")
         searchId: "protanopia"
-        enabled: filters.enabled
+        enabled: filters.supported && filters.enabled
         checked: filters.mode === 0
         // clicking sets `checked` by hand: keep it following the setting
         onClicked: {
@@ -70,7 +73,7 @@ PageScaffold {
         title: i18n("Red-green (green weak, deuteranopia)")
         description: i18n("Greens are hard to tell from reds")
         searchId: "deuteranopia"
-        enabled: filters.enabled
+        enabled: filters.supported && filters.enabled
         checked: filters.mode === 1
         // clicking sets `checked` by hand: keep it following the setting
         onClicked: {
@@ -83,7 +86,7 @@ PageScaffold {
         title: i18n("Blue-yellow (tritanopia)")
         description: i18n("Blues are hard to tell from greens, and yellows from pinks")
         searchId: "tritanopia"
-        enabled: filters.enabled
+        enabled: filters.supported && filters.enabled
         checked: filters.mode === 2
         // clicking sets `checked` by hand: keep it following the setting
         onClicked: {
@@ -96,7 +99,7 @@ PageScaffold {
         title: i18n("Grayscale")
         description: i18n("Everything in shades of gray")
         searchId: "greyscale"
-        enabled: filters.enabled
+        enabled: filters.supported && filters.enabled
         checked: filters.mode === 3
         // clicking sets `checked` by hand: keep it following the setting
         onClicked: {
@@ -111,7 +114,7 @@ PageScaffold {
         title: i18n("Intensity")
         description: i18n("How strongly the filter changes the colors")
         searchId: "filter-intensity"
-        enabled: filters.enabled
+        enabled: filters.supported && filters.enabled
         from: 0
         to: 100
         stepSize: 5

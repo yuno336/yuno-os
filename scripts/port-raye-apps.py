@@ -231,6 +231,30 @@ def patch_settings(dst: str) -> None:
                   '    if (!general.readEntry("accentColorFromWallpaper", false) && accent.isValid())', 1)
     appearance.write_text(s, encoding="utf-8", newline="\n")
 
+    accessibility = root / "src/backends/accessibility.cpp"
+    s = accessibility.read_text(encoding="utf-8")
+    anchor = "void ColorFilterSettings::reload()"
+    s = s.replace(anchor, """bool ColorFilterSettings::supported() const
+{
+    QDBusMessage request = QDBusMessage::createMethodCall(
+        QStringLiteral("org.kde.KWin"), QStringLiteral("/Effects"),
+        QStringLiteral("org.kde.kwin.Effects"), QStringLiteral("isEffectSupported"));
+    request << QStringLiteral("colorblindnesscorrection");
+    const auto reply = QDBusConnection::sessionBus().call(request, QDBus::Block, 500);
+    return reply.type() == QDBusMessage::ReplyMessage && !reply.arguments().isEmpty()
+        && reply.arguments().constFirst().toBool();
+}
+
+""" + anchor, 1)
+    accessibility.write_text(s, encoding="utf-8", newline="\n")
+    header = accessibility.with_suffix(".h")
+    s = header.read_text(encoding="utf-8")
+    offset = s.index("class ColorFilterSettings")
+    head, tail = s[:offset], s[offset:]
+    tail = tail.replace("    QML_ELEMENT", "    QML_ELEMENT\n    Q_PROPERTY(bool supported READ supported CONSTANT)", 1)
+    tail = tail.replace("    bool enabled() const;", "    bool supported() const;\n    bool enabled() const;", 1)
+    header.write_text(head + tail, encoding="utf-8", newline="\n")
+
     features = root / "src/backends/optionalfeatures.cpp"
     s = features.read_text(encoding="utf-8")
     lines = s.splitlines(keepends=True)
