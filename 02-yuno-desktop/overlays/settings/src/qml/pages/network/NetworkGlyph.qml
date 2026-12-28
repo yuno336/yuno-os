@@ -9,6 +9,7 @@ Item {
     property int bars: 4
     property bool locked: false
     property color color: Theme.text
+    property color dimColor: Qt.alpha(color, 0.25)
     property real size: 20
 
     implicitWidth: size
@@ -29,7 +30,7 @@ Item {
         anchors.fill: parent
         source: "file:///usr/share/yuno/glyphs/" + glyph.asset + ".svg"
         isMask: true
-        color: glyph.color
+        color: glyph.kind === "none" ? glyph.dimColor : glyph.color
     }
     Kirigami.Icon {
         anchors.right: parent.right
@@ -39,6 +40,6 @@ Item {
         visible: glyph.locked && glyph.kind === "wifi"
         source: "file:///usr/share/yuno/glyphs/personalization-lock-screen.svg"
         isMask: true
-        color: glyph.color
+        color: glyph.kind === "none" ? glyph.dimColor : glyph.color
     }
 }
