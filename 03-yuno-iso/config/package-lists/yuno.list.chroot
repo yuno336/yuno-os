@@ -18,6 +18,7 @@ locales
 keyboard-configuration
 libpam-systemd
 systemd-sysv
+systemd-timesyncd
 udev
 dbus-user-session
 sudo

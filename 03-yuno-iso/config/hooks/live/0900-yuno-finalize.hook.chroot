@@ -26,6 +26,7 @@ fi
 
 enable_unit_if_present earlyoom.service
 enable_unit_if_present NetworkManager.service
+enable_unit_if_present systemd-timesyncd.service
 enable_unit_if_present sddm.service
 enable_unit_if_present fstrim.timer
 systemctl set-default graphical.target || true

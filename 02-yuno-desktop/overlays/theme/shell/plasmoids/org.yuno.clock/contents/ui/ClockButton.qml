@@ -34,7 +34,7 @@ T.AbstractButton {
     // (read only on a side, where the button's width does not follow its text)
     readonly property real lineRoom: vertical ? Math.max(16, (width > 0 ? width : ShellTokens.buttonSize) - 8) : 0
 
-    readonly property string timeText: classic ? Qt.formatTime(now, "h:mm AP") : Logic.timeText(now.getHours(), now.getMinutes(), now.getSeconds(), twentyFour, showSeconds)
+    readonly property string timeText: Logic.timeText(now.getHours(), now.getMinutes(), now.getSeconds(), twentyFour, showSeconds)
     readonly property string dateText: classic ? Qt.formatDate(now, "M/d/yyyy") : now.toLocaleDateString(Qt.locale(), Locale.ShortFormat)
     readonly property string countText: classic && unreadCount > 0 ? (unreadCount > 99 ? "99+" : String(unreadCount)) : Logic.countText(unreadCount)
 
@@ -113,7 +113,7 @@ T.AbstractButton {
                     objectName: "date"
                     anchors.right: clock.vertical || clock.classic ? undefined : parent.right
                     anchors.horizontalCenter: clock.vertical || clock.classic ? parent.horizontalCenter : undefined
-                    visible: clock.classic || clock.showDate
+                    visible: clock.showDate
                     text: clock.vertical ? clock.shortDateText : clock.dateText
                     color: ShellTokens.taskbarText
                     font.family: "Inter"
