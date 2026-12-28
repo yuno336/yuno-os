@@ -16,6 +16,7 @@ strings:
   supportUrl: https://github.com/yuno336/yuno-os/issues
   knownIssuesUrl: https://github.com/yuno336/yuno-os/issues
   releaseNotesUrl: https://github.com/yuno336/yuno-os/releases
+slideshow: [ yuno.png ]
 sidebar: widget
 navigation: widget
 images:

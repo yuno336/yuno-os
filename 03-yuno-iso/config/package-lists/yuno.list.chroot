@@ -4,6 +4,7 @@
 # --- Live boot & system essentials ---
 live-boot
 calamares-settings-debian
+squashfs-tools
 grub2-common
 grub-efi-amd64-bin
 grub-pc-bin

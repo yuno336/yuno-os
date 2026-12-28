@@ -100,6 +100,7 @@ test -s /usr/share/plasma/plasmoids/org.kde.plasma.private.systemtray/contents/c
 
 grep -qx 'branding: yuno' /etc/calamares/settings.conf
 command -v calamares
+command -v unsquashfs
 command -v grub-install
 # Add the Yuno branding image after the theme package has been installed.
 install -Dm644 /usr/share/pixmaps/yuno-logo.png /etc/calamares/branding/yuno/yuno.png
