@@ -62,6 +62,32 @@ def patch_files(dst: str) -> None:
         with open(cm, "w", encoding="utf-8", newline="\n") as fp:
             fp.write(s)
 
+    # The tab strip lives in the title bar but QTabWidget still moves it
+    # to (0, 0) during page layout. Restore it before Qt paints that frame.
+    title = os.path.join(dst, "src", "raye", "titlebar", "titlebar.cpp")
+    if os.path.isfile(title):
+        with open(title, encoding="utf-8") as fp:
+            s = fp.read()
+        deferred = "QTimer::singleShot(0, this, &TitleBar::relayout);"
+        if s.count(deferred) != 1:
+            raise ValueError("Unexpected Explorer title bar layout handler")
+        s = s.replace(deferred, "relayout();")
+        s = s.replace("#include <QTabBar>", "#include <QScopedValueRollback>\n#include <QTabBar>")
+        s = s.replace("void TitleBar::relayout()\n{", '''void TitleBar::relayout()
+{
+    if (m_relayoutActive) {
+        return;
+    }
+    const QScopedValueRollback<bool> guard(m_relayoutActive, true);''')
+        with open(title, "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(s)
+        header = os.path.join(os.path.dirname(title), "titlebar.h")
+        with open(header, encoding="utf-8") as fp:
+            s = fp.read()
+        s = s.replace("    void relayout();", "    void relayout();\n    bool m_relayoutActive = false;")
+        with open(header, "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(s)
+
     desktop = os.path.join(dst, "src", "org.kde.dolphin.desktop")
     if os.path.exists(desktop):
         with open(desktop, "r", encoding="utf-8") as fp:

@@ -595,6 +595,7 @@ PY
     install -Dm644 "${PORTED_DIR}/config/${gtk_dir}/gtk.css" \
       "${STAGE_THEME}/etc/skel/.config/${gtk_dir}/gtk.css"
   done
+  install -m644 "${PORTED_DIR}/config/gtk-3.0"/caption-*.svg "${STAGE_THEME}/etc/skel/.config/gtk-3.0/"
   cp -a "${PORTED_DIR}/config/fonts/50-yuno-fonts.conf" "${STAGE_THEME}/etc/fonts/conf.d/50-yuno-fonts.conf"
 
   # Primary Yuno wallpaper metadata

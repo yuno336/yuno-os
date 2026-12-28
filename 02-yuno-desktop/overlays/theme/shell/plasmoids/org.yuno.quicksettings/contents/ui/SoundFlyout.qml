@@ -9,12 +9,15 @@ Rectangle {
     readonly property var output: backend.outputs.find(o => o.active)
     property bool choosing: false
     implicitWidth: 360
-    implicitHeight: 100
+    readonly property int listHeight: choosing ? Math.min(Math.max(1, backend.outputs.length) * 40,
+        Math.max(40, room - 108), 240) : 0
+    implicitHeight: 100 + (choosing ? listHeight + 8 : 0)
     color: "#1F1F1F"
     FlatButton {
         width: parent.width
-        height: sound.choosing ? 32 : 44
-        fill: "#4B4B4B"
+        height: 44
+        hoverOutline: !sound.choosing
+        fill: sound.choosing ? "transparent" : "#4B4B4B"
         alignment: Text.AlignLeft
         leftPadding: 12
         rightPadding: 36
@@ -33,9 +36,9 @@ Rectangle {
     }
     ListView {
         id: devices
-        y: 32
+        y: 44
         width: parent.width
-        height: parent.height - y
+        height: sound.listHeight
         visible: sound.choosing
         clip: true
         boundsBehavior: Flickable.StopAtBounds
@@ -45,11 +48,12 @@ Rectangle {
             required property var modelData
             required property int index
             width: devices.width - 12
-            height: 34
+            height: 40
+            hoverOutline: false
             alignment: Text.AlignLeft
             leftPadding: 12
             text: modelData.name
-            fill: modelData.active ? "#0063B1" : hovered ? "#353535" : "transparent"
+            fill: modelData.active ? "#10568C" : hovered ? "#353535" : "transparent"
             onClicked: {
                 sound.backend.setOutput(index)
                 sound.choosing = false
@@ -57,14 +61,14 @@ Rectangle {
         }
     }
     Row {
-        y: 44
-        visible: !sound.choosing
+        anchors.bottom: parent.bottom
         height: 56
-        enabled: sound.backend.volumeAvailable
-        opacity: enabled ? 1 : 0.3
+        enabled: !sound.choosing && sound.backend.volumeAvailable
+        opacity: enabled ? 1 : 0.35
         FlatButton {
             width: 64
             height: 56
+            hoverOutline: false
             fill: "transparent"
             Accessible.name: sound.backend.muted ? qsTr("Unmute") : qsTr("Mute")
             onClicked: sound.backend.toggleMute()
@@ -79,6 +83,7 @@ Rectangle {
         }
         FlatSlider {
             width: 232
+            inactive: sound.choosing
             anchors.verticalCenter: parent.verticalCenter
             id: volumeSlider
             // Ignore delayed sink updates while the pointer owns the handle.
@@ -98,8 +103,8 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             horizontalAlignment: Text.AlignHCenter
             text: Math.round(volumeSlider.value)
+            color: parent.enabled ? "white" : "#888888"
             font.pixelSize: 24
-            color: "white"
         }
     }
 }

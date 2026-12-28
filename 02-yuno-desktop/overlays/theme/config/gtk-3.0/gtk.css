@@ -23,7 +23,7 @@ window.csd:backdrop {
 
 headerbar, .titlebar {
   min-height: 30px;
-  padding: 0 2px 0 6px;
+  padding: 0 0 0 6px;
   background: #1F1F1F;
   color: white;
   border: none;
@@ -47,21 +47,33 @@ button.titlebutton, button.titlebutton > image {
   -gtk-icon-style: symbolic;
 }
 
-button.titlebutton {
+/* GTK header bars draw their own controls. Preserve the buttons and
+   replace only the thick symbolic images with Explorer's 10px strokes. */
+button.titlebutton.minimize, button.titlebutton.maximize, button.titlebutton.close {
   min-width: 46px;
-  min-height: 30px;
+  min-height: 40px;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 12px 12px;
 }
+button.titlebutton.minimize > image, button.titlebutton.maximize > image,
+button.titlebutton.close > image { opacity: 0; }
+button.titlebutton.minimize { background-image: url("caption-minimize.svg"); }
+button.titlebutton.maximize { background-image: url("caption-maximize.svg"); }
+window.maximized button.titlebutton.maximize { background-image: url("caption-restore.svg"); }
+button.titlebutton.close { background-image: url("caption-close.svg"); }
+window:backdrop button.titlebutton { opacity: 0.65; }
 
 button.titlebutton:hover {
-  background: #3D3D3D;
+  background-color: #3D3D3D;
 }
 
 button.titlebutton.close:hover {
-  background: #E81123;
+  background-color: #E81123;
 }
 
 button.titlebutton.close:active {
-  background: #B50D1C;
+  background-color: #B50D1C;
 }
 
 menu, popover {

@@ -3,6 +3,7 @@ import QtQuick.Controls as Controls
 
 Controls.Slider {
     id: slider
+    property bool inactive: false
     padding: 0
     implicitHeight: 32
     to: 100
@@ -13,7 +14,7 @@ Controls.Slider {
         width: slider.width
         height: 2
         color: "#888888"
-        Rectangle { width: parent.width * slider.visualPosition; height: 2; color: "#0078D7" }
+        Rectangle { width: parent.width * slider.visualPosition; height: 2; color: slider.inactive ? "#AAAAAA" : "#0078D7" }
     }
     handle: Rectangle {
         x: Math.round(slider.visualPosition * (slider.width - width))
@@ -21,6 +22,6 @@ Controls.Slider {
         width: 8
         height: 24
         radius: 4
-        color: slider.pressed || slider.visualFocus ? "white" : "#0078D7"
+        color: slider.inactive ? "#888888" : slider.pressed || slider.visualFocus ? "white" : "#0078D7"
     }
 }
