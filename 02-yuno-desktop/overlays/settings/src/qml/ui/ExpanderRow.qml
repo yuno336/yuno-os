@@ -83,7 +83,7 @@ T.AbstractButton {
             source: row.iconName.startsWith("org.yuno.settings-") || !row.iconSource.toString()
                     ? row.iconName : row.iconSource
             fallback: row.iconFallback
-            glyphColor: row.showHover || row.showPressed ? "#FFFFFF" : "#D4D4D4"
+            glyphColor: row.showHover || row.showPressed ? Theme.text : Theme.textSecondary
             opacity: row.enabled ? 1 : 0.4
         }
         Column {

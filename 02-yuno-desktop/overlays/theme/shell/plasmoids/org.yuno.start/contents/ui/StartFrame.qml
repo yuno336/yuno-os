@@ -235,7 +235,7 @@ FocusScope {
                 color: Qt.rgba(0, 0, 0, Tokens.night ? 0.07 : 0.03)
             }
         }
-        Rectangle { anchors.fill: parent; visible: frame.windows10; color: "#1F1F1F" }
+        Rectangle { anchors.fill: parent; visible: frame.windows10; color: Tokens.night ? "#1F1F1F" : "#f3f3f3" }
         AcrylicSurface {
             id: surface
             visible: !frame.windows10

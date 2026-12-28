@@ -141,7 +141,7 @@ T.AbstractButton {
             height: Theme.iconSize
             anchors.verticalCenter: header.verticalCenter
             visible: card.hasIcon
-            glyphColor: card.showHover || card.showPressed ? "#FFFFFF" : "#D4D4D4"
+            glyphColor: card.showHover || card.showPressed ? Theme.text : Theme.textSecondary
             source: card.iconName.startsWith("org.yuno.settings-") || !card.iconSource.toString()
                     ? card.iconName : card.iconSource
             fallback: card.iconFallback

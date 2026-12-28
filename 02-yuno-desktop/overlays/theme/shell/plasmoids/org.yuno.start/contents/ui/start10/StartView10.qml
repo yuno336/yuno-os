@@ -8,7 +8,7 @@ import "../start"
 
 FocusScope {
     id: view
-    Rectangle { anchors.fill: parent; z: -1; color: "#1F1F1F" }
+    Rectangle { anchors.fill: parent; z: -1; color: Tokens.night ? "#1F1F1F" : "#f3f3f3" }
 
     signal requestClose()
     signal requestSearch(string text)

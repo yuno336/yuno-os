@@ -31,7 +31,7 @@ Item {
     // open, it lies over the list on a solid sheet
     Rectangle {
         anchors.fill: parent
-        color: "#1F1F1F"
+        color: Tokens.night ? "#1F1F1F" : "#f3f3f3"
         opacity: rail.width > rail.railWidth ? 1 : 0
         Rectangle {
             anchors.right: parent.right

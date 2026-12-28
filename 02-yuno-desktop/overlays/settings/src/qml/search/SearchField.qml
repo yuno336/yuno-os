@@ -83,7 +83,7 @@ FocusScope {
         id: frame
         anchors.fill: parent
         radius: 0
-        color: "#101010"
+        color: Theme.night ? "#101010" : Theme.inputActive
         border.width: 2
         border.color: field.showFocus ? Theme.accent : field.showHover ? "#CCCCCC" : "#707070"
         Behavior on color { ColorAnimation { duration: Theme.durationFaster } }

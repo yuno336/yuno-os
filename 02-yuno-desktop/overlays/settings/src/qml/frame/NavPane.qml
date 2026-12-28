@@ -183,7 +183,7 @@ FocusScope {
                 radius: Theme.radiusControl
                 color: button.down ? Theme.subtlePressed
                      : button.selected && !Theme.windows10 ? Theme.subtleHover
-                     : button.hovered ? "#353535" : "transparent"
+                     : button.hovered ? Theme.subtleHover : "transparent"
                 Behavior on color { ColorAnimation { duration: Theme.durationFaster } }
             }
             FocusRing { shown: button.visualFocus }
