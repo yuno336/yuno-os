@@ -45,37 +45,37 @@ QtObject {
     readonly property color glow: Qt.alpha(accent, night ? 0.22 : 0.14)
 
     // --- surfaces ------------------------------------------------------
-    readonly property color backdrop: "#000000"
-    readonly property color backdropSolid: "#000000"
+    readonly property color backdrop: night ? "#000000" : "#ffffff"
+    readonly property color backdropSolid: night ? "#000000" : "#ffffff"
     // nav pane and side areas
-    readonly property color paneSolid: "#1F1F1F"
+    readonly property color paneSolid: night ? "#1F1F1F" : "#f3f3f3"
     // the content area beside the nav pane (bg.layer)
-    readonly property color layer: "#000000"
-    readonly property color layerSolid: "#000000"
+    readonly property color layer: night ? "#000000" : "#ffffff"
+    readonly property color layerSolid: night ? "#000000" : "#ffffff"
     // settings cards (bg.card, bg.card.hover; pressed one step back)
     readonly property color card: "transparent"
-    readonly property color cardSolid: "#000000"
-    readonly property color cardHover: "#1F1F1F"
+    readonly property color cardSolid: night ? "#000000" : "#ffffff"
+    readonly property color cardHover: night ? "#1F1F1F" : "#e5e5e5"
     readonly property color cardPressed: night ? "#09ffffff" : "#f2f1f4"
     readonly property color cardBorder: "transparent"
     // the 1 px lit top edge of a card, Night only (Day has its shadow)
     readonly property color cardTopEdge: "transparent"
     // popups, combo lists, dialogs: the highest solid layer
-    readonly property color flyout: "#2B2B2B"
-    readonly property color flyoutFooter: "#2B2B2B"
+    readonly property color flyout: night ? "#2B2B2B" : "#f9f9f9"
+    readonly property color flyoutFooter: night ? "#2B2B2B" : "#eeeeee"
     // behind a dialog
     readonly property color smoke: night ? "#66000000" : "#4c17151c"
 
     // --- controls ------------------------------------------------------
-    readonly property color control: "#333333"
-    readonly property color controlHover: "#4D4D4D"
+    readonly property color control: night ? "#333333" : "#e1e1e1"
+    readonly property color controlHover: night ? "#4D4D4D" : "#d4d4d4"
     readonly property color controlPressed: night ? "#0affffff" : "#f2f1f4"
     readonly property color controlDisabled: night ? "#1c1b20" : "#f2f1f4"
-    readonly property color inputActive: "#000000"
-    readonly property color subtleHover: "#1F1F1F"
+    readonly property color inputActive: night ? "#000000" : "#ffffff"
+    readonly property color subtleHover: night ? "#1F1F1F" : "#e5e5e5"
     readonly property color subtlePressed: night ? "#0affffff" : "#0617151c"
     readonly property color subtleSelected: night ? "#17ffffff" : "#0f17151c"
-    readonly property color strokeControl: "#666666"
+    readonly property color strokeControl: night ? "#666666" : "#767676"
     readonly property color strokeControlBottom: night ? "#0affffff" : "#2917151c"
     // checkbox, radio, toggle and slider rails at rest: 3:1 on any layer
     readonly property color strokeStrong: night ? "#8b8893" : "#85828d"
@@ -83,8 +83,8 @@ QtObject {
     readonly property color divider: night ? "#14ffffff" : "#1417151c"
 
     // --- text ----------------------------------------------------------
-    readonly property color text: "#FFFFFF"
-    readonly property color textSecondary: "#9E9E9E"
+    readonly property color text: night ? "#FFFFFF" : "#000000"
+    readonly property color textSecondary: night ? "#9E9E9E" : "#666666"
     readonly property color textTertiary: night ? "#97949f" : "#6c6975"
     readonly property color textDisabled: night ? "#7a7883" : "#8b8993"
 
