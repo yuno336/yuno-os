@@ -7,7 +7,7 @@ Item {
 
     property var source: ""
     property string fallback: ""
-    property color glyphColor: "#D4D4D4"
+    property color glyphColor: Theme.textSecondary
     property color themeColor: Theme.text
     readonly property string prefix: "org.yuno.settings-"
     readonly property string key: source === "org.yuno.settings" ? "advanced"
