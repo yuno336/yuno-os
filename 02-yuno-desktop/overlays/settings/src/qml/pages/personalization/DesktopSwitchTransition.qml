@@ -98,7 +98,6 @@ Item {
                                          ? modelData.name === transition.mainScreen
                                          : index === 0
 
-            LayerShell.Window.wantsToBeOnActiveScreen: false
             LayerShell.Window.layer: LayerShell.Window.LayerOverlay
             LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorBottom
                                        | LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorRight

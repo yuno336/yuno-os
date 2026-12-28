@@ -18,9 +18,8 @@ PageScaffold {
 
     // the handbook chapter on Hyprland, in the user's language
     readonly property bool french: Qt.locale().name.startsWith("fr")
-    readonly property string guideUrl: french
-        ? "https://github.com/Yuno-Linux/handbook/blob/main/fr/12-hyprland.md"
-        : "https://github.com/Yuno-Linux/handbook/blob/main/en/12-hyprland.md"
+    readonly property string guideUrl: "https://wiki.hypr.land/Getting-Started/"
+
 
     crumbs: [{ text: i18nc("@title settings category", "Personalization"), target: "personalization" },
              { text: i18nc("@title settings page", "Desktop environment") }]
@@ -234,7 +233,8 @@ PageScaffold {
         spacing: Theme.s4
 
         Repeater {
-            model: ["plasma", "hyprland", "plasma-standard"]
+            model: ["plasma"].concat(page.desktops.hyprlandInstalled ? ["hyprland"] : [],
+                                         page.desktops.standardInstalled ? ["plasma-standard"] : [])
             delegate: RadioCard {
                 id: card
                 required property string modelData

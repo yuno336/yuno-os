@@ -340,7 +340,7 @@ Description: Yuno OS system settings application
 EOF
 
   # Run built-in QML load smoke test on compiled yuno-settings binary
-  QT_QPA_PLATFORM=offscreen "${STAGE_SETTINGS}/usr/bin/yuno-settings" --check-qml || true
+  QT_QPA_PLATFORM=offscreen "${STAGE_SETTINGS}/usr/bin/yuno-settings" --check-qml
 
   # 4e. Compile yuno-taskmanager & yuno-diskmanager (Win10 utilities)
   if [[ -f "${SCRIPT_DIR}/yuno-taskmanager/CMakeLists.txt" ]]; then

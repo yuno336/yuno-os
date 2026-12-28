@@ -88,6 +88,18 @@ def patch_files(dst: str) -> None:
         with open(header, "w", encoding="utf-8", newline="\n") as fp:
             fp.write(s)
 
+    tabs = os.path.join(dst, "src", "dolphintabwidget.cpp")
+    if os.path.isfile(tabs):
+        with open(tabs, encoding="utf-8") as fp:
+            s = fp.read()
+        entry = "QIcon rayeTabIcon(const QUrl &url)\n{"
+        s = s.replace(entry, entry + """
+    if (url == Raye::Pages::PageHost::homeUrl()) {
+        return QIcon::fromTheme(QStringLiteral("starred"));
+    }""")
+        with open(tabs, "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(s)
+
     desktop = os.path.join(dst, "src", "org.kde.dolphin.desktop")
     if os.path.exists(desktop):
         with open(desktop, "r", encoding="utf-8") as fp:
@@ -199,6 +211,26 @@ def patch_files(dst: str) -> None:
 
 
 def patch_settings(dst: str) -> None:
+    from pathlib import Path
+
+    root = Path(dst)
+    # Keep related Settings links only when their target exists in Yuno's layout.
+    nav = root / "src/qml/ui/NavCard.qml"
+    s = nav.read_text(encoding="utf-8")
+    s = s.replace("    clickable: true", '    visible: target === "" || Router.resolve(target) !== ""\n    clickable: true')
+    nav.write_text(s, encoding="utf-8", newline="\n")
+
+    features = root / "src/backends/optionalfeatures.cpp"
+    s = features.read_text(encoding="utf-8")
+    lines = s.splitlines(keepends=True)
+    s = "".join(line for line in lines if '{QStringLiteral("kernel"), {},' not in line)
+    for lang in ("fr", "es", "de"):
+        s = s.replace(f'QStringLiteral("language-pack-{lang}"), QStringLiteral("language-pack-kde-{lang}"), ', "")
+    s = s.replace("Menus, spelling and the dictionary in this language", "Spelling Dictionary")
+    s = s.replace('QStringLiteral("yuno-gaming")', 'QStringLiteral("gamemode"), QStringLiteral("mangohud")')
+    s = s.replace('QStringLiteral("yuno-windows-apps")', 'QStringLiteral("wine"), QStringLiteral("winetricks")')
+    features.write_text(s, encoding="utf-8", newline="\n")
+
     cm = os.path.join(dst, "CMakeLists.txt")
     if os.path.exists(cm):
         with open(cm, "r", encoding="utf-8") as fp:

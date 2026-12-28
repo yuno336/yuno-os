@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
+import org.kde.kirigami as Kirigami
 import QtQuick.Templates as T
 import org.yuno.settings
 
@@ -22,12 +23,13 @@ T.AbstractButton {
         border.color: Theme.text
     }
     contentItem: Item {
-        Glyph {
+        Kirigami.Icon {
             x: 16
             y: 18
-            name: tile.entry.glyph || ""
-            size: 32
-            weight: 0.95
+            source: tile.entry.glyph ? "file:///usr/share/yuno/glyphs/" + tile.entry.glyph + ".svg" : ""
+            isMask: true
+            width: 32
+            height: 32
             color: "#0078D7"
         }
         Column {

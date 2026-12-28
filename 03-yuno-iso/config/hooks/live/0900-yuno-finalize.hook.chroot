@@ -98,6 +98,14 @@ done
 command -v gdbus
 test -s /usr/share/plasma/plasmoids/org.kde.plasma.private.systemtray/contents/config/main.xml
 
+grep -qx 'branding: yuno' /etc/calamares/settings.conf
+command -v calamares
+command -v grub-install
+# Add the Yuno branding image after the theme package has been installed.
+install -Dm644 /usr/share/pixmaps/yuno-logo.png /etc/calamares/branding/yuno/yuno.png
+# The live image links to the installer from the desktop and Start.
+install -Dm755 /usr/share/applications/calamares-install-debian.desktop /etc/skel/Desktop/install-yuno.desktop
+
 # Ensure Yuno Plymouth boot animation is active and baked into every initrd.
 if command -v plymouth-set-default-theme >/dev/null 2>&1 && [[ -f /usr/share/plymouth/themes/yuno/yuno.plymouth ]]; then
   plymouth-set-default-theme yuno || true

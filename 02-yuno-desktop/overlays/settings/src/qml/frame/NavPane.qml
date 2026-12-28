@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
+import org.kde.kirigami as Kirigami
 import QtQuick.Layouts
 import QtQuick.Templates as T
 import org.yuno.settings
@@ -123,7 +124,7 @@ FocusScope {
                 readonly property string itemId: modelData.id
                 width: ListView.view.width
                 label: modelData.name
-                glyph: itemId.split("/").pop()
+                glyph: itemId.replace("/", "-")
                 selected: list.activePage === itemId
                 onClicked: {
                     Router.navigate(itemId)
@@ -188,10 +189,11 @@ FocusScope {
             FocusRing { shown: button.visualFocus }
         }
         contentItem: Item {
-            Glyph {
-                name: button.glyph
-                size: 16
-                weight: 1
+            Kirigami.Icon {
+                source: "file:///usr/share/yuno/glyphs/" + button.glyph + ".svg"
+                width: 16
+                height: 16
+                isMask: true
                 x: pane.compact ? (parent.width - width) / 2 : 16
                 anchors.verticalCenter: parent.verticalCenter
                 color: button.selected ? "#FFFFFF" : "#D4D4D4"

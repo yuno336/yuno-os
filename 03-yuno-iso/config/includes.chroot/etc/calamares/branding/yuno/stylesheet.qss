@@ -1,0 +1,10 @@
+QWidget { color: #18243a; font-size: 14px; }
+QDialog, QMainWindow { background: #f4f7fb; }
+QPushButton { background: #e1eaf4; border: 1px solid #8c9fb6; padding: 7px 20px; }
+QPushButton:hover, QPushButton:focus { border-color: #0078d7; background: #daecff; }
+QPushButton:default { background: #1266a9; color: white; }
+QPushButton:disabled { color: #69768a; background: #e9edf2; }
+QLineEdit, QComboBox { background: white; border: 1px solid #8596ad; padding: 5px; }
+QLineEdit:focus, QComboBox:focus { border-color: #0078d7; }
+QProgressBar { background: #dfe8f2; border: 0; text-align: center; }
+QProgressBar::chunk { background: #0078d7; }

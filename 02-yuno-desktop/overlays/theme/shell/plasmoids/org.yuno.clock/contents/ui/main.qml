@@ -3,6 +3,7 @@
 // screen also draws its pop-ups (toasts/Toasts.qml); yuno-taskbar-sync takes
 // the stock notifications applet out of the tray so the two never compete.
 import QtQuick
+import org.kde.kirigami as Kirigami
 import QtQuick.Layouts
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
@@ -493,32 +494,14 @@ PlasmoidItem {
             Accessible.name: toolTipText
             Accessible.description: clockButton.countText
             onClicked: root.toggleActions()
-            Canvas {
+            Kirigami.Icon {
                 anchors.centerIn: parent
-                width: 18
-                height: 18
-                property bool unread: clockButton.unreadCount > 0
-                onUnreadChanged: requestPaint()
-                onPaint: {
-                    const ctx = getContext("2d")
-                    ctx.reset()
-                    ctx.strokeStyle = ctx.fillStyle = "white"
-                    ctx.beginPath()
-                    ctx.moveTo(1.5, 1.5)
-                    ctx.lineTo(16.5, 1.5)
-                    ctx.lineTo(16.5, 13.5)
-                    ctx.lineTo(12.5, 13.5)
-                    ctx.lineTo(9, 16.5)
-                    ctx.lineTo(5.5, 13.5)
-                    ctx.lineTo(1.5, 13.5)
-                    ctx.closePath()
-                    ctx.stroke()
-                    if (unread) {
-                        ctx.fill()
-                        ctx.fillStyle = "#101010"
-                        for (let i = 4; i <= 10; i += 3) ctx.fillRect(4, i, 10, 1)
-                    }
-                }
+                width: 16
+                height: 16
+                color: "white"
+                isMask: true
+                source: clockButton.unreadCount > 0 ? "file:///usr/share/yuno/glyphs/action-unread.svg"
+                                                    : "file:///usr/share/yuno/glyphs/action.svg"
             }
             Rectangle {
                 visible: clockButton.unreadCount > 0

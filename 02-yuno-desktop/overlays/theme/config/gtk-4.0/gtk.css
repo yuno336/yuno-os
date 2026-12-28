@@ -1,3 +1,56 @@
+/* Yuno Night: consistent control surfaces for GTK applications. */
+@define-color theme_bg_color #202020;
+@define-color theme_fg_color #ffffff;
+@define-color theme_base_color #191919;
+@define-color theme_text_color #ffffff;
+@define-color theme_selected_bg_color #0063b1;
+@define-color theme_selected_fg_color #ffffff;
+@define-color insensitive_fg_color #999999;
+@define-color borders #505050;
+@define-color window_bg_color #202020;
+@define-color window_fg_color #ffffff;
+@define-color view_bg_color #191919;
+@define-color view_fg_color #ffffff;
+@define-color headerbar_bg_color #1f1f1f;
+@define-color headerbar_fg_color #ffffff;
+@define-color card_bg_color #2b2b2b;
+@define-color card_fg_color #ffffff;
+@define-color popover_bg_color #2b2b2b;
+@define-color popover_fg_color #ffffff;
+@define-color accent_color #60cdff;
+@define-color accent_bg_color #0078d7;
+@define-color accent_fg_color #ffffff;
+
+window.background, dialog.background, .background { background-color: #202020; color: #fff; }
+.view, list, treeview, textview, textview text, notebook > stack {
+  background-color: #191919; color: #fff;
+}
+.sidebar, .navigation-sidebar, notebook > header { background-color: #252525; color: #fff; }
+row:hover, treeview.view:hover, .view:hover:not(:selected) { background-color: #373737; }
+row:selected, .view:selected, selection, text selection, textview text selection {
+  background-color: #0063b1; color: #fff;
+}
+button:not(.flat):not(.image-button) {
+  background: #424242; color: #fff; border: 1px solid transparent; box-shadow: none;
+}
+button:not(.flat):not(.image-button):hover { background: #505050; border-color: #aaa; }
+button:not(.flat):not(.image-button):active { background: #606060; }
+button.suggested-action, button:checked:not(.flat), switch:checked {
+  background: #0078d7; color: #fff; border-color: #0078d7;
+}
+button.destructive-action:not(.flat) { background: #b32631; color: #fff; }
+button:disabled, label:disabled { color: #999; }
+entry, spinbutton {
+  background: #111; color: #fff; border: 1px solid #838383; box-shadow: none;
+}
+entry:focus, entry:focus-within, spinbutton:focus-within { border-color: #0096ef; }
+progressbar progress, scale highlight { background: #0078d7; }
+scrollbar, scrollbar trough { background: #202020; }
+scrollbar slider { background: #666; border: 0; }
+scrollbar slider:hover { background: #909090; }
+separator { background: #484848; }
+tooltip, tooltip.background { background: #2b2b2b; color: white; border: 1px solid #595959; }
+
 window, dialog, .csd, .solid-csd, decoration, headerbar, .titlebar,
 popover, menu, menuitem, modelbutton, button, entry, notebook, scrollbar,
 scrollbar slider, scrollbar trough,

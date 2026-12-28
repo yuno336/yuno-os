@@ -3,6 +3,12 @@
 
 # --- Live boot & system essentials ---
 live-boot
+calamares-settings-debian
+grub2-common
+grub-efi-amd64-bin
+grub-pc-bin
+efibootmgr
+x11-xserver-utils
 live-config
 live-config-systemd
 user-setup
@@ -44,6 +50,13 @@ earlyoom
 
 # --- Networking & Bluetooth ---
 network-manager
+network-manager-openvpn
+cups
+cups-client
+printer-driver-gutenprint
+partitionmanager
+packagekit
+debsums
 wpasupplicant
 bluez
 rfkill

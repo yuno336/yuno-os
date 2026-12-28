@@ -1,0 +1,29 @@
+componentName: yuno
+welcomeStyleCalamares: true
+welcomeExpandingLogo: false
+windowExpanding: normal
+windowSize: 880px,590px
+windowPlacement: center
+strings:
+  productName: Yuno OS
+  shortProductName: Yuno
+  version: 13
+  shortVersion: 13
+  versionedName: Yuno OS
+  shortVersionedName: Yuno OS
+  bootloaderEntryName: Yuno OS
+  productUrl: https://github.com/yuno336/yuno-os
+  supportUrl: https://github.com/yuno336/yuno-os/issues
+  knownIssuesUrl: https://github.com/yuno336/yuno-os/issues
+  releaseNotesUrl: https://github.com/yuno336/yuno-os/releases
+sidebar: widget
+navigation: widget
+images:
+  productLogo: yuno.png
+  productIcon: yuno.png
+  productWelcome: yuno.png
+style:
+  SidebarBackground: "#102846"
+  SidebarText: "#e7effa"
+  SidebarTextCurrent: "#ffffff"
+  SidebarBackgroundCurrent: "#205788"

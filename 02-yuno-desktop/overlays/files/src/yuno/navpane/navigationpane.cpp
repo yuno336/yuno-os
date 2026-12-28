@@ -414,7 +414,11 @@ void NavigationPane::drawRow(QPainter *painter, const QStyleOptionViewItem &opti
     }
 
     const int iconSize = Yuno::Ui::Metrics::iconSize;
-    const QRect iconRect(chevron.right() + 1 + 4, row.top() + (row.height() - iconSize) / 2, iconSize, iconSize);
+    // Align Quick access with the top-level pinned folders. Its star has
+    // additional transparent padding compared with the folder artwork.
+    const bool quickAccess = kind == NavigationModel::Fixed
+        && index.data(NavigationModel::UrlRole).toUrl() == NavigationModel::homeUrl();
+    const QRect iconRect(chevron.right() + 1 + (quickAccess ? 0 : 4), row.top() + (row.height() - iconSize) / 2, iconSize, iconSize);
     const QIcon icon = index.data(Qt::DecorationRole).value<QIcon>();
     if (!icon.isNull()) {
         icon.paint(painter, iconRect);

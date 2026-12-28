@@ -38,7 +38,6 @@ Item {
             // A plain popup on Wayland is placed by the compositor next to
             // the Settings window: both numbers ended up on that screen, one
             // over the other. A layer surface goes on the window's screen.
-            LayerShell.Window.wantsToBeOnActiveScreen: false
             LayerShell.Window.layer: LayerShell.Window.LayerOverlay
             LayerShell.Window.anchors: LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorBottom
             LayerShell.Window.exclusionZone: -1

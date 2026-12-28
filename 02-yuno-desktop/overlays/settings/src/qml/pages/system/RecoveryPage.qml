@@ -9,11 +9,7 @@ import org.yuno.settings
 PageScaffold {
     id: page
 
-    // the handbook page on making a Yuno USB stick, in the user's language
-    readonly property bool french: Qt.locale().name.startsWith("fr")
-    readonly property string usbStickUrl: french
-        ? "https://github.com/Yuno-Linux/handbook/blob/main/fr/01-installer.md"
-        : "https://github.com/Yuno-Linux/handbook/blob/main/en/01-installing.md"
+    readonly property string usbStickUrl: "https://github.com/yuno336/yuno-os/releases/latest"
     // what went wrong last, for the bar at the top
     property string problem: ""
     // nothing restarts or goes back while apt is putting files back

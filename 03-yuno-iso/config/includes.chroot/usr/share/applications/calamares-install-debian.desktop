@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Install Yuno OS
+Name[vi]=C?i ??t Yuno OS
+Comment=Install Yuno OS to a drive
+Exec=calamares-install-debian
+TryExec=calamares-install-debian
+Icon=org.yuno.installer
+Categories=System;
+Terminal=false

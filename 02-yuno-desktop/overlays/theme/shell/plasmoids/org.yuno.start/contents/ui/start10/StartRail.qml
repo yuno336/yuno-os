@@ -64,8 +64,8 @@ Item {
                 height: 48
                 Kirigami.Icon {
                     anchors.centerIn: parent
-                    width: 20
-                    height: 20
+                    width: 16
+                    height: 16
                     visible: b.iconName !== ""
                     source: b.iconName
                     color: ShellTokens.text
@@ -157,23 +157,7 @@ Item {
                 onClicked: rail.backend.openFolder(modelData)
                 Keys.onReturnPressed: clicked()
 
-                Kirigami.Icon {
-                    anchors.centerIn: parent
-                    width: 20
-                    height: 20
-                    visible: Menu.folderGlyph(folder.modelData) === ""
-                    source: Menu.folderIcon(folder.modelData)
-                    color: ShellTokens.text
-                    isMask: true
-                }
-                FolderGlyph {
-                    anchors.centerIn: parent
-                    width: 20
-                    height: 20
-                    visible: kind !== ""
-                    kind: Menu.folderGlyph(folder.modelData)
-                    color: ShellTokens.text
-                }
+                iconName: "file:///usr/share/yuno/glyphs/" + folder.modelData + ".svg"
             }
         }
 
@@ -181,7 +165,7 @@ Item {
             id: power
             objectName: "powerButton"
             label: i18nd("yuno_shell_start", "Power")
-            iconName: "system-shutdown"
+            iconName: "file:///usr/share/yuno/glyphs/power.svg"
             Accessible.role: Accessible.ButtonMenu
             onClicked: powerMenu.popup(power, 0, -powerMenu.implicitHeight)
 
