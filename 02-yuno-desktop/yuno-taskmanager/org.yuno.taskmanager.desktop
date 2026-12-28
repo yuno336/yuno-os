@@ -3,6 +3,6 @@ Type=Application
 Name=Task Manager
 Comment=Yuno OS Task Manager
 Exec=/usr/bin/yuno-taskmanager
-Icon=utilities-system-monitor
+Icon=org.yuno.taskmanager
 Terminal=false
 Categories=System;Utility;

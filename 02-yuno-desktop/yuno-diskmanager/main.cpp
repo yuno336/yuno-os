@@ -191,7 +191,7 @@ class Manager : public QMainWindow {
 public:
     Manager() {
         setWindowTitle("Disk Management");
-        setWindowIcon(QIcon::fromTheme("drive-harddisk"));
+        setWindowIcon(QIcon::fromTheme("org.yuno.diskmanager", QIcon::fromTheme("drive-harddisk")));
         resize(1080,650);
         menuBar()->addMenu("&File")->addAction("Exit",this,&QWidget::close);
         auto action = menuBar()->addMenu("&Action");

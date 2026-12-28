@@ -423,7 +423,7 @@ class TaskManager : public QMainWindow {
 public:
     TaskManager() {
         setWindowTitle("Task Manager");
-        setWindowIcon(QIcon::fromTheme("utilities-system-monitor",style()->standardIcon(QStyle::SP_ComputerIcon)));
+        setWindowIcon(QIcon::fromTheme("org.yuno.taskmanager",style()->standardIcon(QStyle::SP_ComputerIcon)));
         resize(1050,700);
         menus();
         auto body=new QWidget;

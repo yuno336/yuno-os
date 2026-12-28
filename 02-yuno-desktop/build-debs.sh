@@ -431,12 +431,31 @@ EOF
   cp -a "${PORTED_DIR}/icons/Yuno/." "${STAGE_THEME}/usr/share/icons/Yuno/"
   cp -a "${PORTED_DIR}/icons/Yuno-Dark/." "${STAGE_THEME}/usr/share/icons/Yuno-Dark/"
   # Ensure index.theme exposes every real Windows 10 PNG size directory we overlay
-  python3 - "${STAGE_THEME}/usr/share/icons" <<'PY'
-import pathlib, re, sys
+  python3 - "${STAGE_THEME}/usr/share/icons" "${SCRIPT_DIR}/win10-app-icons" <<'PY'
+import pathlib, re, shutil, sys
 root = pathlib.Path(sys.argv[1])
 sizes = [16, 22, 24, 32, 48, 64, 128, 256]
 cats = ["actions", "apps", "devices", "mimetypes", "places", "status"]
 for theme in ("Yuno", "Yuno-Dark"):
+    # Plasma resolves desktop IDs, launcher names and window icons separately.
+    icons = {
+        f"settings-{theme}": ("org.yuno.settings", "systemsettings", "org.kde.systemsettings", "preferences-system"),
+        "cmd": ("org.kde.konsole", "org.yuno.terminal-admin", "konsole", "utilities-terminal", "terminal"),
+        "taskmgr": ("org.yuno.taskmanager", "utilities-system-monitor", "plasma-systemmonitor", "org.kde.plasma-systemmonitor"),
+        "run": ("org.yuno.run", "system-run"),
+        "dmdskres": ("org.yuno.diskmanager",),
+    }
+    apps = root / theme / "apps"
+    for source, aliases in icons.items():
+        for name in aliases:
+            # Remove competing scalable assets and upstream symlinks before writing.
+            for ext in ("svg", "svgz", "png"):
+                for old in apps.glob(f"*/{name}.{ext}"):
+                    old.unlink()
+            for size in sizes:
+                dest = apps / str(size)
+                dest.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(pathlib.Path(sys.argv[2]) / str(size) / f"{source}.png", dest / f"{name}.png")
     idx = root / theme / "index.theme"
     if not idx.is_file():
         continue

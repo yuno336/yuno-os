@@ -158,6 +158,12 @@ for req_file in \
   "usr/bin/yuno-prime-run" \
   "usr/bin/yuno-game-launch" \
   "usr/share/pixmaps/yuno-logo.png" \
+  "usr/share/icons/Yuno-Dark/apps/22/org.yuno.settings.png" \
+  "usr/share/icons/Yuno-Dark/apps/22/system-run.png" \
+  "usr/share/icons/Yuno-Dark/apps/22/utilities-terminal.png" \
+  "usr/share/icons/Yuno-Dark/apps/22/preferences-system.png" \
+  "usr/share/icons/Yuno-Dark/apps/22/org.yuno.taskmanager.png" \
+  "usr/share/icons/Yuno-Dark/apps/22/org.yuno.diskmanager.png" \
   "usr/share/sddm/faces/.face.icon" \
   "usr/share/plasma/look-and-feel/org.yuno.night.desktop/metadata.json" \
   "usr/share/plasma/look-and-feel/org.yuno.night.desktop/contents/layouts/org.kde.plasma.desktop-layout.js" \

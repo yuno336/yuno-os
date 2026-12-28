@@ -3,6 +3,6 @@ Type=Application
 Name=Disk Management
 Comment=Yuno OS Disk Management
 Exec=/usr/bin/yuno-diskmanager
-Icon=drive-harddisk
+Icon=org.yuno.diskmanager
 Terminal=false
 Categories=System;Utility;
