@@ -222,6 +222,21 @@ def patch_settings(dst: str) -> None:
 
     appearance = root / "src/backends/appearance.cpp"
     s = appearance.read_text(encoding="utf-8")
+    s = s.replace("#include <KConfigGroup>", "#include <KConfigGroup>\n#include <KConfigWatcher>")
+    constructor = "AppearanceSettings::AppearanceSettings("
+    start = s.index(constructor)
+    opening = s.index("{", start)
+    s = s[:opening + 1] + """
+    const auto watcher = KConfigWatcher::create(globals());
+    m_configWatcher = watcher;
+    connect(watcher.data(), &KConfigWatcher::configChanged, this,
+            [this] { Q_EMIT changed(); });
+""" + s[opening + 1:]
+    appearance_header = appearance.with_suffix(".h")
+    header_text = appearance_header.read_text(encoding="utf-8")
+    header_text = header_text.replace("#include <KConfigGroup>", "#include <KConfigGroup>\n#include <KConfigWatcher>")
+    header_text = header_text.replace("private:", "private:\n    KConfigWatcher::Ptr m_configWatcher;", 1)
+    appearance_header.write_text(header_text, encoding="utf-8", newline="\n")
     # Plasma 6.3 updates Colors:Selection but leaves the Yuno default
     # General/AccentColor visible through the system configuration layer.
     s = s.replace('    g.writeEntry("accentColorFromWallpaper", false, KConfig::Notify);',

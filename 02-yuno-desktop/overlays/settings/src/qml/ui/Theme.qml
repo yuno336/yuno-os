@@ -24,9 +24,10 @@ QtObject {
     readonly property bool day: !night
     // A colour picked by hand for a preview; "" follows the scheme.
     property color forceAccent: "transparent"
+    readonly property AppearanceSettings _appearance: AppearanceSettings {}
 
     // --- accent -------------------------------------------------------
-    readonly property color accent: forceAccent.a > 0 ? forceAccent : _scheme.accent
+    readonly property color accent: forceAccent.a > 0 ? forceAccent : _appearance.accentColor
     readonly property bool defaultAccent: Qt.colorEqual(accent, "#0078D7")
     readonly property var _accent: defaultAccent ? (night ? _nightAccent : _dayAccent)
                                                  : deriveAccent(accent, night)
