@@ -1,4 +1,5 @@
 import QtQuick
+import "winglyphs.js" as WinGlyphs
 import QtQuick.Controls as Controls
 import org.kde.kirigami as Kirigami
 import org.yuno.shell
@@ -65,8 +66,8 @@ Rectangle {
                     y: 15
                     width: 24
                     height: 24
-                    source: entry.modelData.kind === "wired" ? "network-wired-symbolic"
-                        : "network-wireless-signal-" + (entry.modelData.signal > 70 ? "excellent" : entry.modelData.signal > 40 ? "good" : "weak") + "-symbolic"
+                    source: entry.modelData.kind === "wired" ? WinGlyphs.icon("ethernet-connected")
+                        : WinGlyphs.wifi(entry.modelData.signal)
                     isMask: true
                     color: "white"
                 }

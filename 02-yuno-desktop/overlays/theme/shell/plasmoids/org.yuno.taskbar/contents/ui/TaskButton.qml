@@ -202,7 +202,7 @@ Item {
             width: button.vertical ? pillThickness : pillLength
             height: button.vertical ? pillLength : pillThickness
             radius: button.windows10 ? 0 : pillThickness / 2
-            color: button.windows10 ? (button.indicator === "focused" ? "#0078D7" : "#76B9ED")
+            color: button.windows10 ? (button.indicator === "focused" ? ShellTokens.accent : Qt.lighter(ShellTokens.accent, 1.45))
                  : button.indicator === "focused" ? ShellTokens.accent : ShellTokens.pillRunningOnTaskbar
             opacity: button.indicator === "none" ? 0 : 1
 

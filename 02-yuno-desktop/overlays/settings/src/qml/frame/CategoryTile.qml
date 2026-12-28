@@ -30,7 +30,7 @@ T.AbstractButton {
             isMask: true
             width: 32
             height: 32
-            color: "#0078D7"
+            color: Theme.accent
         }
         Column {
             x: 66

@@ -30,11 +30,11 @@ row:hover, treeview.view:hover, .view:hover:not(:selected) { background-color: #
 row:selected, .view:selected, selection, text selection, textview text selection {
   background-color: #0063b1; color: #fff;
 }
-button:not(.flat):not(.image-button) {
+button:not(.flat):not(.image-button):not(.minimize):not(.maximize):not(.close) {
   background: #424242; color: #fff; border: 1px solid transparent; box-shadow: none;
 }
-button:not(.flat):not(.image-button):hover { background: #505050; border-color: #aaa; }
-button:not(.flat):not(.image-button):active { background: #606060; }
+button:not(.flat):not(.image-button):not(.minimize):not(.maximize):not(.close):hover { background: #505050; border-color: #aaa; }
+button:not(.flat):not(.image-button):not(.minimize):not(.maximize):not(.close):active { background: #606060; }
 button.suggested-action, button:checked:not(.flat), switch:checked {
   background: #0078d7; color: #fff; border-color: #0078d7;
 }
@@ -83,37 +83,42 @@ headerbar:backdrop, .titlebar:backdrop, .top-bar:backdrop {
   background: #2B2B2B;
 }
 
-windowcontrols {
+/* Match the GTK 3 caption artwork and Explorer's button geometry. */
+headerbar windowcontrols {
   margin: 0;
   padding: 0;
+  border-spacing: 0;
 }
 
-windowcontrols button, windowcontrols button > image {
+headerbar windowcontrols button.minimize,
+headerbar windowcontrols button.maximize,
+headerbar windowcontrols button.close {
   margin: 0;
   padding: 0;
   border: none;
-  background: transparent;
+  background: transparent no-repeat center;
+  background-size: 12px 12px;
   box-shadow: none;
-  color: white;
-  -gtk-icon-style: symbolic;
-}
-
-windowcontrols button {
   min-width: 46px;
-  min-height: 30px;
+  min-height: 40px;
 }
 
-windowcontrols button:hover {
-  background: #3D3D3D;
+headerbar windowcontrols button.minimize > image,
+headerbar windowcontrols button.maximize > image,
+headerbar windowcontrols button.close > image {
+  opacity: 0;
 }
 
-windowcontrols button.close:hover {
-  background: #E81123;
-}
+headerbar windowcontrols button.minimize { background-image: url("caption-minimize.svg"); }
+headerbar windowcontrols button.maximize { background-image: url("caption-maximize.svg"); }
+window.maximized headerbar windowcontrols button.maximize { background-image: url("caption-restore.svg"); }
+headerbar windowcontrols button.close { background-image: url("caption-close.svg"); }
 
-windowcontrols button.close:active {
-  background: #B50D1C;
-}
+headerbar windowcontrols button.minimize:hover,
+headerbar windowcontrols button.maximize:hover,
+headerbar windowcontrols button.close:hover { background-color: #3D3D3D; }
+headerbar windowcontrols button.close:hover { background-color: #E81123; }
+headerbar windowcontrols button.close:active { background-color: #B50D1C; }
 
 popover > contents {
   background: #2B2B2B;

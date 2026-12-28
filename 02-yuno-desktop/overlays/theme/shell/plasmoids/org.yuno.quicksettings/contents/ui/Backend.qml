@@ -1,6 +1,7 @@
 // What the system says and does for quick settings: network, sound, power,
 // night light, media, Do not disturb. The rest of the applet only speaks
 // to this object, so tests can hand it a stand-in (tests/FakeBackend.qml).
+import "winglyphs.js" as WinGlyphs
 import QtQuick
 import org.kde.bluezqt as BluezQt
 import org.kde.kitemmodels as KItemModels
@@ -28,9 +29,7 @@ Item {
     PlasmaNM.NetworkStatus { id: networkStatus }
     PlasmaNM.ConnectionIcon { id: connectionIcon }
 
-    readonly property string networkIcon: PlasmaNM.Configuration.airplaneModeEnabled
-        ? "network-flightmode-on"
-        : connectionIcon.connectionIcon + "-symbolic"
+    readonly property string networkIcon: WinGlyphs.connection(connectionIcon.connectionIcon || "", airplaneOn)
     readonly property string networkText: networkStatus.activeConnections
 
     readonly property bool wifiAvailable: availableDevices.wirelessDeviceAvailable

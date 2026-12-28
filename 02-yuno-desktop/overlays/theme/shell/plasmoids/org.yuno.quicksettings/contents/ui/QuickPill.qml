@@ -1,4 +1,5 @@
 // The classic tray has independent buttons. Keep the grouped face for other looks.
+import "winglyphs.js" as WinGlyphs
 import QtQuick
 import org.kde.kirigami as Kirigami
 import org.yuno.shell
@@ -12,7 +13,7 @@ Item {
     // on a taskbar on a side of the screen the glyphs are stacked
     property bool vertical: ShellTokens.barVertical
 
-    readonly property string volumeIcon: Logic.volumeIcon(backend ? backend.volume : 0, backend ? backend.muted : true)
+    readonly property string volumeIcon: WinGlyphs.volume(backend ? backend.volume : 0, backend ? backend.muted : true)
     readonly property string batteryIcon: backend ? Logic.batteryIcon(backend.batteryPercent, backend.charging) : ""
 
     property bool selected: false

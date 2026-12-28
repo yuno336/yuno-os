@@ -1,4 +1,5 @@
 import QtQuick
+import "winglyphs.js" as WinGlyphs
 import QtQuick.Controls as Controls
 import org.kde.kirigami as Kirigami
 import org.yuno.shell
@@ -11,7 +12,7 @@ Grid {
     property bool expanded: false
     columns: 4
     spacing: 4
-    readonly property var wifi: [qsTr("Wi-Fi"), Logic.tileIcon("wifi"), backend.wifiOn, backend.wifiAvailable, () => backend.setWifi(!backend.wifiOn)]
+    readonly property var wifi: [qsTr("Wi-Fi"), WinGlyphs.wifi(100), backend.wifiOn, backend.wifiAvailable, () => backend.setWifi(!backend.wifiOn)]
     readonly property var flight: [qsTr("Airplane mode"), Logic.tileIcon("airplane"), backend.airplaneOn, backend.airplaneAvailable, () => backend.setAirplane(!backend.airplaneOn)]
     readonly property var hotspot: [qsTr("Mobile hotspot"), Logic.tileIcon("hotspot"), backend.hotspotOn, backend.hotspotAvailable && !backend.airplaneOn, () => backend.toggleHotspot()]
     readonly property var actions: [
@@ -26,7 +27,7 @@ Grid {
         hotspot,
         [qsTr("Focus assist"), "notifications-disabled-symbolic", backend.dndOn, true, () => backend.toggleDnd()],
         [qsTr("VPN"), "network-vpn-symbolic", backend.vpnOn, true, () => Launcher.openSettings(Logic.settingsPage("vpn"))],
-        [qsTr("Sound"), "audio-volume-high-symbolic", false, true, () => Launcher.openSettings("system/sound")],
+        [qsTr("Sound"), WinGlyphs.volume(100, false), false, true, () => Launcher.openSettings("system/sound")],
         [qsTr("All settings"), "configure", false, true, () => Launcher.openSettings("")]
     ]
     Repeater {
@@ -41,7 +42,7 @@ Grid {
             Accessible.name: modelData[0]
             onClicked: modelData[4]()
             background: Rectangle {
-                color: tile.modelData[2] ? "#0078D7" : tile.hovered ? "#484848" : "#333333"
+                color: tile.modelData[2] ? ShellTokens.accent : tile.hovered ? "#484848" : "#333333"
                 border.width: tile.visualFocus || tile.hovered ? 1 : 0
                 border.color: "#AAFFFFFF"
             }

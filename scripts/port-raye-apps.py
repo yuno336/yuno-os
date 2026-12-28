@@ -220,6 +220,17 @@ def patch_settings(dst: str) -> None:
     s = s.replace("    clickable: true", '    visible: target === "" || Router.resolve(target) !== ""\n    clickable: true')
     nav.write_text(s, encoding="utf-8", newline="\n")
 
+    appearance = root / "src/backends/appearance.cpp"
+    s = appearance.read_text(encoding="utf-8")
+    # Plasma 6.3 updates Colors:Selection but leaves the Yuno default
+    # General/AccentColor visible through the system configuration layer.
+    s = s.replace('    g.writeEntry("accentColorFromWallpaper", false, KConfig::Notify);',
+                  '    g.writeEntry("accentColorFromWallpaper", false, KConfig::Notify);\n'
+                  '    g.writeEntry("AccentColor", color, KConfig::Notify);')
+    s = s.replace('    if (accent.isValid())',
+                  '    if (!general.readEntry("accentColorFromWallpaper", false) && accent.isValid())', 1)
+    appearance.write_text(s, encoding="utf-8", newline="\n")
+
     features = root / "src/backends/optionalfeatures.cpp"
     s = features.read_text(encoding="utf-8")
     lines = s.splitlines(keepends=True)

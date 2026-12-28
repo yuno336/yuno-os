@@ -196,7 +196,7 @@ FocusScope {
                 isMask: true
                 x: pane.compact ? (parent.width - width) / 2 : 16
                 anchors.verticalCenter: parent.verticalCenter
-                color: button.selected ? "#FFFFFF" : "#D4D4D4"
+                color: button.selected ? Theme.text : Theme.textSecondary
             }
             Text {
                 visible: !pane.compact

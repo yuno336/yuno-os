@@ -1,7 +1,7 @@
 import QtQuick
+import "winglyphs.js" as WinGlyphs
 import QtQuick.Controls as Controls
 import org.kde.kirigami as Kirigami
-import "quicklogic.js" as Logic
 
 Rectangle {
     id: sound
@@ -76,7 +76,7 @@ Rectangle {
                 anchors.centerIn: parent
                 width: 24
                 height: 24
-                source: Logic.volumeIcon(sound.backend.volume, sound.backend.muted)
+                source: WinGlyphs.volume(sound.backend.volume, sound.backend.muted)
                 isMask: true
                 color: "white"
             }

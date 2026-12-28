@@ -18,12 +18,12 @@ QtObject {
                                               Kirigami.Theme.highlightColor)
     // "night" or "day" pins the mode (the gallery, a preview card),
     // "" follows the colour scheme
-    property string forceMode: "night"
+    property string forceMode: ""
     readonly property bool night: forceMode === "night" ? true
                                 : forceMode === "day" ? false : _scheme.night
     readonly property bool day: !night
     // A colour picked by hand for a preview; "" follows the scheme.
-    property color forceAccent: "#0078D7"
+    property color forceAccent: "transparent"
 
     // --- accent -------------------------------------------------------
     readonly property color accent: forceAccent.a > 0 ? forceAccent : _scheme.accent
