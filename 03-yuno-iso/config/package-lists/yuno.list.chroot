@@ -77,6 +77,10 @@ libkf6kcmutils-bin
 accountsservice
 kio-extras
 xdg-desktop-portal-kde
+libglib2.0-bin
+upower
+rtkit
+at-spi2-core
 qt6-wayland
 qt6-svg-plugins
 qt6-virtualkeyboard-plugin
@@ -127,6 +131,7 @@ vulkan-tools
 gamemode
 mangohud
 lutris
+python3-protobuf
 wine
 winetricks
 

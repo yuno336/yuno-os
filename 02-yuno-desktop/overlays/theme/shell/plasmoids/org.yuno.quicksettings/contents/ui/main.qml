@@ -116,7 +116,12 @@ PlasmoidItem {
             if (width !== nextW) width = nextW
             if (height !== nextH) height = nextH
         }
-        onVisibleChanged: if (!visible) trayLoader.source = ""
+        onVisibleChanged: {
+            if (!visible && trayLoader.page === "volume" && trayLoader.item)
+                trayLoader.item.choosing = false
+            else if (!visible)
+                trayLoader.source = ""
+        }
         mainItem: Loader {
             id: trayLoader
             property string page

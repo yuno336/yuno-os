@@ -236,21 +236,21 @@ public:
     }
 };
 
-static void stylePanelMenu(QMenu *menu)
+static void stylePanelMenu(QMenu *menu, bool submenu = false)
 {
     auto *style = new PanelMenuStyle;
     style->setParent(menu);
     menu->setStyle(style);
-    menu->setMinimumWidth(252);
+    menu->setMinimumWidth(submenu ? 252 : 313);
     menu->setStyleSheet(uR"QSS(
-        QMenu { background: #2B2B2B; color: #FFFFFF; border: 1px solid #595959;
-                border-radius: 0px; padding: 4px 0px; font-size: 12px; font-weight: normal; }
-        QMenu::item { min-height: 24px; padding: 3px 28px 3px 32px; font-weight: normal; background: transparent; }
+        QMenu { background: #2B2B2B; color: #FFFFFF; border: 1px solid #A0A0A0;
+                border-radius: 0px; padding: 8px 0px 9px; font-size: 12px; font-weight: normal; }
+        QMenu::item { min-height: 26px; padding: 3px 28px 3px 14px; font-weight: normal; background: transparent; }
         QMenu::item:selected { background: #414141; color: #FFFFFF; }
         QMenu::item:disabled { color: #7A7A7A; }
-        QMenu::separator { height: 1px; background: #525252; margin: 4px 10px; }
-        QMenu::icon { left: 8px; }
-        QMenu::indicator { width: 12px; height: 12px; left: 8px; }
+        QMenu::separator { height: 1px; background: #808080; margin: 4px 10px; }
+        QMenu::icon { left: 10px; }
+        QMenu::indicator { width: 12px; height: 12px; left: 12px; }
         QMenu::indicator:unchecked { image: none; border: none; }
         QMenu::indicator:checked { image: url(:/yuno/desktopmenu/check.svg); }
         QMenu::right-arrow { right: 8px; }
@@ -344,7 +344,7 @@ void DesktopMenu::build()
         if (!e.children.isEmpty()) {
             auto *sub = new QMenu();
             if (kind == YunoMenu::Kind::Panel)
-                stylePanelMenu(sub);
+                stylePanelMenu(sub, true);
             m_menus.append(sub);
             fill(sub, nullptr, m_holder, e.children, make);
             a->setMenu(sub);

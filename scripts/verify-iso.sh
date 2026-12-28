@@ -103,6 +103,7 @@ for pkg in \
   systemsettings \
   gamemode \
   mangohud \
+  libglib2.0-bin \
   lutris \
   wine \
   open-vm-tools-desktop

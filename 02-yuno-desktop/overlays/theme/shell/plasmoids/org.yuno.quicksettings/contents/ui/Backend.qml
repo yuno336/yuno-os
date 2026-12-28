@@ -45,7 +45,7 @@ Item {
     }
 
     readonly property bool hotspotAvailable: availableDevices.wirelessDeviceAvailable && handler.hotspotSupported
-    readonly property bool hotspotOn: handler.hotspotActive
+    readonly property bool hotspotOn: !!handler.hotspotActive
     function toggleHotspot() {
         if (handler.hotspotActive)
             handler.stopHotspot()

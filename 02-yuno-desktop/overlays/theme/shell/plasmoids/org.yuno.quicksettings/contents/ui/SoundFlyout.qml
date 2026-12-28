@@ -80,7 +80,15 @@ Rectangle {
         FlatSlider {
             width: 232
             anchors.verticalCenter: parent.verticalCenter
-            value: sound.backend.volume
+            id: volumeSlider
+            // Ignore delayed sink updates while the pointer owns the handle.
+            Binding {
+                target: volumeSlider
+                property: "value"
+                value: sound.backend.volume
+                when: !volumeSlider.pressed
+                restoreMode: Binding.RestoreNone
+            }
             Accessible.name: qsTr("Volume")
             onMoved: sound.backend.setVolume(Math.round(value))
             onPressedChanged: if (pressed) sound.backend.holdVolume(); else sound.backend.releaseVolume()
@@ -89,7 +97,7 @@ Rectangle {
             width: 64
             anchors.verticalCenter: parent.verticalCenter
             horizontalAlignment: Text.AlignHCenter
-            text: sound.backend.volume
+            text: Math.round(volumeSlider.value)
             font.pixelSize: 24
             color: "white"
         }

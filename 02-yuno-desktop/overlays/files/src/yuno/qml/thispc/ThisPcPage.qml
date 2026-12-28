@@ -42,16 +42,20 @@ Rectangle {
             spacing: 0
 
             Repeater {
-                model: page.model ? page.model.sections : []
+                // Keep section delegates and their fold state across device changes.
+                model: ["folders", "drives", "phones", "network", "computers"]
                 ColumnLayout {
                     id: group
                     required property string modelData
+                    readonly property int items: page.model && page.model.sections.includes(modelData)
+                        ? page.model.sectionCount(modelData) : 0
+                    visible: !!page.model && (modelData === "drives" || items > 0)
                     Layout.fillWidth: true
                     Layout.bottomMargin: 4
                     spacing: 0
                     HomeSectionHeader {
                         id: heading
-                        text: page.model.sectionTitle(group.modelData) + " (" + page.model.sectionCount(group.modelData) + ")"
+                        text: page.model ? page.model.sectionTitle(group.modelData) + " (" + group.items + ")" : ""
                         onFoldToggled: expanded = !expanded
                     }
                     Flow {
@@ -60,7 +64,7 @@ Rectangle {
                         Layout.fillWidth: true
                         spacing: page.tileSpacing
                         Repeater {
-                            model: page.model
+                            model: group.items > 0 ? page.model : null
                             DriveTile {
                                 pageModel: page.model
                                 selected: page.selectedUrl == url

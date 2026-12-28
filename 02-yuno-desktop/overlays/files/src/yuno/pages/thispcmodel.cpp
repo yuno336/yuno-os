@@ -149,34 +149,51 @@ void ThisPcModel::reload()
     addPlaces(network, QStringLiteral("network"));
     addPlaces(m_foundComputers, QStringLiteral("computers"));
 
-    bool sameStructure = nextRows.size() == m_rows.size() && nextUrls == m_urls;
-    for (int i = 0; sameStructure && i < nextRows.size(); ++i) {
-        const Row &a = m_rows.at(i);
-        const Row &b = nextRows.at(i);
-        sameStructure = a.section == b.section && a.mapped == b.mapped && a.connected == b.connected
-            && a.drive.mountPoint == b.drive.mountPoint && a.drive.name == b.drive.name && a.drive.iconName == b.drive.iconName
-            && a.drive.removable == b.drive.removable && a.drive.network == b.drive.network;
-    }
-    if (sameStructure) {
-        // Free space can change between two notifications for the same device.
-        for (int i = 0; i < nextRows.size(); ++i) {
-            const Space &a = m_rows.at(i).space;
-            const Space &b = nextRows.at(i).space;
-            if (a.total != b.total || a.free != b.free || a.unavailable != b.unavailable) {
-                m_rows[i].space = b;
-                Q_EMIT dataChanged(index(i), index(i), {UsageRole, SpaceRole, HasCapacityRole});
-            }
+    // Keep existing tiles alive when discovery adds or drops devices at
+    // the end. Only replace rows from the first changed identity onward.
+    const int oldCount = rowCount();
+    const int newCount = nextRows.size();
+    int keep = 0;
+    while (keep < oldCount && keep < newCount) {
+        const Row &a = m_rows.at(keep);
+        const Row &b = nextRows.at(keep);
+        if (a.section != b.section || a.drive.mountPoint != b.drive.mountPoint
+            || m_urls.value(keep) != nextUrls.value(keep)) {
+            break;
         }
-        return;
+        ++keep;
     }
 
-    const auto oldCount = m_rows.size();
-    const auto oldSections = sections();
-    beginResetModel();
-    m_rows.swap(nextRows);
-    m_urls.swap(nextUrls);
-    endResetModel();
-    if (m_rows.size() != oldCount || sections() != oldSections) {
+    for (int i = 0; i < keep; ++i) {
+        const Row &a = m_rows.at(i);
+        const Row &b = nextRows.at(i);
+        const bool metadata = a.mapped != b.mapped || a.connected != b.connected
+            || a.drive.name != b.drive.name || a.drive.iconName != b.drive.iconName
+            || a.drive.removable != b.drive.removable || a.drive.network != b.drive.network;
+        const bool capacity = a.space.total != b.space.total || a.space.free != b.space.free
+            || a.space.unavailable != b.space.unavailable;
+        m_rows[i] = b;
+        if (metadata) {
+            Q_EMIT dataChanged(index(i), index(i));
+        } else if (capacity) {
+            Q_EMIT dataChanged(index(i), index(i), {UsageRole, SpaceRole, HasCapacityRole});
+        }
+    }
+    if (keep < oldCount) {
+        beginRemoveRows({}, keep, oldCount - 1);
+        m_rows.resize(keep);
+        for (int i = keep; i < oldCount; ++i) {
+            m_urls.remove(i);
+        }
+        endRemoveRows();
+    }
+    if (keep < newCount) {
+        beginInsertRows({}, keep, newCount - 1);
+        m_rows.swap(nextRows);
+        m_urls.swap(nextUrls);
+        endInsertRows();
+    }
+    if (keep < oldCount || keep < newCount) {
         Q_EMIT countChanged();
     }
 }
