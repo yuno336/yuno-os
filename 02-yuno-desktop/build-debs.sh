@@ -443,6 +443,7 @@ for theme in ("Yuno", "Yuno-Dark"):
         "cmd": ("org.kde.konsole", "org.yuno.terminal-admin", "konsole", "utilities-terminal", "terminal"),
         "taskmgr": ("org.yuno.taskmanager", "utilities-system-monitor", "plasma-systemmonitor", "org.kde.plasma-systemmonitor"),
         "run": ("org.yuno.run", "system-run"),
+        "explorer": ("org.kde.dolphin", "dolphin", "file-manager"),
         "dmdskres": ("org.yuno.diskmanager",),
     }
     apps = root / theme / "apps"
@@ -489,7 +490,8 @@ for theme in ("Yuno", "Yuno-Dark"):
             for size in sizes:
                 dest = apps / str(size)
                 dest.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(pathlib.Path(sys.argv[2]) / str(size) / f"{source}.png", dest / f"{name}.png")
+                src = dest / "explorer.png" if source == "explorer" else pathlib.Path(sys.argv[2]) / str(size) / f"{source}.png"
+                shutil.copyfile(src, dest / f"{name}.png")
     idx = root / theme / "index.theme"
     if not idx.is_file():
         continue

@@ -310,7 +310,9 @@ void DesktopMenu::build()
             return m_newMenu;
         }
         const bool settings = e.id == u"taskbar-settings"_s;
-        const QIcon icon = settings ? QIcon(u":/yuno/desktopmenu/settings-solid.svg"_s) : QIcon::fromTheme(e.icon);
+        const QIcon icon = settings
+            ? QIcon::fromTheme(u"org.yuno.settings"_s, QIcon(u":/yuno/desktopmenu/settings-solid.svg"_s))
+            : QIcon::fromTheme(e.icon);
         auto *a = new QAction(icon, e.text, m_holder);
         if (settings)
             a->setIconVisibleInMenu(true);

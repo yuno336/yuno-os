@@ -78,6 +78,26 @@ if [[ -d /usr/share/color-schemes && ! -L /usr/share/color-schemes ]]; then
     ! -name YunoNight.colors ! -name YunoDay.colors ! -type d -delete
 fi
 
+# Verify the installed themes after all Debian packages and aliases are in place.
+for theme in Yuno Yuno-Dark; do
+  icons="/usr/share/icons/${theme}"
+  for size in 16 22 24 32 48 64 128 256; do
+    for name in org.yuno.settings preferences-system org.kde.konsole utilities-terminal \
+                org.yuno.taskmanager org.yuno.diskmanager system-run org.kde.dolphin system-file-manager; do
+      test -s "$icons/apps/$size/$name.png" || { echo "Missing $theme/$size/$name.png" >&2; exit 1; }
+    done
+  done
+  for link in "$icons"/apps/scalable/*.svg; do
+    if [[ -L "$link" && ! -e "$link" ]]; then
+      echo "Broken application icon: $link" >&2
+      exit 1
+    fi
+  done
+  gtk-update-icon-cache -tf "$icons"
+done
+command -v gdbus
+test -s /usr/share/plasma/plasmoids/org.kde.plasma.private.systemtray/contents/config/main.xml
+
 # Ensure Yuno Plymouth boot animation is active and baked into every initrd.
 if command -v plymouth-set-default-theme >/dev/null 2>&1 && [[ -f /usr/share/plymouth/themes/yuno/yuno.plymouth ]]; then
   plymouth-set-default-theme yuno || true
