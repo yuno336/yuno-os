@@ -446,6 +446,40 @@ for theme in ("Yuno", "Yuno-Dark"):
         "dmdskres": ("org.yuno.diskmanager",),
     }
     apps = root / theme / "apps"
+    # The ported theme bakes the same glossy rounded plate into each app
+    # SVG. Let KDE resolve those names from inherited themes or hicolor.
+    # Leave the unrelated Settings page glyphs and application logos alone.
+    # KDE also tries category names (e.g. preferences-desktop) before
+    # consulting the inherited theme for a more specific application.
+    categories = root / theme / "categories"
+    for path in (*apps.glob("*/*.svg"), *categories.glob("*/*.svg")):
+        if path.is_symlink():
+            # Explorer already has native PNGs. Drop stale links to Raye.
+            if path.stem in ("org.yuno.files", "system-file-manager"):
+                path.unlink()
+            continue
+        svg = path.read_bytes()
+        if b'stop-opacity="0.28"' in svg and svg.count(b'fill="url(#g') >= 2:
+            path.unlink()
+
+    # Yuno-specific IDs have no upstream fallback. Use the installed Papirus
+    # glyphs for those names, without changing the icons of other applications.
+    fallback = {
+        "org.yuno.installer": "system-installer", "yuno-installer": "system-installer",
+        "org.yuno.store": "gnome-software", "org.yuno.windows": "wine",
+        "org.yuno.update": "system-software-update", "yuno-update": "system-software-update",
+        "yuno-windows-apps": "wine", "yuno-app-chooser": "application-default-icon",
+        "preferences-desktop-emoticons": "preferences-desktop-emoticons",
+        "org.kde.plasma.emojier": "preferences-desktop-emoticons",
+        "yuno-clock": "gnome-clocks", "yuno-paint": "kolourpaint", "yuno-phone": "kdeconnect",
+        "yuno-remote-desktop": "krdc", "yuno-restore": "timeshift", "yuno-scan": "skanpage",
+        "yuno-sound-recorder": "audio-recorder", "yuno-system-info": "hardinfo",
+    }
+    for name, target in fallback.items():
+        link = apps / "scalable" / f"{name}.svg"
+        if not link.exists() and not link.is_symlink():
+            link.symlink_to(f"../../../Papirus/48x48/apps/{target}.svg")
+
     for source, aliases in icons.items():
         for name in aliases:
             # Remove competing scalable assets and upstream symlinks before writing.
