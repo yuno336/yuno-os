@@ -174,14 +174,14 @@ QWidget *CommandBar::createRibbon(QWidget *parent)
     strip->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
     column->addWidget(strip);
     ribbon->setStyleSheet(QStringLiteral(
-        "QToolButton { border: 0; padding: 3px 10px; color: white; background: transparent; }"
-        "QToolButton:hover { background: #333333; }"
-        "QToolButton:checked { background: #2B2B2B; }"
+        "QToolButton { border: 0; padding: 3px 10px; color: palette(button-text); background: transparent; }"
+        "QToolButton:hover { background: palette(midlight); }"
+        "QToolButton:checked { background: palette(button); }"
         "QToolBar QToolButton { padding: 3px 6px; }"
         "QToolButton:disabled { color: #A6A6A6; }"
-        "QToolButton#file { background: #0078D7; }"
+        "QToolButton#file { background: #0078D7; color: white; }"
         "QToolButton#drive { background: #C2EB98; color: black; }"
-        "QToolBar { background: #262626; border: 0; border-bottom: 1px solid #383838; spacing: 1px; }"
+        "QToolBar { background: palette(window); border: 0; border-bottom: 1px solid palette(mid); spacing: 1px; }"
         "QToolBar::separator { background: #606060; width: 1px; margin: 5px 3px; }"));
     auto tab = [tabs, ribbon](const QString &label) {
         auto *b = new QToolButton(ribbon);

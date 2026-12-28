@@ -218,9 +218,14 @@ void NavigationPane::init()
     setMinimumWidth(160);
     setMaximumWidth(480);
     setFont(Yuno::Ui::textFont(Yuno::Ui::TextStyle::Body));
-    QPalette panePalette = viewport()->palette();
-    panePalette.setColor(QPalette::Base, QColor(0x202020));
-    viewport()->setPalette(panePalette);
+    const auto updatePanePalette = [this] {
+        QPalette panePalette = viewport()->palette();
+        panePalette.setColor(QPalette::Base, Yuno::Ui::Tokens::current().color(Yuno::Ui::TokenSet::bgSecondary));
+        viewport()->setPalette(panePalette);
+        viewport()->update();
+    };
+    connect(Yuno::Ui::Tokens::instance(), &Yuno::Ui::Tokens::changed, this, updatePanePalette);
+    updatePanePalette();
     viewport()->setAutoFillBackground(true);
     setAttribute(Qt::WA_Hover);
     setAccessibleName(i18nc("@info:accessible", "Navigation pane"));
@@ -379,9 +384,9 @@ void NavigationPane::drawRow(QPainter *painter, const QStyleOptionViewItem &opti
     const bool dropTarget = index == m_dropTarget;
     const QRectF fill = QRectF(row);
     if (selected || hovered || dropTarget) {
-        QColor color = QColor(0x404040);
+        QColor color = t.color(Yuno::Ui::TokenSet::fillSubtleHoverSolid);
         if (selected) {
-            color = QColor(0x333333);
+            color = t.color(Yuno::Ui::TokenSet::fillSubtleSelectedSolid);
         }
         if (dropTarget) {
             color = Yuno::Ui::withAlpha(t.color(Yuno::Ui::TokenSet::accent), 0.3);
