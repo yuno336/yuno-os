@@ -14,12 +14,30 @@ Item {
                                   : String(source).startsWith(prefix)
                                   ? String(source).slice(prefix.length) : ""
 
+    readonly property string nativeGlyph: ({
+        "audio-volume-high": "volume-high",
+        "audio-volume-medium": "volume-medium",
+        "audio-speakers-symbolic": "volume-high",
+        "org.yuno.settings-sound-devices": "system-sound-devices",
+        "org.yuno.settings-volume-mixer": "system-volume-mixer",
+        "org.yuno.settings-ethernet": "ethernet-connected",
+        "org.yuno.settings-wifi": "wifi-three"
+    })[String(source)] || ""
+
     implicitWidth: Theme.iconSize
     implicitHeight: Theme.iconSize
 
     Loader {
         anchors.fill: parent
-        sourceComponent: root.key !== "" ? outline : themed
+        sourceComponent: root.nativeGlyph !== "" ? nativeIcon : root.key !== "" ? outline : themed
+    }
+    Component {
+        id: nativeIcon
+        Kirigami.Icon {
+            source: "file:///usr/share/yuno/glyphs/" + root.nativeGlyph + ".svg"
+            isMask: true
+            color: root.glyphColor
+        }
     }
     Component {
         id: outline

@@ -12,7 +12,7 @@ Grid {
     property bool expanded: false
     columns: 4
     spacing: 4
-    readonly property var wifi: [qsTr("Wi-Fi"), WinGlyphs.wifi(100), backend.wifiOn, backend.wifiAvailable, () => backend.setWifi(!backend.wifiOn)]
+    readonly property var wifi: [qsTr("Wi-Fi"), WinGlyphs.wifi(100), backend.wifiAvailable && backend.wifiOn, backend.wifiAvailable, () => backend.setWifi(!backend.wifiOn)]
     readonly property var flight: [qsTr("Airplane mode"), Logic.tileIcon("airplane"), backend.airplaneOn, backend.airplaneAvailable, () => backend.setAirplane(!backend.airplaneOn)]
     readonly property var hotspot: [qsTr("Mobile hotspot"), Logic.tileIcon("hotspot"), backend.hotspotOn, backend.hotspotAvailable && !backend.airplaneOn, () => backend.toggleHotspot()]
     readonly property var actions: [
