@@ -42,7 +42,7 @@ protected:
     {
         const auto &t = Tokens::current();
         QPainter p(this);
-        p.fillRect(event->rect(), t.color(TokenSet::bgSecondary));
+        p.fillRect(event->rect(), t.color(TokenSet::bgBase));
         p.setPen(t.color(TokenSet::strokeDividerSolid));
         p.drawLine(0, height() - 1, width(), height() - 1);
     }

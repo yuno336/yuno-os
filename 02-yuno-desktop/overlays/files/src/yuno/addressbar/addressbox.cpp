@@ -41,13 +41,12 @@ using Ui::Tokens;
 
 namespace
 {
-constexpr int crumbHeight = 24;
+constexpr int crumbHeight = 22;
 constexpr int crumbPadding = 6; // left and right of a crumb's text
 constexpr int innerPadding = 8; // inside the box, left and right
 constexpr int iconGap = 6; // between the location icon and the first crumb
 constexpr int overflowWidth = 24;
 constexpr int loadingLine = 2;
-constexpr int focusStroke = 2;
 
 // A chevron of 12 px pointing right, or down when open.
 void paintArrow(QPainter *painter, const QRectF &box, const QColor &color, bool down)
@@ -620,24 +619,15 @@ void AddressBox::paintEvent(QPaintEvent *)
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
     const TokenSet &t = Tokens::current();
-    const QRectF box = QRectF(boxRect()).adjusted(0.5, 0.5, -0.5, -0.5);
+    const QRect frame = boxRect();
+    const QRectF box = QRectF(frame).adjusted(0.5, 0.5, -0.5, -0.5);
+    const QColor border = t.night() ? QColor(0x535353) : t.color(TokenSet::strokeStrong);
+    const QColor fill = t.night() ? QColor(0x191919) : t.color(TokenSet::bgBase);
+    p.fillRect(frame, m_editing ? t.color(TokenSet::accent) : border);
+    p.fillRect(frame.adjusted(1, 1, -1, -1), m_editing ? t.color(TokenSet::fillInputActive) : fill);
 
-
-    QColor fill = t.color(m_editing ? TokenSet::fillInputActive : TokenSet::bgBase);
-    p.setPen(QPen(t.color(m_editing ? TokenSet::accent : TokenSet::strokeControl), 1));
-    p.setBrush(fill);
-    p.drawRoundedRect(box, radiusControl, radiusControl);
-
-    QPainterPath clip;
-    clip.addRoundedRect(box, radiusControl, radiusControl);
     p.save();
-    p.setClipPath(clip);
-    if (m_editing) {
-        p.fillRect(QRectF(box.left(), box.bottom() - focusStroke + 0.5, box.width(), focusStroke), t.color(TokenSet::accent));
-    } else {
-        p.fillRect(QRectF(box.left(), box.bottom(), box.width(), 1), t.color(TokenSet::strokeControlBottom));
-    }
-
+    p.setClipRect(frame);
     if (m_loading) {
         const QRectF line(box.left(), box.bottom() - loadingLine + 0.5, box.width(), loadingLine);
         QColor accent = t.color(TokenSet::accent);

@@ -163,9 +163,13 @@ QWidget *CommandBar::createRibbon(QWidget *parent)
     auto *column = new QVBoxLayout(ribbon);
     column->setContentsMargins(0, 0, 0, 0);
     column->setSpacing(0);
-    auto *tabs = new QHBoxLayout;
+    auto *tabBar = new QWidget(ribbon);
+    tabBar->setObjectName(QStringLiteral("ribbonTabStrip"));
+    tabBar->setFixedHeight(23);
+    auto *tabs = new QHBoxLayout(tabBar);
+    tabs->setContentsMargins(0, 0, 0, 0);
     tabs->setSpacing(0);
-    column->addLayout(tabs);
+    column->addWidget(tabBar);
     auto *strip = new QToolBar(ribbon);
     strip->setMovable(false);
     strip->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
@@ -173,27 +177,38 @@ QWidget *CommandBar::createRibbon(QWidget *parent)
     strip->setFixedHeight(68);
     strip->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
     column->addWidget(strip);
-    ribbon->setStyleSheet(QStringLiteral(
-        "QToolButton { border: 0; padding: 3px 10px; color: palette(button-text); background: transparent; }"
-        "QToolButton:hover { background: palette(midlight); }"
-        "QToolButton:checked { background: palette(button); }"
-        "QToolBar QToolButton { padding: 3px 6px; }"
-        "QToolButton:disabled { color: #A6A6A6; }"
-        "QToolButton#file { background: palette(highlight); color: palette(highlighted-text); }"
-        "QToolButton#drive { background: #C2EB98; color: black; }"
-        "QToolBar { background: palette(window); border: 0; border-bottom: 1px solid palette(mid); spacing: 1px; }"
-        "QToolBar::separator { background: #606060; width: 1px; margin: 5px 3px; }"));
-    auto tab = [tabs, ribbon](const QString &label) {
-        auto *b = new QToolButton(ribbon);
+    auto applyRibbonStyle = [ribbon]() {
+        const Ui::TokenSet &t = Ui::Tokens::current();
+        const bool night = t.night();
+        ribbon->setStyleSheet(QStringLiteral(
+            "QWidget#ribbonTabStrip { background: %1; }"
+            "QToolButton { border: 0; padding: 0px 14px; color: palette(button-text); background: transparent; }"
+            "QToolButton:hover { background: %2; }"
+            "QToolButton:checked { background: %3; }"
+            "QToolBar QToolButton { padding: 3px 6px; }"
+            "QToolButton:disabled { color: #A6A6A6; }"
+            "QToolButton#file { background: #0066CE; color: #FFFFFF; padding: 0px; }"
+            "QToolButton#file:hover { background: #1978DA; }"
+            "QToolButton#drive { background: #C2EB98; color: black; padding: 0px 12px; }"
+            "QToolBar { background: palette(window); border: 0; border-bottom: 1px solid palette(mid); spacing: 1px; }"
+            "QToolBar::separator { background: #606060; width: 1px; margin: 5px 3px; }")
+                                  .arg(night ? QStringLiteral("#000000") : QStringLiteral("#FFFFFF"),
+                                       night ? QStringLiteral("#1F1F1F") : QStringLiteral("#E5E5E5"),
+                                       night ? QStringLiteral("#191919") : QStringLiteral("#F5F6F7")));
+    };
+    applyRibbonStyle();
+    connect(Ui::Tokens::instance(), &Ui::Tokens::changed, ribbon, applyRibbonStyle);
+    auto tab = [tabs, tabBar](const QString &label) {
+        auto *b = new QToolButton(tabBar);
         b->setText(label);
-        b->setFixedHeight(25);
-        b->setMinimumWidth(55);
+        b->setFixedHeight(23);
         b->setAutoRaise(true);
         tabs->addWidget(b);
         return b;
     };
     auto *file = tab(i18nc("@title:tab", "File"));
     file->setObjectName(QStringLiteral("file"));
+    file->setFixedWidth(47);
     connect(file, &QToolButton::clicked, this, [this, file] {
         m_seeMore->popup(file->mapToGlobal(QPoint(0, file->height())));
     });
@@ -205,7 +220,7 @@ QWidget *CommandBar::createRibbon(QWidget *parent)
     drive->setObjectName(QStringLiteral("drive"));
     tabs->addStretch();
     auto *toggle = tab(QStringLiteral("v"));
-    toggle->setFixedWidth(32);
+    toggle->setFixedWidth(26);
     toggle->setAccessibleName(i18nc("@action:button", "Expand or collapse ribbon"));
     toggle->setCheckable(true);
     strip->hide();

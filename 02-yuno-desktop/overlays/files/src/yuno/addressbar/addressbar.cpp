@@ -27,9 +27,10 @@ namespace Yuno::Address
 {
 namespace
 {
-constexpr int margin = 8;
-constexpr int buttonSize = 26;
-constexpr int buttonGap = 4;
+constexpr int leftMargin = 4;
+constexpr int rightMargin = 8;
+constexpr int buttonSize = 24;
+constexpr int buttonGap = 0;
 constexpr int splitterWidth = 4;
 constexpr int holdDelay = 500; // a long press on Back or Forward opens its history
 }
@@ -111,20 +112,21 @@ AddressBar::AddressBar(QWidget *parent)
     m_splitter->hide();
 
     m_layout = new QHBoxLayout(this);
-    m_layout->setContentsMargins(margin, 0, margin, 0);
+    m_layout->setContentsMargins(leftMargin, 0, rightMargin, 0);
     m_layout->setSpacing(buttonGap);
     m_layout->addWidget(m_back);
     m_layout->addWidget(m_forward);
-    m_layout->addWidget(m_up);
-    // The box keeps room around it for its glow: one gap less.
-    m_layout->addSpacing(buttonGap - AddressBox::glowMargin);
     auto *history = button("go-down", i18nc("@action:button", "History"), QKeySequence());
-    history->setFixedWidth(18);
+    history->setFixedWidth(17);
     connect(history, &QAbstractButton::clicked, this, [this] { showHistoryMenu(m_back->isEnabled() ? Back : Forward); });
     m_layout->addWidget(history);
+    m_layout->addWidget(m_up);
+    m_layout->addSpacing(4);
     m_layout->addWidget(m_box, 1);
     m_layout->addWidget(m_refresh);
+    m_layout->addSpacing(4);
     m_layout->addWidget(m_splitter);
+    m_layout->addSpacing(4);
 
     connect(m_back, &QAbstractButton::clicked, this, [this]() {
         goSteps(Back, 1);

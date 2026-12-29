@@ -25,7 +25,6 @@
 #include <QMenu>
 #include <QMouseEvent>
 #include <QPainter>
-#include <QPainterPath>
 #include <QTimer>
 
 namespace Yuno::Search
@@ -641,7 +640,7 @@ void SearchBox::resizeEvent(QResizeEvent *event)
 
 QSize SearchBox::sizeHint() const
 {
-    return QSize(240, boxHeight + 2 * glowMargin);
+    return QSize(280, boxHeight + 2 * glowMargin);
 }
 
 QSize SearchBox::minimumSizeHint() const
@@ -687,24 +686,13 @@ void SearchBox::paintEvent(QPaintEvent *)
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
     const TokenSet &t = Tokens::current();
-    const QRectF box = QRectF(boxRect()).adjusted(0.5, 0.5, -0.5, -0.5);
+    const QRect frame = boxRect();
+    const QRectF box = QRectF(frame).adjusted(0.5, 0.5, -0.5, -0.5);
     const bool focused = m_edit->hasFocus();
-    const int radius = Ui::Metrics::radiusControl;
-
-    p.setPen(QPen(t.color(focused ? TokenSet::accent : TokenSet::strokeControl), 1));
-    p.setBrush(t.color(focused ? TokenSet::fillInputActive : TokenSet::bgBase));
-    p.drawRoundedRect(box, radius, radius);
-
-    QPainterPath clip;
-    clip.addRoundedRect(box, radius, radius);
-    p.save();
-    p.setClipPath(clip);
-    if (focused) {
-        p.fillRect(QRectF(box.left(), box.bottom() - focusStroke + 0.5, box.width(), focusStroke), t.color(TokenSet::accent));
-    } else {
-        p.fillRect(QRectF(box.left(), box.bottom(), box.width(), 1), t.color(TokenSet::strokeControlBottom));
-    }
-    p.restore();
+    const QColor border = t.night() ? QColor(0x535353) : t.color(TokenSet::strokeStrong);
+    const QColor fill = t.night() ? QColor(0x191919) : t.color(TokenSet::bgBase);
+    p.fillRect(frame, focused ? t.color(TokenSet::accent) : border);
+    p.fillRect(frame.adjusted(1, 1, -1, -1), focused ? t.color(TokenSet::fillInputActive) : fill);
 
     // The magnifier on the right.
     const QRectF glyph(box.right() - innerPadding - glyphSize, box.center().y() - glyphSize / 2.0, glyphSize, glyphSize);
