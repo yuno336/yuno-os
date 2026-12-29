@@ -99,7 +99,7 @@ Item {
         NumberAnimation { id: heightAnimation; duration: ShellTokens.durationNormal; easing: Motion.pointToPoint }
     }
 
-    Rectangle { anchors.fill: parent; visible: ShellSettings.windows10; color: "#1F1F1F" }
+    Rectangle { anchors.fill: parent; visible: ShellSettings.windows10; color: ShellTokens.acrylicSolid }
     AcrylicSurface {
         visible: !ShellSettings.windows10
         anchors.fill: parent
@@ -221,6 +221,9 @@ Item {
                                                   && modelData.day === card.now.getDate()
                     readonly property string iso: Logic.isoDay(modelData.year, modelData.month, modelData.day)
                     readonly property bool chosen: card.calendarAvailable && iso === card.selectedIso
+                    readonly property bool accentFilled: ShellSettings.windows10
+                        ? (chosen || (!card.calendarAvailable && today))
+                        : today
                     readonly property bool busy: card.calendarAvailable
                         && Logic.eventsOn(card.events, modelData.year, modelData.month, modelData.day).some(e => !e.holiday)
                     objectName: "day-" + iso
@@ -232,10 +235,9 @@ Item {
                         width: 32
                         height: 32
                         radius: ShellSettings.windows10 ? 0 : 16
-                        color: ShellSettings.windows10 && (cell.chosen || (!card.calendarAvailable && cell.today)) ? "#0078D7"
-                             : cell.today && !ShellSettings.windows10 ? ShellTokens.accent : dayHover.hovered ? ShellTokens.hoverFill : "transparent"
+                        color: cell.accentFilled ? ShellTokens.accent : dayHover.hovered ? ShellTokens.hoverFill : "transparent"
                         border.width: ShellSettings.windows10 ? (cell.today ? 1 : 0) : cell.chosen && !cell.today ? 1.5 : 0
-                        border.color: ShellSettings.windows10 ? "#0078D7" : ShellTokens.accent
+                        border.color: ShellTokens.accent
                     }
                     HoverHandler { id: dayHover }
                     TapHandler {
@@ -252,18 +254,18 @@ Item {
                             width: 4
                             height: 4
                             radius: 2
-                            color: cell.today ? ShellTokens.textOnAccent : Tokens.accentText
+                            color: cell.accentFilled ? ShellTokens.textOnAccent : Tokens.accentText
                         }
                     }
                     Text {
                         objectName: cell.today ? "today" : ""
                         anchors.centerIn: parent
                         text: cell.modelData.day
-                        color: cell.today ? ShellTokens.textOnAccent
+                        color: cell.accentFilled ? ShellTokens.textOnAccent
                              : cell.modelData.inMonth ? ShellTokens.text : Tokens.textDisabled
                         font.family: "Inter"
                         font.pixelSize: 13
-                        font.weight: cell.today ? Font.DemiBold : Font.Normal
+                        font.weight: cell.today || cell.accentFilled ? Font.DemiBold : Font.Normal
                         font.features: { "tnum": 1 }
                     }
                 }

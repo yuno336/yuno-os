@@ -47,9 +47,9 @@ const char *const s_extraNames[] = {
 
 static_assert(s_tableSize + int(sizeof(s_extraNames) / sizeof(s_extraNames[0])) == TokenSet::RoleCount);
 
-// The hand-tuned shades of the Yuno violet (theme token table).
+// The hand-tuned shades of Windows 10 blue (theme token table).
 const AccentShades s_nightBlue = {QColor(0x0078d7), QColor(0x1683db), QColor(0x0063b1), QColor(0x60baff), QColor(0x334455), QColor(0xffffff)};
-const AccentShades s_dayViolet = {QColor(0x7b3cff), QColor(0x6c2ff0), QColor(0x5f27d6), QColor(0x6a2fe6), QColor(0xc9b8f2), QColor(0xffffff)};
+const AccentShades s_dayBlue = {QColor(0x0078d7), QColor(0x106ebe), QColor(0x005a9e), QColor(0x0067c0), QColor(0x99c8ed), QColor(0xffffff)};
 
 // The surface the accent rule measures against: bg.base of each mode.
 const QColor s_nightBase(0x191919);
@@ -212,7 +212,7 @@ AccentShades deriveAccent(const QColor &accentColor, bool night)
 
 QColor TokenSet::defaultAccent()
 {
-    return QColor(0x7b3cff);
+    return QColor(0x0078d7);
 }
 
 TokenSet TokenSet::table(bool night, const QColor &accentColor)
@@ -230,7 +230,7 @@ TokenSet TokenSet::table(bool night, const QColor &accentColor)
 void TokenSet::setAccent(const QColor &accentColor)
 {
     const QColor plain(accentColor.rgb());
-    const AccentShades shades = m_night ? s_nightBlue : (sameRgb(plain, defaultAccent()) ? s_dayViolet : deriveAccent(plain, false));
+    const AccentShades shades = m_night ? s_nightBlue : (sameRgb(plain, defaultAccent()) ? s_dayBlue : deriveAccent(plain, false));
     m_colors[accent] = shades.accent;
     m_colors[accentHover] = shades.hover;
     m_colors[accentPressed] = shades.pressed;

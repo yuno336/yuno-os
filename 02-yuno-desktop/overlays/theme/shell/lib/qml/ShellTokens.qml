@@ -75,21 +75,21 @@ QtObject {
     // the taskbar keeps its own shade in either mode: what sits on it
     // takes its colours from these, not from the page colours
     readonly property bool taskbarDark: Tokens.luminance(taskbarSolid) < 0.5
-    readonly property color taskbarText: taskbarDark ? "#f1f0f4" : "#17151c"
-    readonly property color taskbarHoverFill: taskbarDark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(0.090, 0.082, 0.110, 0.05)
-    readonly property color taskbarPressFill: taskbarDark ? Qt.rgba(1, 1, 1, 0.04) : Qt.rgba(0.090, 0.082, 0.110, 0.03)
-    readonly property color taskbarSelectedFill: taskbarDark ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(0.090, 0.082, 0.110, 0.07)
+    readonly property color taskbarText: taskbarDark ? "#f1f1f1" : "#171717"
+    readonly property color taskbarHoverFill: taskbarDark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(0.09, 0.09, 0.09, 0.05)
+    readonly property color taskbarPressFill: taskbarDark ? Qt.rgba(1, 1, 1, 0.04) : Qt.rgba(0.09, 0.09, 0.09, 0.03)
+    readonly property color taskbarSelectedFill: taskbarDark ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(0.09, 0.09, 0.09, 0.07)
     readonly property color pillRunningOnTaskbar: Qt.alpha(taskbarText, 0.55)
     readonly property color acrylic: Tokens.acrylicTint
     readonly property color acrylicSolid: Tokens.acrylicTintSolid
     // the 1 px light line inside every surface, white 8 % at night
     readonly property color stroke: Tokens.strokeSurface
-    // the faint violet rim of the surface that has the focus
+    // the faint accent rim of the surface that has the focus
     readonly property color focusRim: Qt.alpha(Tokens.accent, Tokens.night ? 0.35 : 0.25)
     readonly property color hoverFill: Tokens.fillSubtleHover
     readonly property color pressFill: Tokens.fillSubtlePressed
     // a button that is on (the app in use, an open flyout)
-    readonly property color selectedFill: Tokens.night ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(0.090, 0.082, 0.110, 0.07)
+    readonly property color selectedFill: Tokens.night ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(0.09, 0.09, 0.09, 0.07)
     readonly property color pillRunning: Qt.alpha(Tokens.textPrimary, 0.55)
     readonly property color attention: "#e0a458"
     readonly property color badge: Tokens.accent

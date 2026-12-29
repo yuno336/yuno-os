@@ -3,6 +3,7 @@ import "winglyphs.js" as WinGlyphs
 import QtQuick.Controls as Controls
 import org.kde.kirigami as Kirigami
 import org.yuno.shell
+import org.yuno.ui
 
 Rectangle {
     id: network
@@ -24,7 +25,7 @@ Rectangle {
     }
     implicitWidth: 360
     implicitHeight: Math.min(room, 580)
-    color: "#1F1F1F"
+    color: ShellTokens.acrylicSolid
     Component.onCompleted: if (backend.wifiOn) backend.scanNetworks()
 
     ListView {
@@ -46,15 +47,17 @@ Rectangle {
             readonly property bool ask: chosen && !connected && !busy && modelData.askPassword
             width: networks.width
             height: ask ? 168 : expanded ? 136 : 54
-            color: expanded ? "#0063B1" : hover.hovered ? "#353535" : "transparent"
+            color: expanded ? ShellTokens.accent : hover.hovered ? ShellTokens.hoverFill : "transparent"
             HoverHandler { id: hover }
             function submit() {
                 network.backend.connectNetwork(index, ask ? password.text : "")
                 network.selectedKey = ""
             }
             FlatButton {
+                id: networkButton
                 width: parent.width
                 height: 54
+                accentBackground: entry.expanded
                 fill: "transparent"
                 Accessible.name: entry.modelData.name
                 onClicked: {
@@ -69,7 +72,7 @@ Rectangle {
                     source: entry.modelData.kind === "wired" ? WinGlyphs.icon("ethernet-connected")
                         : WinGlyphs.wifi(entry.modelData.signal)
                     isMask: true
-                    color: "white"
+                    color: networkButton.foreground
                 }
                 Kirigami.Icon {
                     visible: entry.modelData.secured
@@ -79,7 +82,7 @@ Rectangle {
                     height: 12
                     source: "object-locked-symbolic"
                     isMask: true
-                    color: "white"
+                    color: networkButton.foreground
                 }
                 Text {
                     x: 45
@@ -88,14 +91,14 @@ Rectangle {
                     text: entry.modelData.name
                     textFormat: Text.PlainText
                     elide: Text.ElideRight
-                    color: "white"
+                    color: networkButton.foreground
                     font.pixelSize: 14
                 }
                 Text {
                     x: 45
                     y: 26
                     visible: entry.expanded
-                    color: "#CCFFFFFF"
+                    color: ShellTokens.textOnAccent
                     text: entry.busy ? qsTr("Connecting?") : entry.connected
                         ? (entry.modelData.secured ? qsTr("Connected, secured") : qsTr("Connected"))
                         : entry.modelData.secured ? qsTr("Secured") : qsTr("Open")
@@ -106,6 +109,7 @@ Rectangle {
                 x: 45
                 y: 55
                 link: true
+                accentBackground: true
                 text: qsTr("Properties")
                 onClicked: Launcher.openSettings(entry.modelData.kind === "wired" ? "network/ethernet" : "network/wifi")
             }
@@ -114,7 +118,7 @@ Rectangle {
                 x: 45
                 y: 60
                 text: qsTr("Enter the network security key")
-                color: "white"
+                color: ShellTokens.textOnAccent
             }
             Controls.TextField {
                 id: password
@@ -124,10 +128,16 @@ Rectangle {
                 width: 299
                 height: 32
                 leftPadding: 10
-                color: "black"
+                color: ShellTokens.text
+                selectionColor: ShellTokens.accent
+                selectedTextColor: ShellTokens.textOnAccent
                 echoMode: TextInput.Password
                 text: entry.ask ? network.passphrase : ""
-                background: Rectangle { color: "white"; border.width: 2; border.color: "#0078D7" }
+                background: Rectangle {
+                    color: Tokens.fillInputActive
+                    border.width: 2
+                    border.color: password.activeFocus ? Tokens.accentText : ShellTokens.textSecondary
+                }
                 onVisibleChanged: if (visible) forceActiveFocus()
                 Component.onCompleted: if (visible) forceActiveFocus()
                 onTextEdited: network.passphrase = text
@@ -158,7 +168,7 @@ Rectangle {
         Text {
             anchors.centerIn: parent
             visible: !networks.count
-            color: "white"
+            color: ShellTokens.text
             text: network.backend.wifiOn ? qsTr("No networks found") : qsTr("Wi-Fi is off")
         }
     }
@@ -173,7 +183,7 @@ Rectangle {
     Text {
         x: 10
         y: parent.height - 94
-        color: "#BBBBBB"
+        color: ShellTokens.textSecondary
         font.pixelSize: 12
         text: qsTr("Change settings, such as making a connection metered.")
     }

@@ -15,7 +15,7 @@ Item {
     property var historyController: null
     property Component historyDelegate: null
     Backend { id: controls; watchVpn: area.expanded }
-    Rectangle { anchors.fill: parent; color: "#1F1F1F" }
+    Rectangle { anchors.fill: parent; color: ShellTokens.acrylicSolid }
 
     FlatButton {
         id: manage
@@ -40,7 +40,7 @@ Item {
         anchors.centerIn: list
         text: i18nd("yuno_shell_quicksettings", "No new notifications")
         font: Tokens.body
-        color: "#BBBBBB"
+        color: ShellTokens.textSecondary
     }
     FlatButton {
         id: expand

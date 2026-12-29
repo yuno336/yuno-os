@@ -498,7 +498,7 @@ PlasmoidItem {
                 anchors.centerIn: parent
                 width: 16
                 height: 16
-                color: "white"
+                color: ShellTokens.taskbarText
                 isMask: true
                 source: clockButton.unreadCount > 0 ? "file:///usr/share/yuno/glyphs/action-unread.svg"
                                                     : "file:///usr/share/yuno/glyphs/action.svg"
@@ -510,9 +510,9 @@ PlasmoidItem {
                 width: Math.max(17, badge.implicitWidth + 5)
                 height: 17
                 radius: 9
-                color: "#333333"
-                border.color: "#888888"
-                Text { id: badge; anchors.centerIn: parent; color: "white"; font.pixelSize: 10; text: clockButton.countText }
+                color: ShellTokens.badge
+                border.color: ShellTokens.taskbarSolid
+                Text { id: badge; anchors.centerIn: parent; color: ShellTokens.textOnAccent; font.pixelSize: 10; text: clockButton.countText }
             }
         }
 

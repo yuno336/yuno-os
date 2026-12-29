@@ -3,6 +3,7 @@ import "winglyphs.js" as WinGlyphs
 import QtQuick.Controls as Controls
 import org.kde.kirigami as Kirigami
 import org.yuno.shell
+import org.yuno.ui
 import "quicklogic.js" as Logic
 
 Grid {
@@ -37,14 +38,18 @@ Grid {
             required property var modelData
             width: Math.floor((tiles.width - 12) / 4)
             height: 64
+            readonly property color foreground: modelData[2] ? ShellTokens.textOnAccent
+                : enabled ? ShellTokens.text : ShellTokens.textSecondary
             enabled: modelData[3]
             hoverEnabled: true
             Accessible.name: modelData[0]
             onClicked: modelData[4]()
             background: Rectangle {
-                color: tile.modelData[2] ? ShellTokens.accent : tile.hovered ? "#484848" : "#333333"
+                color: tile.modelData[2] ? ShellTokens.accent
+                    : tile.hovered ? Tokens.mix(Tokens.fillSubtleSelectedSolid, ShellTokens.text, 0.08)
+                    : Tokens.fillSubtleSelectedSolid
                 border.width: tile.visualFocus || tile.hovered ? 1 : 0
-                border.color: "#AAFFFFFF"
+                border.color: tile.foreground
             }
             Kirigami.Icon {
                 x: 5
@@ -52,7 +57,7 @@ Grid {
                 width: 16
                 height: 16
                 isMask: true
-                color: tile.enabled ? "white" : "#999999"
+                color: tile.foreground
                 source: tile.modelData[1]
             }
             Text {
@@ -60,7 +65,7 @@ Grid {
                 text: tile.modelData[0]
                 wrapMode: Text.WordWrap
                 font.pixelSize: 12
-                color: tile.enabled ? "white" : "#999999"
+                color: tile.foreground
             }
         }
     }

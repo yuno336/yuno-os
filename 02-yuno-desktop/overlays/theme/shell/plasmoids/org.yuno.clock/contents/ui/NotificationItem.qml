@@ -100,9 +100,9 @@ Item {
         width: parent.width
         height: body.implicitHeight + 24
         radius: ShellSettings.windows10 ? 0 : 6
-        color: ShellSettings.windows10 ? (hover.hovered ? "#363636" : "#2B2B2B") : hover.hovered ? Tokens.bgCardHover : Tokens.bgCard
+        color: hover.hovered ? Tokens.bgCardHover : Tokens.bgCard
         border.width: 1
-        border.color: ShellSettings.windows10 ? "transparent" : Tokens.strokeCard
+        border.color: Tokens.strokeCard
 
         HoverHandler { id: hover }
         TapHandler {

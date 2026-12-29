@@ -10,7 +10,7 @@ Rectangle {
     readonly property var labels: [qsTr("Best battery life"), qsTr("Better battery"), qsTr("Better performance"), qsTr("Best performance")]
     implicitWidth: 360
     implicitHeight: 256
-    color: "#1F1F1F"
+    color: ShellTokens.acrylicSolid
     Row {
         x: 12
         y: 10
@@ -19,18 +19,18 @@ Rectangle {
             width: 52
             height: 52
             isMask: true
-            color: "white"
+            color: ShellTokens.text
             source: Logic.batteryIcon(power.backend.batteryPercent, power.backend.charging)
         }
         Text {
             text: qsTr("%1%").arg(power.backend.batteryPercent)
-            color: "white"
+            color: ShellTokens.text
             font.pixelSize: 44
             font.weight: Font.Light
         }
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            color: "#BBBBBB"
+            color: ShellTokens.textSecondary
             text: power.backend.batteryPercent >= 100 ? qsTr("Fully charged")
                 : power.backend.charging ? qsTr("Charging")
                 : power.backend.pluggedIn ? qsTr("Plugged in")
@@ -41,7 +41,7 @@ Rectangle {
     Text {
         x: 12
         y: 88
-        color: "white"
+        color: ShellTokens.text
         text: (power.backend.pluggedIn ? qsTr("Power mode (plugged in): %1") : qsTr("Power mode: %1")).arg(power.labels[power.backend.powerStep])
     }
     FlatSlider {
@@ -57,9 +57,9 @@ Rectangle {
             if (unavailable.visible) value = Qt.binding(() => power.backend.powerStep)
         }
     }
-    Text { x: 12; y: 158; color: "#BBBBBB"; text: power.labels[0]; font.pixelSize: 12 }
-    Text { anchors.right: mode.right; y: 158; color: "#BBBBBB"; text: power.labels[3]; font.pixelSize: 12 }
-    Text { id: unavailable; visible: false; x: 12; y: 186; color: "white"; text: qsTr("This profile is unavailable on this device.") }
+    Text { x: 12; y: 158; color: ShellTokens.textSecondary; text: power.labels[0]; font.pixelSize: 12 }
+    Text { anchors.right: mode.right; y: 158; color: ShellTokens.textSecondary; text: power.labels[3]; font.pixelSize: 12 }
+    Text { id: unavailable; visible: false; x: 12; y: 186; color: ShellTokens.text; text: qsTr("This profile is unavailable on this device.") }
     FlatButton {
         x: 12
         y: 216

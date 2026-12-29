@@ -46,7 +46,7 @@ Item {
                     width: ShellTokens.trayIconSize
                     height: width
                     isMask: true
-                    color: "white"
+                    color: ShellTokens.taskbarText
                     source: !pill.backend ? "" : button.modelData === "battery" ? pill.batteryIcon
                           : button.modelData === "volume" ? pill.volumeIcon : pill.backend.networkIcon
                 }
