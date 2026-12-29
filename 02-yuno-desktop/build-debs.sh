@@ -665,7 +665,7 @@ EOF
       "${STAGE_THEME}/usr/share/plasma/look-and-feel/org.yuno.day.desktop/contents/layouts/"
     cp -a "${STAGE_THEME}/usr/share/plasma/look-and-feel/org.yuno.night.desktop/contents/defaults" \
       "${STAGE_THEME}/usr/share/plasma/look-and-feel/org.yuno.day.desktop/contents/defaults"
-    sed -i 's/YunoNight/YunoDay/g; s/org\.yuno\.night\.desktop/org.yuno.day.desktop/g' \
+    sed -i 's/YunoNight/YunoDay/g; s/org\.yuno\.night\.desktop/org.yuno.day.desktop/g; s/Theme=Yuno-Dark/Theme=Yuno/g' \
       "${STAGE_THEME}/usr/share/plasma/look-and-feel/org.yuno.day.desktop/contents/defaults"
   fi
   cp -a "${SCRIPT_DIR}/plymouth-theme-yuno/." "${STAGE_PLYMOUTH}/"

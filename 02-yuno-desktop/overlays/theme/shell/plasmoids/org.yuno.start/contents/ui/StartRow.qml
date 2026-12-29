@@ -22,6 +22,8 @@ Item {
     // the popup is open, in which mode
     property bool expanded: false
     property string mode: "start"
+    // SearchView keeps focus in the popup, including while editing inline.
+    property TextInput searchEditor: null
 
     readonly property bool windows10: settings.windows10 === true
     // the taskbar stands on a side of the screen: the buttons are stacked
@@ -118,6 +120,8 @@ Item {
 
         T.AbstractButton {
             id: searchBox
+            readonly property bool editing: row.windows10 && row.expanded && row.mode === "search"
+                                            && row.searchEditor !== null
             objectName: "searchBox"
             visible: row.searchStyle === "box"
             width: row.windows10 ? Logic.w10.searchBoxWidth : Logic.searchBoxWidth
@@ -160,9 +164,24 @@ Item {
                 }
                 Text {
                     anchors { left: boxGlass.right; leftMargin: 10; right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                    visible: !searchBox.editing || editorMirror.text.length === 0
                     text: row.windows10 ? i18nd("yuno_shell_start", "Type here to search") : i18nd("yuno_shell_start", "Search")
                     elide: Text.ElideRight
                     color: row.windows10 ? (Tokens.night ? "#FFFFFF" : "#666666") : Qt.alpha(ShellTokens.taskbarText, 0.72)
+                    font.family: "Inter"
+                    font.pixelSize: 14
+                }
+                TextInput {
+                    id: editorMirror
+                    anchors { left: boxGlass.right; leftMargin: 10; right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                    visible: searchBox.editing
+                    readOnly: true
+                    enabled: false
+                    clip: true
+                    text: searchBox.editing ? row.searchEditor.displayText : ""
+                    cursorPosition: searchBox.editing ? row.searchEditor.cursorPosition : 0
+                    cursorVisible: searchBox.editing && row.searchEditor.activeFocus
+                    color: Tokens.night ? "#FFFFFF" : "#111111"
                     font.family: "Inter"
                     font.pixelSize: 14
                 }

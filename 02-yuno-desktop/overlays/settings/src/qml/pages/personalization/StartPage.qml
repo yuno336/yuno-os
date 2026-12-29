@@ -27,7 +27,7 @@ PageScaffold {
             font: Theme.body
             lineHeightMode: Text.FixedHeight
             lineHeight: 18
-            color: Theme.text
+            color: option.enabled ? Theme.text : Theme.textDisabled
         }
         ToggleSwitch {
             id: control
@@ -39,18 +39,6 @@ PageScaffold {
 
     StartOption {
         Layout.topMargin: 12
-        searchId: "start-layout"
-        label: i18n("Show more tiles on Start")
-        checked: start.layout === "pins"
-        onChangedByUser: value => start.layout = value ? "pins" : "default"
-    }
-    // Leave unsupported options read-only until the shell exposes them.
-    StartOption {
-        label: i18n("Show app list in Start menu")
-        enabled: false
-        checked: true
-    }
-    StartOption {
         label: i18n("Show recently added apps")
         enabled: start.recentAppsFollowed
         checked: start.recentApps
@@ -61,16 +49,6 @@ PageScaffold {
         enabled: start.mostUsedFollowed
         checked: start.mostUsed
         onChangedByUser: value => start.mostUsed = value
-    }
-    StartOption {
-        label: i18n("Use Start full screen")
-        enabled: false
-        checked: false
-    }
-    StartOption {
-        label: i18n("Show recently opened items in Jump Lists on Start or the taskbar and in File Explorer Quick Access")
-        enabled: false
-        checked: true
     }
     HyperlinkButton {
         property string searchId: "start-folders"

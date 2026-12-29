@@ -266,6 +266,30 @@ def patch_settings(dst: str) -> None:
         s = s.replace(manual, manual_color, 1)
     s = s.replace('    if (accent.isValid())',
                   '    if (!general.readEntry("accentColorFromWallpaper", false) && accent.isValid())', 1)
+    # Preserve the visible wallpaper accent when switching Automatic -> Manual.
+    old_auto = """void AppearanceSettings::setAccentFromWallpaper(bool automatic)
+{
+    KConfigGroup g = globals()->group(QStringLiteral("General"));
+    g.writeEntry("accentColorFromWallpaper", automatic, KConfig::Notify);
+    globals()->sync();
+    // back to manual: the colour shown now stays
+    if (!automatic)
+        applyAccent(accentColor());
+    Q_EMIT changed();
+}"""
+    new_auto = """void AppearanceSettings::setAccentFromWallpaper(bool automatic)
+{
+    const QColor current = accentColor();
+    KConfigGroup g = globals()->group(QStringLiteral("General"));
+    g.writeEntry("accentColorFromWallpaper", automatic, KConfig::Notify);
+    globals()->sync();
+    // back to manual: the colour shown now stays
+    if (!automatic && current.isValid())
+        applyAccent(current);
+    Q_EMIT changed();
+}"""
+    if old_auto in s:
+        s = s.replace(old_auto, new_auto, 1)
     appearance.write_text(s, encoding="utf-8", newline="\n")
 
     accessibility = root / "src/backends/accessibility.cpp"

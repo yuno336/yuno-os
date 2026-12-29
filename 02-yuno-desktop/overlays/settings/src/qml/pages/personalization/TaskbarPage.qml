@@ -33,13 +33,6 @@ PageScaffold {
         Layout.bottomMargin: 10
     }
 
-    // These modes have no corresponding shell setting. The desktop
-    // corner supports clicking only, so hover Peek stays unavailable.
-    Option {
-        title: i18n("Lock the taskbar")
-        value: true
-        enabled: false
-    }
     Option {
         searchId: "auto-hide"
         title: i18n("Automatically hide the taskbar in desktop mode")
@@ -48,19 +41,11 @@ PageScaffold {
         onToggled: taskbar.autoHide = checked
     }
     Option {
-        title: i18n("Automatically hide the taskbar in tablet mode")
-        enabled: false
-    }
-    Option {
         searchId: "small-buttons"
         title: i18n("Use small taskbar buttons")
         enabled: taskbar.available && taskbar.yunoTasks
         value: taskbar.smallButtons === "always"
         onToggled: taskbar.smallButtons = checked ? "always" : "never"
-    }
-    Option {
-        title: i18n("Use Peek to preview the desktop when you move your mouse to the Show desktop button at the end of the taskbar")
-        enabled: false
     }
     Option {
         searchId: "badges"

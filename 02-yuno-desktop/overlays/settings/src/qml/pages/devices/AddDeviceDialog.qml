@@ -19,7 +19,16 @@ ContentDialog {
     property string step: "choose"
     property string deviceName: ""
     property string deviceAddress: ""
+    property bool pairingActive: false
     property string failure: ""
+
+    function resetPairing() {
+        if (pairingActive && bluetooth && bluetooth.pairingCodeKind === "confirm")
+            bluetooth.answerCode(false)
+        pairingActive = false
+        deviceAddress = ""
+        failure = ""
+    }
 
     title: i18nc("@title:window", "Add a device")
     // as wide as Windows' own, whatever step it is at
@@ -28,14 +37,21 @@ ContentDialog {
     primaryText: step === "failed" ? i18nc("@action:button", "Try again") : ""
     onAccepted: {
         // "Try again": back to the list, still looking
+        resetPairing()
         step = "scan"
         open()
     }
     onAboutToShow: if (step !== "scan") step = "choose"
-    onClosed: if (bluetooth && step !== "scan") bluetooth.stopScan()
+    onClosed: {
+        if (bluetooth && step !== "scan")
+            bluetooth.stopScan()
+        if (step !== "scan")
+            resetPairing()
+    }
     onRejected: {
         if (bluetooth)
             bluetooth.stopScan()
+        resetPairing()
         step = "choose"
     }
 
@@ -49,8 +65,9 @@ ContentDialog {
     Connections {
         target: dialog.bluetooth
         function onPairingFinished(address, ok, message) {
-            if (address !== dialog.deviceAddress)
+            if (!dialog.pairingActive || address !== dialog.deviceAddress)
                 return
+            dialog.pairingActive = false
             dialog.failure = message
             dialog.step = ok ? "done" : "failed"
         }
@@ -81,11 +98,21 @@ ContentDialog {
         }
         KindButton {
             iconName: "printer"
-            title: i18nc("@title a kind of device", "Everything else")
-            text: i18nc("@info", "Printers and scanners, cameras and more")
+            title: i18nc("@title a kind of device", "Printers and scanners")
+            text: i18nc("@info", "Add a local or network printer or scanner")
             onClicked: {
                 dialog.close()
                 Router.navigate("devices/printers")
+            }
+        }
+        KindButton {
+            iconName: "camera-video"
+            title: i18nc("@title a kind of device", "Cameras")
+            text: i18nc("@info", "Manage connected cameras")
+            visible: Router.isAvailable("devices/cameras")
+            onClicked: {
+                dialog.close()
+                Router.navigate("devices/cameras")
             }
         }
     }
@@ -124,8 +151,10 @@ ContentDialog {
                 onClicked: {
                     dialog.deviceName = model.name
                     dialog.deviceAddress = model.address
+                    dialog.pairingActive = true
                     dialog.step = "pairing"
                     if (!dialog.bluetooth.pair(model.address)) {
+                        dialog.pairingActive = false
                         dialog.failure = ""
                         dialog.step = "failed"
                     }

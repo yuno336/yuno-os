@@ -95,22 +95,21 @@ PageScaffold {
                 Accessible.name: i18nc("@label:listbox", "Personalize your background")
                 readonly property var types: [{ text: i18nc("@item:inlistbox background type", "Picture"), value: "picture" },
                                               { text: i18nc("@item:inlistbox background type", "Solid color"), value: "color" },
-                                              { text: i18nc("@item:inlistbox background type", "Slideshow"), value: "slideshow" },
-                                              { text: i18nc("@item:inlistbox background type", "Animated"), value: "animated" }]
+                                              { text: i18nc("@item:inlistbox background type", "Slideshow"), value: "slideshow" }]
                 model: types
                 // not indexOfValue(): it answers -1 while the combo is being
                 // made, so a page opened on a slideshow said "Picture"
                 currentIndex: Math.max(0, types.findIndex(t => t.value === page.mode))
                 onActivated: {
                     page.mode = currentValue
-                    // a slideshow waits for its folder; picture and colour apply what is chosen
+                    // a slideshow waits for its folder if none is chosen yet
                     if (currentValue === "color")
                         wallpaperSettings.setColor(wallpaperSettings.color)
-                    else if (currentValue === "animated" && wallpaperSettings.animations.length > 0)
-                        wallpaperSettings.setAnimation(wallpaperSettings.animation.toString() !== "" ? wallpaperSettings.animation : wallpaperSettings.animations[0].url)
+                    else if (currentValue === "slideshow" && wallpaperSettings.slideshowFolder !== "")
+                        wallpaperSettings.setSlideshow(wallpaperSettings.slideshowFolderUrl, wallpaperSettings.slideshowInterval, wallpaperSettings.shuffle)
                     else if (currentValue === "picture" && page.pictureTiles.length > 0)
                         wallpaperSettings.setPicture(wallpaperSettings.image.toString() !== "" ? wallpaperSettings.image : page.pictureTiles[0].url)
-                    if (currentValue !== "slideshow")
+                    if (currentValue !== "slideshow" || wallpaperSettings.slideshowFolder !== "")
                         page.mode = Qt.binding(() => wallpaperSettings.mode)
                     currentIndex = Qt.binding(() => Math.max(0, types.findIndex(t => t.value === page.mode)))
                 }
