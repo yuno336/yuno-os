@@ -230,7 +230,7 @@ EOF
       ln -sf "/usr/share/yuno/shell/osd/${f}" "${STAGE_SHELL}${OSD_DEST}/${f}"
     done
     for f in Osd.qml OsdItem.qml; do
-      ln -sf "/usr/share/yuno/shell/osd/${f}" "${STAGE_SHELL}${SHELL_OSD_DEST}/${f}"
+      cp -a "${STAGE_SHELL}/usr/share/yuno/shell/osd/${f}" "${STAGE_SHELL}${SHELL_OSD_DEST}/${f}"
     done
     cat <<EOF > "${STAGE_SHELL}/DEBIAN/preinst"
 #!/bin/sh
@@ -637,7 +637,7 @@ PY
   if (( ${#LOCK_FILES[@]} > 0 )); then
     mkdir -p "${STAGE_THEME}${SHELL_LOCK_DEST}"
     for f in "${LOCK_FILES[@]}"; do
-      ln -sf "${LOCK_LNF_SRC}/${f}" "${STAGE_THEME}${SHELL_LOCK_DEST}/${f}"
+      cp -a "${PORTED_DIR}/lockscreen/${f}" "${STAGE_THEME}${SHELL_LOCK_DEST}/${f}"
     done
   fi
 
