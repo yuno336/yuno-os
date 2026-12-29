@@ -189,6 +189,7 @@ build_cmake_tree() {
 if [[ "${DRY_RUN}" -eq 0 ]]; then
   rm -rf "${STAGE_THEME}" "${STAGE_STYLE}" "${STAGE_SHELL}" "${STAGE_ARCHIVE}" "${STAGE_FILES}" "${STAGE_SETTINGS}" "${STAGE_TASKMGR}" "${STAGE_DISKMGR}" "${STAGE_PLYMOUTH}" "${STAGE_PLASMA_UI}" "${BUILD_ROOT}"
   DEB_ARCH="$(dpkg --print-architecture)"
+  DEB_MULTIARCH="$(dpkg-architecture -qDEB_HOST_MULTIARCH 2>/dev/null || echo 'x86_64-linux-gnu')"
 
   # 3. Compile yuno-style (qml/ org.yuno.ui + org.yuno.ui.effects, style/ yuno6 + KDecoration3)
   mkdir -p "${STAGE_STYLE}/DEBIAN"
@@ -218,6 +219,45 @@ EOF
     mkdir -p "${STAGE_SHELL}/etc"
     cp -a "${STAGE_SHELL}/usr/etc/." "${STAGE_SHELL}/etc/"
     rm -rf "${STAGE_SHELL}/usr/etc"
+  fi
+  # Redirect Plasma's org.kde.plasma.workspace.osd QML module to Yuno's Win10 OSD.
+  OSD_DEST="/usr/lib/${DEB_MULTIARCH}/qt6/qml/org/kde/plasma/workspace/osd"
+  if [[ -f "${STAGE_SHELL}/usr/share/yuno/shell/osd/Osd.qml" && -f "${STAGE_SHELL}/usr/share/yuno/shell/osd/OsdItem.qml" && -f "${STAGE_SHELL}/usr/share/yuno/shell/osd/qmldir" ]]; then
+    mkdir -p "${STAGE_SHELL}${OSD_DEST}"
+    for f in qmldir Osd.qml OsdItem.qml; do
+      ln -sf "/usr/share/yuno/shell/osd/${f}" "${STAGE_SHELL}${OSD_DEST}/${f}"
+    done
+    cat <<EOF > "${STAGE_SHELL}/DEBIAN/preinst"
+#!/bin/sh
+set -e
+QML="${OSD_DEST}"
+case "\${1:-}" in
+  install|upgrade)
+    for f in qmldir Osd.qml OsdItem.qml; do
+      if [ -z "\$(dpkg-divert --listpackage "\$QML/\$f" 2>/dev/null || true)" ]; then
+        dpkg-divert --package yuno-shell --add --rename --divert "\$QML/\$f.plasma" "\$QML/\$f"
+      fi
+    done
+    ;;
+esac
+exit 0
+EOF
+    cat <<EOF > "${STAGE_SHELL}/DEBIAN/postrm"
+#!/bin/sh
+set -e
+QML="${OSD_DEST}"
+case "\${1:-}" in
+  remove|purge|disappear|abort-install)
+    for f in qmldir Osd.qml OsdItem.qml; do
+      if [ "\$(dpkg-divert --listpackage "\$QML/\$f" 2>/dev/null || true)" = "yuno-shell" ]; then
+        dpkg-divert --package yuno-shell --remove --rename --divert "\$QML/\$f.plasma" "\$QML/\$f"
+      fi
+    done
+    ;;
+esac
+exit 0
+EOF
+    chmod 0755 "${STAGE_SHELL}/DEBIAN/preinst" "${STAGE_SHELL}/DEBIAN/postrm"
   fi
   SHELL_SHLIBS="$(gen_shlibdeps "${STAGE_SHELL}")"
   cat <<EOF > "${STAGE_SHELL}/DEBIAN/control"
