@@ -35,7 +35,10 @@ QtObject {
     // --- accent -------------------------------------------------------
     // Keep authentication controls independent of the session highlight.
     readonly property bool _polkit: Qt.application.name === "yuno-polkit-agent"
-    readonly property color accent: _polkit ? "#0078D7" : _scheme.accent
+    readonly property color _liveAccent: _lookReader && _lookReader.accentColor
+                                         ? Qt.color(_lookReader.accentColor)
+                                         : _scheme.accent
+    readonly property color accent: _polkit ? "#0078D7" : _liveAccent
     readonly property bool defaultAccent: Qt.colorEqual(accent, "#0078D7")
     readonly property var _accent: defaultAccent ? (night ? _nightAccent : _dayAccent)
                                                  : deriveAccent(accent, night)

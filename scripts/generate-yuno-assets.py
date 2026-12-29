@@ -240,7 +240,34 @@ def main() -> None:
     save_jpg(wall_1080, os.path.join(signin_dir, "yuno-night-blur-1920.jpg"))
     save_png(wall_4k.resize((800, 450), Image.LANCZOS), os.path.join(theme_out, "usr", "share", "sddm", "themes", "yuno", "preview.png"))
 
-    save_png(wall_1080, os.path.join(theme_out, "boot", "grub", "themes", "yuno", "background.png"))
+    # Keep GRUB background solid #111111 so it never overlaps logo.png or boot_menu text.
+    grub_dir = os.path.join(theme_out, "boot", "grub", "themes", "yuno")
+    save_png(Image.new("RGB", (1920, 1080), "#111111"), os.path.join(grub_dir, "background.png"))
+    # Replace upstream purple pill widgets with sharp Windows 10 #0078D7 GRUB widgets.
+    win10_blue = (0x00, 0x78, 0xD7, 255)
+    save_png(Image.new("RGBA", (22, 44), win10_blue), os.path.join(grub_dir, "select_w.png"))
+    save_png(Image.new("RGBA", (4, 44), win10_blue), os.path.join(grub_dir, "select_c.png"))
+    save_png(Image.new("RGBA", (22, 44), win10_blue), os.path.join(grub_dir, "select_e.png"))
+    timer_track = Image.new("RGBA", (2, 28), (0, 0, 0, 0))
+    ImageDraw.Draw(timer_track).rectangle((0, 12, 1, 15), fill=(0x33, 0x33, 0x33, 255))
+    save_png(timer_track, os.path.join(grub_dir, "timer_c.png"))
+    timer_fill = Image.new("RGBA", (2, 28), (0, 0, 0, 0))
+    ImageDraw.Draw(timer_fill).rectangle((0, 12, 1, 15), fill=win10_blue)
+    save_png(timer_fill, os.path.join(grub_dir, "timer_fill_c.png"))
+    # Neutral crisp arrow/enter keycap hint image (130x26, zero purple).
+    hint = Image.new("RGBA", (130, 26), (0, 0, 0, 0))
+    hd = ImageDraw.Draw(hint)
+    fg = (0xCC, 0xCC, 0xCC, 220)
+    hd.rectangle((1, 1, 29, 24), outline=fg, width=1)
+    hd.line([(15, 7), (15, 18)], fill=fg, width=2)
+    hd.line([(10, 12), (15, 7), (20, 12)], fill=fg, width=2)
+    hd.rectangle((36, 1, 64, 24), outline=fg, width=1)
+    hd.line([(50, 7), (50, 18)], fill=fg, width=2)
+    hd.line([(45, 13), (50, 18), (55, 13)], fill=fg, width=2)
+    hd.rectangle((82, 1, 128, 24), outline=fg, width=1)
+    hd.line([(112, 8), (112, 14), (96, 14)], fill=fg, width=2)
+    hd.line([(101, 10), (96, 14), (101, 18)], fill=fg, width=2)
+    save_png(hint, os.path.join(grub_dir, "hint.png"))
 
     # 3. Keep the source glyph spacing intact in the single boot sprite.
     white = (255, 255, 255)

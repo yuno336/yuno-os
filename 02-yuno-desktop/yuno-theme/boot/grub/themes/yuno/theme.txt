@@ -2,7 +2,7 @@
 title-text: ""
 desktop-image: "background.png"
 desktop-image-scale-method: "stretch"
-desktop-color: "#0e0a16"
+desktop-color: "#111111"
 terminal-font: "GNU Unifont Regular 16"
 terminal-left: "0"
 terminal-top: "0"
@@ -23,7 +23,7 @@ terminal-border: "0"
     height = 260
     item_font = "Inter Regular 20"
     selected_item_font = "Inter SemiBold Regular 20"
-    item_color = "#b9a8d6"
+    item_color = "#cccccc"
     selected_item_color = "#ffffff"
     item_height = 44
     item_spacing = 10
