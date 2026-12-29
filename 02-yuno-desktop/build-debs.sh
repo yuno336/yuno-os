@@ -501,6 +501,12 @@ for theme in ("Yuno", "Yuno-Dark"):
         text = re.sub(r"^KDE-Extensions=.*$", "KDE-Extensions=.png,.svg,.svgz,.xpm", text, flags=re.M)
     else:
         text = re.sub(r"^(\[Icon Theme\]\s*)$", r"\1\nKDE-Extensions=.png,.svg,.svgz,.xpm", text, count=1, flags=re.M)
+    # Remove conflicting upstream .svg/.svgz files or symlinks when an authentic Windows 10 .png exists.
+    for png in (root / theme).rglob("*.png"):
+        for ext in (".svg", ".svgz"):
+            dup = png.with_suffix(ext)
+            if dup.exists() or dup.is_symlink():
+                dup.unlink()
     present = []
     for cat in cats:
         for sz in sizes:

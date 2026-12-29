@@ -124,8 +124,9 @@ Item {
             Accessible.role: Accessible.Button
             Accessible.name: i18nc("@action:button close the message", "Close")
             onClicked: {
-                bar.open = false
                 bar.closed()
+                if (bar.open)
+                    bar.open = false
             }
             background: Item {
                 Rectangle {

@@ -110,6 +110,8 @@ PageScaffold {
                         wallpaperSettings.setAnimation(wallpaperSettings.animation.toString() !== "" ? wallpaperSettings.animation : wallpaperSettings.animations[0].url)
                     else if (currentValue === "picture" && page.pictureTiles.length > 0)
                         wallpaperSettings.setPicture(wallpaperSettings.image.toString() !== "" ? wallpaperSettings.image : page.pictureTiles[0].url)
+                    if (currentValue !== "slideshow")
+                        page.mode = Qt.binding(() => wallpaperSettings.mode)
                     currentIndex = Qt.binding(() => Math.max(0, types.findIndex(t => t.value === page.mode)))
                 }
             }

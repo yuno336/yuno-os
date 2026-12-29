@@ -58,6 +58,8 @@ T.AbstractButton {
             Qt.callLater(password.forceActiveFocus)
             return
         }
+        if (step === "password" && password.text.length === 0)
+            return
         const problem = networks.join(ssid, step === "password" ? password.text : "", automatic.checked)
         if (problem !== "")
             error = problem

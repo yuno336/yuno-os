@@ -204,9 +204,9 @@ QtObject {
     function readScheme(background, text, highlight) {
         if (contrast(background, text) <= 1.5 || isFallbackPalette(background, highlight))
             return { night: true, accent: Qt.color("#0078D7") }
-        // Map the original Yuno violet to Windows blue and respect custom accents.
+        // Map the original Yuno violet to Windows blue and respect background polarity.
         if (Qt.colorEqual(highlight, Qt.rgba(123 / 255, 60 / 255, 1, 1)))
-            return { night: true, accent: Qt.color("#0078D7") }
+            return { night: luminance(background) < 0.5, accent: Qt.color("#0078D7") }
         return { night: luminance(background) < 0.5, accent: Qt.color(highlight) }
     }
 

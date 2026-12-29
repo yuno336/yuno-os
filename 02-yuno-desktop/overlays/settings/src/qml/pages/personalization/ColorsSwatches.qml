@@ -50,8 +50,8 @@ Grid {
                     anchors.margins: swatch.hovered ? 1 : 0
                     radius: 0
                     color: swatch.swatchColor
-                    border.width: 0
-                    border.color: "#1f000000"
+                    border.width: 1
+                    border.color: Theme.night ? "#33ffffff" : "#33000000"
                     Behavior on anchors.margins { NumberAnimation { duration: Theme.durationFast; easing.type: Theme.easingFast } }
                 }
                 Rectangle {
@@ -68,7 +68,8 @@ Grid {
                     name: "check"
                     size: 14
                     weight: 2
-                    color: swatch.swatchColor.hslLightness > 0.6 ? "#17151c" : "#ffffff"
+                    color: Theme.contrast(swatch.swatchColor, "#000000") >= Theme.contrast(swatch.swatchColor, "#ffffff")
+                         ? "#000000" : "#ffffff"
                 }
                 FocusRing { shown: swatch.visualFocus }
             }

@@ -99,7 +99,7 @@ Item {
                 implicitHeight: 56
                 hoverEnabled: true
                 focusPolicy: Qt.StrongFocus
-                checkable: true
+                checkable: false
                 checked: root.chosen === modelData.number
                 padding: Theme.s4
                 Accessible.role: Accessible.RadioButton

@@ -50,7 +50,10 @@ PageScaffold {
         enabled: filters.supported
         searchId: "color-filters"
         checked: filters.supported && filters.enabled
-        onToggled: filters.enabled = checked
+        onToggled: {
+            filters.enabled = checked
+            checked = Qt.binding(() => filters.enabled)
+        }
     }
 
     SectionHeader { text: i18n("Filter") }

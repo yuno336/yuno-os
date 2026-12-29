@@ -49,7 +49,7 @@ void registerHome()
     PageHost::registerPage({QStringLiteral("home"),
                             QStringLiteral("HomePage"),
                             i18nc("@title the Home page of Files", "Quick access"),
-                            QStringLiteral("user-home"),
+                            QStringLiteral("starred"),
                             [](QObject *parent) -> QObject * {
                                 return new HomeModel(nullptr, nullptr, parent);
                             }});

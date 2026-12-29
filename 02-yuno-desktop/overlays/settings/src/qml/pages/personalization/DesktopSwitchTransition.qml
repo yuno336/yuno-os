@@ -34,8 +34,8 @@ Item {
 
     // the colour the other desktop first draws: Hyprland's background_color
     // (yuno-hyprland), Yuno's Plasma start screen (lookandfeel splash)
-    readonly property color backdropColor: to === "hyprland" ? "#000000" : "#000000"
-    readonly property color wordsColor: "#f3f1f7"
+    readonly property color backdropColor: Theme.night ? "#000000" : "#f3f3f3"
+    readonly property color wordsColor: Theme.text
 
     // the animation is over: leave the session now
     signal finished()

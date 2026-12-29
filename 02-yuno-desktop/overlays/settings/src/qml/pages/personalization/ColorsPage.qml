@@ -55,7 +55,10 @@ PageScaffold {
         description: i18nc("@info", "Windows and surfaces appear translucent")
         searchId: "transparency"
         checked: appearance.transparency
-        onToggled: appearance.transparency = checked
+        onToggled: {
+            appearance.transparency = checked
+            checked = Qt.binding(() => appearance.transparency)
+        }
     }
 
     Expander {
@@ -133,7 +136,10 @@ PageScaffold {
         title: i18nc("@label", "Show accent color on title bars and window borders")
         searchId: "accent-borders"
         checked: appearance.accentOnBorders
-        onToggled: appearance.accentOnBorders = checked
+        onToggled: {
+            appearance.accentOnBorders = checked
+            checked = Qt.binding(() => appearance.accentOnBorders)
+        }
     }
 
     SectionHeader { text: i18nc("@title:group", "Related settings") }

@@ -1,7 +1,7 @@
 [KDE]
 LookAndFeelPackage=org.yuno.night.desktop
 DefaultDarkLookAndFeel=org.yuno.night.desktop
-DefaultLightLookAndFeel=org.yuno.night.desktop
+DefaultLightLookAndFeel=org.yuno.day.desktop
 AutomaticLookAndFeel=false
 widgetStyle=Yuno
 AnimationDurationFactor=1

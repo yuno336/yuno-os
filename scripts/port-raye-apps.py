@@ -4,6 +4,7 @@ import argparse
 import os
 import re
 import shutil
+from pathlib import Path
 
 TEXT_EXTENSIONS = {
     ".cpp", ".h", ".c", ".cc", ".hpp", ".qml", ".js", ".mjs", ".json", ".xml", ".ui",
@@ -20,13 +21,19 @@ TEXT_BASENAMES = {
     "device-portal", "control", "rules", "copyright", "changelog",
 }
 
+LIBEXEC_HELPERS = {"signin-background", "desktop-session", "desktop-restore", "dms-setup"}
+
 PRESERVE_RE = re.compile(r"\b(grayed|extrayendo)\b", re.IGNORECASE)
 
 
 def is_text_file(path: str) -> bool:
     base = os.path.basename(path)
     _, ext = os.path.splitext(base)
-    return base in TEXT_BASENAMES or ext.lower() in TEXT_EXTENSIONS
+    return (
+        base in TEXT_BASENAMES
+        or ext.lower() in TEXT_EXTENSIONS
+        or (base in LIBEXEC_HELPERS and Path(path).parts[-3:-1] == ("data", "libexec"))
+    )
 
 
 def replace_brand_tokens(text: str) -> str:
@@ -211,8 +218,6 @@ def patch_files(dst: str) -> None:
 
 
 def patch_settings(dst: str) -> None:
-    from pathlib import Path
-
     root = Path(dst)
     # Keep related Settings links only when their target exists in Yuno's layout.
     nav = root / "src/qml/ui/NavCard.qml"
@@ -220,28 +225,45 @@ def patch_settings(dst: str) -> None:
     s = s.replace("    clickable: true", '    visible: target === "" || Router.resolve(target) !== ""\n    clickable: true')
     nav.write_text(s, encoding="utf-8", newline="\n")
 
+    themes = root / "src/qml/pages/personalization/ThemesPage.qml"
+    if themes.is_file():
+        s = themes.read_text(encoding="utf-8")
+        s = re.sub(r'"(?:Raye|Yuno) violet"', '"Windows blue"', s)
+        themes.write_text(s, encoding="utf-8", newline="\n")
+
     appearance = root / "src/backends/appearance.cpp"
     s = appearance.read_text(encoding="utf-8")
-    s = s.replace("#include <KConfigGroup>", "#include <KConfigGroup>\n#include <KConfigWatcher>")
+    # The pinned source uses RGB components for the fallback and hex for swatch 0.
+    s = re.sub(r"(#|0x)7b3cff\b", r"\g<1>0078D7", s, flags=re.IGNORECASE)
+    s = re.sub(r"\b0x7b,\s*0x3c,\s*0xff\b", "0x00, 0x78, 0xD7", s, flags=re.IGNORECASE)
+    s = re.sub(r"\b(?:raye|yuno)Violet\b", "yunoBlue", s)
+    appearance_header = appearance.with_suffix(".h")
+    header_text = appearance_header.read_text(encoding="utf-8")
+    header_text = header_text.replace("Raye violet first", "Windows blue first")
+    if "#include <KConfigWatcher>" not in header_text:
+        header_text = header_text.replace("#include <KConfigGroup>", "#include <KConfigGroup>\n#include <KConfigWatcher>", 1)
     constructor = "AppearanceSettings::AppearanceSettings("
     start = s.index(constructor)
     opening = s.index("{", start)
-    s = s[:opening + 1] + """
-    const auto watcher = KConfigWatcher::create(globals());
-    m_configWatcher = watcher;
-    connect(watcher.data(), &KConfigWatcher::configChanged, this,
-            [this] { Q_EMIT changed(); });
+    for member, config in (
+        ("m_configWatcher", "globals()"),
+        ("m_yunoWatcher", 'KSharedConfig::openConfig(QStringLiteral("yunorc"))'),
+    ):
+        if f"KConfigWatcher::Ptr {member};" not in header_text:
+            header_text = header_text.replace("private:", f"private:\n    KConfigWatcher::Ptr {member};", 1)
+        if f"{member} =" not in s:
+            s = s[:opening + 1] + f"""
+    {member} = KConfigWatcher::create({config});
+    connect({member}.data(), &KConfigWatcher::configChanged, this,
+            [this] {{ Q_EMIT changed(); }});
 """ + s[opening + 1:]
-    appearance_header = appearance.with_suffix(".h")
-    header_text = appearance_header.read_text(encoding="utf-8")
-    header_text = header_text.replace("#include <KConfigGroup>", "#include <KConfigGroup>\n#include <KConfigWatcher>")
-    header_text = header_text.replace("private:", "private:\n    KConfigWatcher::Ptr m_configWatcher;", 1)
     appearance_header.write_text(header_text, encoding="utf-8", newline="\n")
     # Plasma 6.3 updates Colors:Selection but leaves the Yuno default
     # General/AccentColor visible through the system configuration layer.
-    s = s.replace('    g.writeEntry("accentColorFromWallpaper", false, KConfig::Notify);',
-                  '    g.writeEntry("accentColorFromWallpaper", false, KConfig::Notify);\n'
-                  '    g.writeEntry("AccentColor", color, KConfig::Notify);')
+    manual = '    g.writeEntry("accentColorFromWallpaper", false, KConfig::Notify);'
+    manual_color = manual + '\n    g.writeEntry("AccentColor", color, KConfig::Notify);'
+    if manual_color not in s:
+        s = s.replace(manual, manual_color, 1)
     s = s.replace('    if (accent.isValid())',
                   '    if (!general.readEntry("accentColorFromWallpaper", false) && accent.isValid())', 1)
     appearance.write_text(s, encoding="utf-8", newline="\n")

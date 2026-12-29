@@ -206,7 +206,10 @@ PageScaffold {
         description: i18nc("@info", "Notifications go straight to the notification center until the session ends")
         enabled: !focus.focusActive
         checked: focus.focusDoNotDisturb
-        onToggled: focus.focusDoNotDisturb = checked
+        onToggled: {
+            focus.focusDoNotDisturb = checked
+            checked = Qt.binding(() => focus.focusDoNotDisturb)
+        }
     }
 
     SectionHeader { text: i18nc("@title", "Related settings") }
