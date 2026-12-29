@@ -25,9 +25,9 @@ DEFAULT_PLYMOUTH_OUT = os.path.join(
     "yuno",
 )
 
-# Yuno Night palette tokens
-BG_BOTTOM = (0x0E, 0x0A, 0x17)
-VIOLET = (0x7B, 0x3C, 0xFF)
+# Yuno Night palette tokens (Windows 10 blue, zero purple)
+BG_BOTTOM = (0x1F, 0x1F, 0x1F)
+VIOLET = (0x00, 0x78, 0xD7)
 TEXT_LIGHT = (0xF1, 0xF0, 0xF4)
 
 ICON_SIZES = (16, 22, 24, 32, 48, 64, 96, 128, 256, 512)
@@ -146,10 +146,8 @@ def field_picture() -> Image.Image:
 
 
 def sddm_face_avatar(logo_white: Image.Image, size: int = 512) -> Image.Image:
-    canvas = Image.new("RGBA", (size, size), BG_BOTTOM + (255,))
-    glow = radial_glow(size, VIOLET, 0.45, 2.4)
-    canvas = Image.alpha_composite(canvas, glow)
-    inner = round(size * 0.62)
+    canvas = Image.new("RGBA", (size, size), (0x2B, 0x2B, 0x2B, 255))
+    inner = round(size * 0.60)
     mark = logo_white.resize((inner, inner), Image.LANCZOS)
     off = (size - inner) // 2
     canvas.alpha_composite(mark, (off, off))
