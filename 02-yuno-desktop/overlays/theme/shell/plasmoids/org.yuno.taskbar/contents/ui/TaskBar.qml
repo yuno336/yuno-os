@@ -153,7 +153,8 @@ FocusScope {
     }
 
     activeFocusOnTab: true
-    implicitHeight: vertical ? rowWidth : ShellTokens.taskbarHeight
+    // The panel supplies the length. The fitted row already depends on it.
+    implicitHeight: vertical ? 0 : ShellTokens.taskbarHeight
     implicitWidth: vertical ? ShellTokens.taskbarHeight : 0
     Accessible.role: Accessible.ToolBar
     Accessible.name: i18nd("yuno_shell_taskbar", "Running apps")

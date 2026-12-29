@@ -130,7 +130,7 @@ T.AbstractButton {
 
     background: Rectangle {
         radius: Kit.radiusControl
-        color: tile.selected ? "#404040" : tile.down ? Kit.colors.fillSubtlePressed : tile.hovered ? Kit.colors.fillSubtleHover : "transparent"
+        color: tile.selected ? Kit.colors.fillSubtleSelectedSolid : tile.down ? Kit.colors.fillSubtlePressed : tile.hovered ? Kit.colors.fillSubtleHover : "transparent"
         Behavior on color { ColorAnimation { duration: Kit.durationFaster } }
         FocusRing { visible: tile.visualFocus }
     }

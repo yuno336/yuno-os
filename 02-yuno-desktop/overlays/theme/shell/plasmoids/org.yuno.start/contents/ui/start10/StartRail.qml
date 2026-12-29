@@ -125,7 +125,7 @@ Item {
                 Rectangle {
                     anchors.fill: parent
                     radius: width / 2
-                    color: Qt.alpha("#0078D7", 0.45)
+                    color: Qt.alpha(ShellTokens.accent, 0.45)
                     visible: faceImage.status !== Image.Ready
                     Text {
                         anchors.centerIn: parent
@@ -178,7 +178,7 @@ Item {
                 width: 8
                 height: 8
                 radius: 0
-                color: "#0078D7"
+                color: ShellTokens.accent
             }
         }
     }

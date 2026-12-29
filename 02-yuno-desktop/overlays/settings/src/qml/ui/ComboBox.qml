@@ -63,7 +63,7 @@ T.ComboBox {
             radius: Theme.radiusControl
             color: control.enabled ? Theme.inputActive : Theme.controlDisabled
             border.width: 2
-            border.color: control.activeFocus ? Theme.accent : control.showHover ? "#CCCCCC" : Theme.strokeControl
+            border.color: control.activeFocus ? Theme.accent : control.showHover ? Theme.strokeStrong : Theme.strokeControl
         }
     }
 

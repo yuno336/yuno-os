@@ -32,7 +32,7 @@ QtObject {
     readonly property var _accent: defaultAccent ? (night ? _nightAccent : _dayAccent)
                                                  : deriveAccent(accent, night)
     readonly property var _nightAccent: ({ hover: "#1683da", pressed: "#005a9e", text: "#00a4ef", disabled: "#254660", onAccent: "#ffffff" })
-    readonly property var _dayAccent: ({ hover: "#6c2ff0", pressed: "#5f27d6", text: "#6a2fe6", disabled: "#c9b8f2", onAccent: "#ffffff" })
+    readonly property var _dayAccent: ({ hover: "#106ebe", pressed: "#005a9e", text: "#0067c0", disabled: "#99c8ed", onAccent: "#ffffff" })
     readonly property color accentHover: _accent.hover
     readonly property color accentPressed: _accent.pressed
     // links and accent text on the page

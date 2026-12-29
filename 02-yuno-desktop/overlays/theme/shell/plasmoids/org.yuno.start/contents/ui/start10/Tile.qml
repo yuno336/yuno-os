@@ -46,7 +46,7 @@ Item {
 
         Rectangle {
             anchors.fill: parent
-            color: "#0078D7"
+            color: ShellTokens.accent
         }
         // the light frame of a tile under the pointer
         Rectangle {

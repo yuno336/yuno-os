@@ -52,7 +52,7 @@ T.AbstractButton {
             x: control.mirrored ? parent.width - width : 0
             radius: height / 2
             border.width: control.checked ? 0 : 2
-            border.color: !control.enabled ? Theme.textDisabled : control.showHover ? "white" : "#CCCCCC"
+            border.color: !control.enabled ? Theme.textDisabled : control.showHover ? Theme.text : Theme.strokeControl
             color: !control.checked ? "transparent" : !control.enabled ? Theme.accentDisabled
                  : control.showPressed ? Theme.accentPressed : Theme.accent
         }
@@ -69,7 +69,7 @@ T.AbstractButton {
                 const onRight = control.checked !== control.mirrored
                 return track.x + (onRight ? track.width - width - margin : margin)
             }
-            color: control.checked ? (control.enabled ? "white" : Theme.textDisabled)
+            color: control.checked ? (control.enabled ? Theme.textOnAccent : Theme.textDisabled)
                                    : (control.enabled ? track.border.color : Theme.textDisabled)
             Behavior on x { NumberAnimation { duration: Theme.durationFast; easing.type: Theme.easingFast } }
             Behavior on width { NumberAnimation { duration: Theme.durationFaster } }

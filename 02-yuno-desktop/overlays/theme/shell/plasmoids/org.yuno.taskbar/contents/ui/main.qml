@@ -77,8 +77,6 @@ PlasmoidItem {
         separateLaunchers: false
         hideActivatedLaunchers: true
         sortMode: TaskManager.TasksModel.SortManual
-        groupMode: root.fullRepresentationItem && root.fullRepresentationItem.labels
-                   ? TaskManager.TasksModel.GroupDisabled : TaskManager.TasksModel.GroupApplications
         groupInline: false
 
         Component.onCompleted: {
@@ -101,6 +99,16 @@ PlasmoidItem {
         onCountChanged: taskController.revision++
         onDataChanged: taskController.revision++
         onModelReset: taskController.revision++
+    }
+
+    // Regrouping changes the counts used by TaskBar.layout. Let the current
+    // fit finish before the model emits count/data changes.
+    Binding {
+        target: tasksModel
+        property: "groupMode"
+        delayed: true
+        value: root.fullRepresentationItem && root.fullRepresentationItem.labels
+               ? TaskManager.TasksModel.GroupDisabled : TaskManager.TasksModel.GroupApplications
     }
 
     Connections {

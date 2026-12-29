@@ -6229,9 +6229,9 @@ bool Style::drawProgressBarContentsControl(const QStyleOption *option, QPainter 
     if (busy) {
         const int progress(_animations->busyIndicatorEngine().value());
 
-        // the accent sliding into the Yuno glow colour
+        // the accent sliding into Windows blue
         const auto first = Tokens::accent(palette);
-        const QColor second(0xC0, 0x40, 0xFF);
+        const QColor second(0x00, 0x78, 0xD7);
         _helper->renderProgressBarBusyContents(painter, rect, first, second, horizontal, reverse, progress);
 
     } else {

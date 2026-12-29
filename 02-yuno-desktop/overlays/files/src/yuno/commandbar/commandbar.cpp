@@ -179,7 +179,7 @@ QWidget *CommandBar::createRibbon(QWidget *parent)
         "QToolButton:checked { background: palette(button); }"
         "QToolBar QToolButton { padding: 3px 6px; }"
         "QToolButton:disabled { color: #A6A6A6; }"
-        "QToolButton#file { background: #0078D7; color: white; }"
+        "QToolButton#file { background: palette(highlight); color: palette(highlighted-text); }"
         "QToolButton#drive { background: #C2EB98; color: black; }"
         "QToolBar { background: palette(window); border: 0; border-bottom: 1px solid palette(mid); spacing: 1px; }"
         "QToolBar::separator { background: #606060; width: 1px; margin: 5px 3px; }"));

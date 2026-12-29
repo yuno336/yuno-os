@@ -33,7 +33,9 @@ QtObject {
     readonly property bool day: !night
 
     // --- accent -------------------------------------------------------
-    readonly property color accent: _scheme.accent
+    // Keep authentication controls independent of the session highlight.
+    readonly property bool _polkit: Qt.application.name === "yuno-polkit-agent"
+    readonly property color accent: _polkit ? "#0078D7" : _scheme.accent
     readonly property bool defaultAccent: Qt.colorEqual(accent, "#0078D7")
     readonly property var _accent: defaultAccent ? (night ? _nightAccent : _dayAccent)
                                                  : deriveAccent(accent, night)
@@ -98,7 +100,7 @@ QtObject {
     readonly property color fillSubtleSelectedSolid: night ? "#333333" : "#e8e7ea"
     readonly property color focusInner: night ? "#b2000000" : "#b2ffffff"
     readonly property color focusInnerSolid: night ? "#000000" : "#fcfcfd"
-    readonly property color focusOuter: night ? "#FFFFFF" : "#17151c"
+    readonly property color focusOuter: _polkit ? accent : night ? "#FFFFFF" : "#17151c"
     readonly property color glow: night ? "#380078D7" : "#240078D7"
     readonly property color glowSolid: night ? "#00365c" : "#d6edff"
     readonly property color linkVisited: night ? "#60CDFF" : "#005A9E"

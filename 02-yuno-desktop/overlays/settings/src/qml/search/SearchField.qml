@@ -85,7 +85,7 @@ FocusScope {
         radius: 0
         color: Theme.night ? "#101010" : Theme.inputActive
         border.width: 2
-        border.color: field.showFocus ? Theme.accent : field.showHover ? "#CCCCCC" : "#707070"
+        border.color: field.showFocus ? Theme.accent : field.showHover ? Theme.strokeStrong : Theme.strokeControl
         Behavior on color { ColorAnimation { duration: Theme.durationFaster } }
 
     }

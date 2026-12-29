@@ -58,7 +58,7 @@ T.AbstractButton {
                 font.pixelSize: 15
                 color: Kit.colors.textPrimary
             }
-            Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: "#333333" }
+            Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Kit.colors.strokeDividerSolid }
         }
     }
 }

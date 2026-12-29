@@ -70,7 +70,7 @@ Item {
                     font.family: Theme.titleLarge.family
                     font.weight: Font.DemiBold
                     font.pixelSize: 112
-                    color: "#ffffff"
+                    color: Theme.textOnAccent
                 }
             }
         }

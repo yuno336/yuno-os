@@ -12,7 +12,7 @@ import org.yuno.files.kit
 Rectangle {
     id: page
     property var model: null
-    color: "#191919"
+    color: Kit.colors.bgBase
 
     function focusFirst() {
         if (folders.expanded && quickRepeater.count > 0)

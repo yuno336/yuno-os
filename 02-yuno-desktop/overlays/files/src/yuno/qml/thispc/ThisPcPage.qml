@@ -21,7 +21,7 @@ Rectangle {
     readonly property int tileWidth: 248
     readonly property int tileSpacing: 6
 
-    color: "#191919"
+    color: Kit.colors.bgBase
 
     function focusFirst() {
         column.forceActiveFocus()

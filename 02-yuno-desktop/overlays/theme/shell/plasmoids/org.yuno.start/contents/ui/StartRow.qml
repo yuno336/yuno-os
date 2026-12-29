@@ -106,7 +106,7 @@ Item {
                 source: "yuno-logo"
                 animated: false
                 isMask: true
-                color: "#FFFFFF"
+                color: Tokens.night ? "#FFFFFF" : "#111111"
                 width: 22
                 height: 22
             }
@@ -137,12 +137,13 @@ Item {
 
             background: Rectangle {
                 radius: row.windows10 ? 0 : height / 2
-                color: row.windows10 ? "#383838"
+                color: row.windows10 ? (Tokens.night ? "#383838" : "#FFFFFF")
                      : ShellTokens.taskbarDark ? Qt.rgba(1, 1, 1, searchBox.down ? 0.04 : searchBox.hovered ? 0.08 : 0.05)
                                                : Qt.rgba(1, 1, 1, searchBox.hovered ? 0.7 : 0.55)
                 border.width: 1
-                border.color: row.windows10 ? "#555555" : row.expanded && row.mode === "search" ? Qt.alpha(ShellTokens.accent, 0.8)
-                                                                     : ShellTokens.taskbarDark ? Qt.rgba(1, 1, 1, 0.1) : Qt.rgba(0, 0, 0, 0.08)
+                border.color: row.windows10 ? (Tokens.night ? "#555555" : "#8A8A8A")
+                            : row.expanded && row.mode === "search" ? Qt.alpha(ShellTokens.accent, 0.8)
+                            : ShellTokens.taskbarDark ? Qt.rgba(1, 1, 1, 0.1) : Qt.rgba(0, 0, 0, 0.08)
                 Behavior on color { ColorAnimation { duration: ShellTokens.durationFaster } }
                 FocusRing { radius: row.windows10 ? 0 : height / 2; target: searchBox }
             }
@@ -154,14 +155,14 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     width: 16
                     height: 16
-                    color: ShellTokens.taskbarText
+                    color: row.windows10 ? (Tokens.night ? "#FFFFFF" : "#111111") : ShellTokens.taskbarText
                     tilted: searchBox.hovered
                 }
                 Text {
                     anchors { left: boxGlass.right; leftMargin: 10; right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
                     text: row.windows10 ? i18nd("yuno_shell_start", "Type here to search") : i18nd("yuno_shell_start", "Search")
                     elide: Text.ElideRight
-                    color: row.windows10 ? "#FFFFFF" : Qt.alpha(ShellTokens.taskbarText, 0.72)
+                    color: row.windows10 ? (Tokens.night ? "#FFFFFF" : "#666666") : Qt.alpha(ShellTokens.taskbarText, 0.72)
                     font.family: "Inter"
                     font.pixelSize: 14
                 }
