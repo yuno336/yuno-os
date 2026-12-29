@@ -191,11 +191,13 @@ FocusScope {
 
     // The compact representation lives in another window. Mirror the
     // editor there without transferring focus out of the popup.
+    readonly property var compactRow: view.backend && view.backend.applet
+                                      ? view.backend.applet.compactRepresentationItem : null
     Binding {
-        target: view.backend && view.backend.applet ? view.backend.applet.compactRepresentationItem : null
+        target: view.compactRow
         property: "searchEditor"
         value: field
-        when: view.windows10 && target !== null
+        when: view.windows10 && view.compactRow !== null
     }
 
     component TabButton: T.AbstractButton {

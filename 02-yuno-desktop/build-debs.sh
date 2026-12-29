@@ -220,22 +220,33 @@ EOF
     cp -a "${STAGE_SHELL}/usr/etc/." "${STAGE_SHELL}/etc/"
     rm -rf "${STAGE_SHELL}/usr/etc"
   fi
-  # Redirect Plasma's org.kde.plasma.workspace.osd QML module to Yuno's Win10 OSD.
+  # Redirect Plasma's org.kde.plasma.workspace.osd (6.4+) and
+  # shells/org.kde.plasma.desktop/contents/osd (6.3) to Yuno's Win10 OSD.
   OSD_DEST="/usr/lib/${DEB_MULTIARCH}/qt6/qml/org/kde/plasma/workspace/osd"
+  SHELL_OSD_DEST="/usr/share/plasma/shells/org.kde.plasma.desktop/contents/osd"
   if [[ -f "${STAGE_SHELL}/usr/share/yuno/shell/osd/Osd.qml" && -f "${STAGE_SHELL}/usr/share/yuno/shell/osd/OsdItem.qml" && -f "${STAGE_SHELL}/usr/share/yuno/shell/osd/qmldir" ]]; then
-    mkdir -p "${STAGE_SHELL}${OSD_DEST}"
+    mkdir -p "${STAGE_SHELL}${OSD_DEST}" "${STAGE_SHELL}${SHELL_OSD_DEST}"
     for f in qmldir Osd.qml OsdItem.qml; do
       ln -sf "/usr/share/yuno/shell/osd/${f}" "${STAGE_SHELL}${OSD_DEST}/${f}"
+    done
+    for f in Osd.qml OsdItem.qml; do
+      ln -sf "/usr/share/yuno/shell/osd/${f}" "${STAGE_SHELL}${SHELL_OSD_DEST}/${f}"
     done
     cat <<EOF > "${STAGE_SHELL}/DEBIAN/preinst"
 #!/bin/sh
 set -e
 QML="${OSD_DEST}"
+SHELL_OSD="${SHELL_OSD_DEST}"
 case "\${1:-}" in
   install|upgrade)
     for f in qmldir Osd.qml OsdItem.qml; do
       if [ -z "\$(dpkg-divert --listpackage "\$QML/\$f" 2>/dev/null || true)" ]; then
         dpkg-divert --package yuno-shell --add --rename --divert "\$QML/\$f.plasma" "\$QML/\$f"
+      fi
+    done
+    for f in Osd.qml OsdItem.qml; do
+      if [ -z "\$(dpkg-divert --listpackage "\$SHELL_OSD/\$f" 2>/dev/null || true)" ]; then
+        dpkg-divert --package yuno-shell --add --rename --divert "\$SHELL_OSD/\$f.plasma" "\$SHELL_OSD/\$f"
       fi
     done
     ;;
@@ -246,11 +257,17 @@ EOF
 #!/bin/sh
 set -e
 QML="${OSD_DEST}"
+SHELL_OSD="${SHELL_OSD_DEST}"
 case "\${1:-}" in
   remove|purge|disappear|abort-install)
     for f in qmldir Osd.qml OsdItem.qml; do
       if [ "\$(dpkg-divert --listpackage "\$QML/\$f" 2>/dev/null || true)" = "yuno-shell" ]; then
         dpkg-divert --package yuno-shell --remove --rename --divert "\$QML/\$f.plasma" "\$QML/\$f"
+      fi
+    done
+    for f in Osd.qml OsdItem.qml; do
+      if [ "\$(dpkg-divert --listpackage "\$SHELL_OSD/\$f" 2>/dev/null || true)" = "yuno-shell" ]; then
+        dpkg-divert --package yuno-shell --remove --rename --divert "\$SHELL_OSD/\$f.plasma" "\$SHELL_OSD/\$f"
       fi
     done
     ;;
@@ -602,10 +619,27 @@ PY
   for lnf in org.yuno.night.desktop org.yuno.day.desktop; do
     LNF_DIR="${STAGE_THEME}/usr/share/plasma/look-and-feel/${lnf}/contents"
     [[ -d "${LNF_DIR}" ]] || continue
-    mkdir -p "${LNF_DIR}/lockscreen" "${LNF_DIR}/layouts"
+    mkdir -p "${LNF_DIR}/lockscreen" "${LNF_DIR}/layouts" "${LNF_DIR}/osd"
     cp -a "${PORTED_DIR}/lockscreen/"*.qml "${PORTED_DIR}/lockscreen/"*.js \
       "${PORTED_DIR}/lockscreen/config.xml" "${LNF_DIR}/lockscreen/"
+    if [[ -f "${STAGE_SHELL}/usr/share/yuno/shell/osd/Osd.qml" && -f "${STAGE_SHELL}/usr/share/yuno/shell/osd/OsdItem.qml" ]]; then
+      cp -a "${STAGE_SHELL}/usr/share/yuno/shell/osd/Osd.qml" "${STAGE_SHELL}/usr/share/yuno/shell/osd/OsdItem.qml" "${LNF_DIR}/osd/"
+    fi
   done
+
+  # Plasma 6.3 kscreenlocker_greet loads lockscreen from shells/org.kde.plasma.desktop/contents/lockscreen/.
+  SHELL_LOCK_DEST="/usr/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen"
+  LOCK_LNF_SRC="/usr/share/plasma/look-and-feel/org.yuno.night.desktop/contents/lockscreen"
+  LOCK_FILES=()
+  for f in "${PORTED_DIR}/lockscreen/"*.qml "${PORTED_DIR}/lockscreen/"*.js "${PORTED_DIR}/lockscreen/config.xml"; do
+    [[ -f "$f" ]] && LOCK_FILES+=("$(basename "$f")")
+  done
+  if (( ${#LOCK_FILES[@]} > 0 )); then
+    mkdir -p "${STAGE_THEME}${SHELL_LOCK_DEST}"
+    for f in "${LOCK_FILES[@]}"; do
+      ln -sf "${LOCK_LNF_SRC}/${f}" "${STAGE_THEME}${SHELL_LOCK_DEST}/${f}"
+    done
+  fi
 
   # KWin JS Effects & OpenMaximized (Wayland + fallback outline)
   cp -a "${PORTED_DIR}/kwin/effects/yuno_windows" "${STAGE_THEME}/usr/share/kwin-wayland/effects/yuno_windows"
@@ -660,6 +694,40 @@ EOF
 
   # Overlay Yuno-specific configs, LookAndFeel defaults, layout.js & Plymouth scripts
   cp -a "${SCRIPT_DIR}/yuno-theme/." "${STAGE_THEME}/"
+  if (( ${#LOCK_FILES[@]} > 0 )); then
+    LOCK_LIST="${LOCK_FILES[*]}"
+    cat <<EOF > "${STAGE_THEME}/DEBIAN/preinst"
+#!/bin/sh
+set -e
+LOCK="${SHELL_LOCK_DEST}"
+case "\${1:-}" in
+  install|upgrade)
+    for f in ${LOCK_LIST}; do
+      if [ -z "\$(dpkg-divert --listpackage "\$LOCK/\$f" 2>/dev/null || true)" ]; then
+        dpkg-divert --package yuno-theme --add --rename --divert "\$LOCK/\$f.plasma" "\$LOCK/\$f"
+      fi
+    done
+    ;;
+esac
+exit 0
+EOF
+    cat <<EOF > "${STAGE_THEME}/DEBIAN/postrm"
+#!/bin/sh
+set -e
+LOCK="${SHELL_LOCK_DEST}"
+case "\${1:-}" in
+  remove|purge|disappear|abort-install)
+    for f in ${LOCK_LIST}; do
+      if [ "\$(dpkg-divert --listpackage "\$LOCK/\$f" 2>/dev/null || true)" = "yuno-theme" ]; then
+        dpkg-divert --package yuno-theme --remove --rename --divert "\$LOCK/\$f.plasma" "\$LOCK/\$f"
+      fi
+    done
+    ;;
+esac
+exit 0
+EOF
+    chmod 0755 "${STAGE_THEME}/DEBIAN/preinst" "${STAGE_THEME}/DEBIAN/postrm"
+  fi
   if [[ -d "${STAGE_THEME}/usr/share/plasma/look-and-feel/org.yuno.day.desktop/contents" ]]; then
     cp -a "${STAGE_THEME}/usr/share/plasma/look-and-feel/org.yuno.night.desktop/contents/layouts/." \
       "${STAGE_THEME}/usr/share/plasma/look-and-feel/org.yuno.day.desktop/contents/layouts/"
